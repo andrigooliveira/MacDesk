@@ -3,7 +3,7 @@
 use crate::ajustes::{self, Ajustes, TESTE, largo};
 use crate::{bar, files, janela, snap, task, tv, view};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicUsize, Ordering::SeqCst};
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows::Win32::Foundation::*;
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
@@ -94,6 +94,7 @@ pub fn abrir(p: Pedido, ensaio: Ensaio) {
         if !ligado("bar") && p != Pedido::Bar { bar::original::sobrou(); }
         atender(p);
         if VIVOS.load(SeqCst) == 0 { return; }
+        SetTimer(Some(h), ALIVIAR, 10_000, None);
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { DispatchMessageW(&m); }
     }
@@ -180,12 +181,30 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             }
             // O computador vai desligar ou a pessoa vai sair.
             WM_ENDSESSION if w.0 != 0 => bar::original::socorro(),
+            WM_TIMER if w.0 == ALIVIAR => aliviar(),
             // O ultimo a sair fecha a casa.
             SAIU => if VIVOS.fetch_sub(1, SeqCst) == 1 { PostQuitMessage(0); },
             _ => return DefWindowProcW(h, m, w, l),
         }
         LRESULT(0)
     }
+}
+
+// ---- Memoria ----
+
+const ALIVIAR: usize = 1;
+fn reservada() -> usize { use windows::Win32::System::ProcessStatus::*; let mut p = PROCESS_MEMORY_COUNTERS_EX::default(); let t = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32; unsafe { let _ = GetProcessMemoryInfo(windows::Win32::System::Threading::GetCurrentProcess(), &mut p as *mut _ as *mut _, t); } p.PrivateUsage }
+/// Depois que uma janela fecha, o que ela usava fica guardado para a proxima. Quando o programa sossega, volta ao Windows.
+fn aliviar() {
+    use windows::Win32::System::Memory::*;
+    static ANTES: AtomicUsize = AtomicUsize::new(0); static LIMPA: AtomicUsize = AtomicUsize::new(0);
+    let agora = reservada();
+    let quieto = ANTES.swap(agora, SeqCst).abs_diff(agora) < 1 << 20;
+    if !quieto || LIMPA.load(SeqCst).abs_diff(agora) < 2 << 20 { return; }
+    let i = [1u32, 0]; // Versao e marcas de HEAP_OPTIMIZE_RESOURCES_INFORMATION.
+    unsafe { let _ = HeapSetInformation(None, HeapOptimizeResources, Some(&i as *const _ as *const _), size_of_val(&i)); }
+    let depois = reservada();
+    ANTES.store(depois, SeqCst); LIMPA.store(depois, SeqCst);
 }
 
 // ---- Quedas ----

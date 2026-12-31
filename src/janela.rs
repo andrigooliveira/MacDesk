@@ -33,6 +33,7 @@ use windows_numerics::Matrix3x2;
 
 const PEDIDO: u32 = WM_APP + 1; const IMAGEM: u32 = WM_APP + 2; const MUDOU: u32 = WM_APP + 3; const LIXO: u32 = WM_APP + 4; const NOMEAR: u32 = WM_APP + 5; const DESCEU: u32 = WM_APP + 6;
 const RELER: usize = 1; const REFAZER: usize = 2; const ANDAR: usize = 3; const PAPEL: usize = 4; const DESCER: usize = 5; const FRENTE: usize = 6; const AQUECER: usize = 7;
+const FAIXA: usize = 256;
 const BRANCO: Tinta = tinta(0xFFFFFFFF);
 const MARGEM: f32 = 12.0;
 const LINHA: f32 = 16.0;
@@ -99,7 +100,7 @@ fn no_ponto(l: LPARAM) -> (i32, i32) { (l.0 as i16 as i32, (l.0 >> 16) as i16 as
 impl Janela {
     fn nova(h: isize, mon: Monitor, fonte: Option<&IDesktopWallpaper>, todos: RECT) -> windows::core::Result<Janela> {
         let tela = Tela::nova(true)?;
-        let papel = papel::do_monitor(fonte, &mon, todos, &tela);
+        let papel = papel::do_monitor(fonte, &mon, todos);
         Ok(Janela { h, mon, tela, papel, cols: 1, lins: 1, imagens: HashMap::new(), pedidas: RefCell::default() })
     }
     /// A parte livre de barras, em pontos do desenho, contada do canto da janela.
@@ -271,11 +272,7 @@ impl Estado {
             rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             rt.SetTransform(&mudar);
             rt.Clear(Some(&j.papel.cor));
-            if let Some(b) = &j.papel.imagem {
-                let (o, w, h) = (j.papel.onde, (j.mon.area.right - j.mon.area.left) as f32, (j.mon.area.bottom - j.mon.area.top) as f32);
-                if !j.papel.repete { j.tela.por(b, o, 1.0); }
-                else { let mut y = 0.0; while y < h { let mut x = 0.0; while x < w { j.tela.por(b, area(x, y, o.w, o.h), 1.0); x += o.w; } y += o.h; } }
-            }
+            j.papel.pintar(&j.tela, r);
             rt.SetTransform(&(Matrix3x2::scale(k, k) * mudar));
             let sujo = area(r.left as f32 / k, r.top as f32 / k, (r.right - r.left) as f32 / k, (r.bottom - r.top) as f32 / k);
             for v in self.vistos.iter().filter(|v| v.lugar.mon == n) { if self.quadro(v).cruza(sujo) { self.desenhar_visto(j, v); } }
@@ -829,7 +826,7 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
                     parar(PAPEL);
                     let t = todos(&e.janelas.iter().map(|j| j.mon.clone()).collect::<Vec<_>>());
                     let f = e.fonte.clone();
-                    for j in &mut e.janelas { j.papel = papel::do_monitor(f.as_ref(), &j.mon, t, &j.tela); }
+                    for j in &mut e.janelas { j.papel = papel::do_monitor(f.as_ref(), &j.mon, t); }
                     e.sujar_tudo();
                 }
                 _ => {}
@@ -867,9 +864,11 @@ unsafe extern "system" fn da_janela(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             WM_PAINT => {
                 let mut p = PAINTSTRUCT::default();
                 let dc = BeginPaint(h, &mut p);
-                let r = p.rcPaint;
-                let (lw, lh) = (r.right - r.left, r.bottom - r.top);
-                if lw > 0 && lh > 0 {
+                // Em faixas: o desenho guarda para sempre um rascunho do maior pedaco que ja pintou, e um da tela inteira sao 14 MB por monitor.
+                let lw = p.rcPaint.right - p.rcPaint.left;
+                for y in (p.rcPaint.top..p.rcPaint.bottom).step_by(FAIXA).take_while(|_| lw > 0) {
+                    let r = RECT { top: y, bottom: p.rcPaint.bottom.min(y + FAIXA as i32), ..p.rcPaint };
+                    let lh = r.bottom - r.top;
                     let mem = CreateCompatibleDC(Some(dc));
                     let b = CreateCompatibleBitmap(dc, lw, lh);
                     let antes = SelectObject(mem, b.into());
@@ -878,6 +877,7 @@ unsafe extern "system" fn da_janela(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                     let _ = DeleteObject(b.into());
                     let _ = DeleteDC(mem);
                 }
+                if p.rcPaint.bottom - p.rcPaint.top > FAIXA as i32 { e.janelas[n].papel.soltar(); }
                 let _ = EndPaint(h, &p);
             }
             WM_WINDOWPOSCHANGING => { let p = &mut *(l.0 as *mut WINDOWPOS); if !e.subindo && !p.flags.contains(SWP_NOZORDER) { match assento(h) { Some(x) => p.hwndInsertAfter = x, None => p.flags |= SWP_NOZORDER } } }

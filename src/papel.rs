@@ -2,7 +2,11 @@
 use crate::ajustes::{de_largo, largo};
 use crate::tela::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Direct2D::ID2D1Bitmap;
+use windows::Win32::Graphics::Direct2D::Common::*;
+use windows::Win32::Graphics::Direct2D::D2D1_BITMAP_PROPERTIES;
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
+use windows::Win32::Storage::FileSystem::*;
+use windows::Win32::System::Memory::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::StructuredStorage::{PROPVARIANT, PropVariantToUInt16};
@@ -43,7 +47,49 @@ pub fn monitores(d: Option<&IDesktopWallpaper>) -> Vec<Monitor> {
     v
 }
 
-pub struct Papel { pub imagem: Option<ID2D1Bitmap>, pub onde: Area, pub repete: bool, pub cor: Tinta }
+/// Os pontos da imagem num arquivo temporario mapeado: na memoria do programa seriam 14 MB por monitor, presos o tempo todo; assim o Windows os guarda e solta como quiser.
+pub struct Guardada { vista: MEMORY_MAPPED_VIEW_ADDRESS, arquivo: HANDLE, w: i32, h: i32 }
+impl Guardada {
+    unsafe fn nova(b: &IWICBitmapSource, w: u32, h: u32) -> Result<Guardada> {
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let t = w as usize * h as usize * 4;
+        let nome = std::env::temp_dir().join(format!("MacDesk-papel-{}-{}.tmp", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+        unsafe {
+            // Some sozinho quando o programa termina, de qualquer jeito.
+            let arquivo = CreateFileW(PCWSTR(largo(&nome.display().to_string()).as_ptr()), GENERIC_READ.0 | GENERIC_WRITE.0, FILE_SHARE_MODE(0), None, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, None)?;
+            // Daqui em diante, um erro fecha o que ja abriu.
+            let mut g = Guardada { vista: Default::default(), arquivo, w: w as i32, h: h as i32 };
+            let m = CreateFileMappingW(arquivo, None, PAGE_READWRITE, (t as u64 >> 32) as u32, t as u32, None)?;
+            g.vista = MapViewOfFile(m, FILE_MAP_WRITE, 0, 0, t);
+            let _ = CloseHandle(m);
+            if g.vista.Value.is_null() { return Err(windows::core::Error::from_thread()); }
+            b.CopyPixels(std::ptr::null(), w * 4, std::slice::from_raw_parts_mut(g.vista.Value as *mut u8, t))?;
+            Ok(g)
+        }
+    }
+    /// Desenha com o canto em `x`, `y`, so o que cai dentro de `r`.
+    fn por(&self, d: &Tela, x: i32, y: i32, r: RECT) {
+        let (e, t) = (r.left.max(x), r.top.max(y));
+        let (w, h) = (r.right.min(x + self.w) - e, r.bottom.min(y + self.h) - t);
+        if w <= 0 || h <= 0 { return; }
+        let p = D2D1_BITMAP_PROPERTIES { pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED }, dpiX: 96.0, dpiY: 96.0 };
+        // O pedaco esta dentro da imagem: `e`, `t`, `w` e `h` foram cortados por ela.
+        unsafe { let de = (self.vista.Value as *const u8).add((((t - y) * self.w + e - x) * 4) as usize); if let Ok(b) = d.rt.CreateBitmap(D2D_SIZE_U { width: w as u32, height: h as u32 }, Some(de as *const _), self.w as u32 * 4, &p) { d.por(&b, area(e as f32, t as f32, w as f32, h as f32), 1.0); } }
+    }
+    /// Tira da memoria do programa; se precisar de novo, volta do Windows sem ler a imagem.
+    fn soltar(&self) { unsafe { let _ = VirtualUnlock(self.vista.Value, (self.w * self.h * 4) as usize); } }
+}
+impl Drop for Guardada { fn drop(&mut self) { unsafe { if !self.vista.Value.is_null() { let _ = UnmapViewOfFile(self.vista); } let _ = CloseHandle(self.arquivo); } } }
+impl Papel {
+    /// Em pontos de tela, contados do canto do monitor.
+    pub fn pintar(&self, d: &Tela, r: RECT) {
+        let Some(i) = &self.imagem else { return };
+        if !self.repete { i.por(d, self.onde.x as i32, self.onde.y as i32, r); return; }
+        for y in (r.top / i.h * i.h..r.bottom).step_by(i.h as usize) { for x in (r.left / i.w * i.w..r.right).step_by(i.w as usize) { i.por(d, x, y, r); } }
+    }
+    pub fn soltar(&self) { if let Some(i) = &self.imagem { i.soltar(); } }
+}
+pub struct Papel { pub imagem: Option<Guardada>, pub onde: Area, pub repete: bool, pub cor: Tinta }
 
 pub type Quadro = (f64, f64, f64, f64);
 /// Que pedaco da imagem aparece e em que parte do monitor, em pontos de tela. `todos`: a area de todos os monitores.
@@ -113,18 +159,18 @@ pub fn imagens(pasta: &str) -> (Vec<String>, Vec<String>) {
     (p, v)
 }
 
-pub fn do_monitor(d: Option<&IDesktopWallpaper>, m: &Monitor, todos: RECT, tela: &Tela) -> Papel {
+pub fn do_monitor(d: Option<&IDesktopWallpaper>, m: &Monitor, todos: RECT) -> Papel {
     unsafe {
         let mut p = Papel { imagem: None, onde: Area::default(), repete: false, cor: tinta(0xFF1E3A5F) };
         let Some(d) = d else { return p };
         if let Ok(c) = d.GetBackgroundColor() { p.cor = tinta(0xFF000000 | (c.0 & 255) << 16 | c.0 & 0xFF00 | c.0 >> 16 & 255); }
         let Some(arquivo) = atual(d, &m.id) else { return p };
         let modo = d.GetPosition().unwrap_or(DWPOS_FILL);
-        if let Ok((i, onde)) = abrir(&arquivo, modo, m.area, todos, tela) { p.imagem = Some(i); p.onde = onde; p.repete = modo == DWPOS_TILE; }
+        if let Ok((i, onde)) = abrir(&arquivo, modo, m.area, todos) { p.imagem = Some(i); p.onde = onde; p.repete = modo == DWPOS_TILE; }
         p
     }
 }
-unsafe fn abrir(arquivo: &str, modo: DESKTOP_WALLPAPER_POSITION, m: RECT, todos: RECT, tela: &Tela) -> Result<(ID2D1Bitmap, Area)> {
+unsafe fn abrir(arquivo: &str, modo: DESKTOP_WALLPAPER_POSITION, m: RECT, todos: RECT) -> Result<(Guardada, Area)> {
     unsafe {
         let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
         let quadro = f.CreateDecoderFromFilename(PCWSTR(largo(arquivo).as_ptr()), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?.GetFrame(0)?;
@@ -148,7 +194,7 @@ unsafe fn abrir(arquivo: &str, modo: DESKTOP_WALLPAPER_POSITION, m: RECT, todos:
         if (pw, ph) != (corte.Width as u32, corte.Height as u32) { let s = f.CreateBitmapScaler()?; s.Initialize(&b, pw, ph, WICBitmapInterpolationModeFant)?; b = s.into(); }
         let c = f.CreateFormatConverter()?;
         c.Initialize(&b, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
-        Ok((tela.rt.CreateBitmapFromWicBitmap(&c, None)?, area(para.0.round() as f32, para.1.round() as f32, pw as f32, ph as f32)))
+        Ok((Guardada::nova(&c.into(), pw, ph)?, area(para.0.round() as f32, para.1.round() as f32, pw as f32, ph as f32)))
     }
 }
 
