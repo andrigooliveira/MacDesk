@@ -31,6 +31,16 @@ pub fn espelhar(em: Jan, de: isize) -> Option<(isize, i32, i32)> {
         None
     }
 }
+/// O pedaco da tela que a imagem de uma janela ocupa, e quantos pontos da imagem ha em cada ponto dele.
+pub fn medir(n: isize, w: i32, a: i32, r: RECT) -> (RECT, f32, f32) {
+    if (w, a) == (larg(r), r.bottom - r.top) { return (r, 1.0, 1.0); }
+    // Em muitas janelas a imagem vem sem a borda invisivel de redimensionar.
+    let q = programas::quadro(n);
+    if w == larg(q) { return (q, 1.0, 1.0); }
+    // Com dois monitores a area de trabalho diz ter o tamanho de um so, mas a imagem segue a janela.
+    if ["Progman", "WorkerW", "MacDesk.Area"].contains(&crate::files::alheias::classe(n).as_str()) { return (r, 1.0, 1.0); }
+    (r, w as f32 / larg(r).max(1) as f32, a as f32 / (r.bottom - r.top).max(1) as f32)
+}
 pub fn soltar(e: isize) { unsafe { let _ = DwmUnregisterThumbnail(e); } }
 pub fn situar(e: isize, onde: RECT, parte: Option<RECT>, forca: u8) { let p = DWM_THUMBNAIL_PROPERTIES { dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_OPACITY | DWM_TNP_VISIBLE | if parte.is_some() { DWM_TNP_RECTSOURCE } else { 0 }, rcDestination: onde, rcSource: parte.unwrap_or_default(), opacity: forca, fVisible: true.into(), ..Default::default() }; unsafe { let _ = DwmUpdateThumbnailProperties(e, &p); } }
 /// Onde a imagem fica no cartao e que pedaco dela aparece: de proporcao parecida, preenche cortando a sobra; bem diferente, cabe inteira.

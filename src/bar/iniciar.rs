@@ -447,7 +447,7 @@ impl Peca for Janela {
         self.rola = self.rola.clamp(0.0, (alto - ve).max(0.0));
         let campo = self.topo() - if self.inicio { RISCO } else { 9.0 };
         let c = area(HALO, HALO, self.w, if self.inicio { self.topo() + ve + self.rodape() + 2.0 } else if ve > 0.0 { self.topo() + ve } else { campo });
-        super::fundo_de(d, c, if self.inicio { self.q.canto } else { 18.0 }, claro, fundo);
+        super::fundo_de(d, c, if self.inicio { self.q.canto } else { 18.0 }, claro, fundo, if self.inicio { super::vidro::Papel::Inicio } else { super::vidro::Papel::Busca });
         let mut b = vec![];
         // O campo.
         let tam = if self.inicio { 17.0 } else { 22.0 };

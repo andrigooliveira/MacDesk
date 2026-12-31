@@ -56,12 +56,15 @@ const DICA: usize = 9001;
 static APOIO: AtomicIsize = AtomicIsize::new(0);
 thread_local! {
     static FILA: RefCell<VecDeque<Box<dyn FnOnce()>>> = const { RefCell::new(VecDeque::new()) };
+    static PINTANDO: Cell<isize> = const { Cell::new(0) };
     static USOS: Cell<u32> = const { Cell::new(0) };
     static DRENANDO: Cell<bool> = const { Cell::new(false) };
     static COM_DICA: Cell<isize> = const { Cell::new(0) };
 }
 /// Faz logo depois, com o estado livre.
 pub fn adiar(f: impl FnOnce() + 'static) { FILA.with_borrow_mut(|v| v.push_back(Box::new(f))); }
+/// A janela que esta sendo desenhada agora. Nas fotos nao ha nenhuma.
+pub fn pintando() -> Option<Jan> { Some(Jan(PINTANDO.get())).filter(|j| j.0 != 0) }
 pub fn drenar() {
     if USOS.get() > 0 || DRENANDO.replace(true) { return; }
     while USOS.get() == 0 { let Some(f) = FILA.with_borrow_mut(|v| v.pop_front()) else { break }; f(); }
@@ -147,6 +150,7 @@ fn pintar(j: Jan, c: &Caixa) {
     let (w, h, k) = (r.right.max(1), r.bottom.max(1), c.k.get());
     let Ok(mut p) = c.peca.try_borrow_mut() else { return };
     USOS.set(USOS.get() + 1);
+    PINTANDO.set(j.0);
     match c.modo {
         Modo::Nada => {}
         Modo::Camada => if let Some(t) = &c.tela { let q = j.lugar(); entregar(j, t, larg(q).max(1), alt(q).max(1), k, c.forca.get(), || p.pintar(t, larg(q) as f32 / k, alt(q) as f32 / k)); },
@@ -161,6 +165,7 @@ fn pintar(j: Jan, c: &Caixa) {
             }
         }
     }
+    PINTANDO.set(0);
     USOS.set(USOS.get() - 1);
 }
 fn entregar(j: Jan, tela: &Tela, w: i32, a: i32, k: f32, forca: u8, f: impl FnOnce()) {

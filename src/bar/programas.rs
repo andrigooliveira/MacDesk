@@ -28,7 +28,7 @@ pub fn pode_ser(n: isize) -> bool {
         e & WS_EX_APPWINDOW.0 != 0 || e & (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) == 0 && GetWindow(h(n), GW_OWNER).unwrap_or_default().is_invalid()
     }
 }
-fn coberta(n: isize) -> bool { let mut c = 0u32; unsafe { DwmGetWindowAttribute(h(n), DWMWA_CLOAKED, &mut c as *mut _ as *mut _, 4).is_ok() && c != 0 } }
+pub fn coberta(n: isize) -> bool { let mut c = 0u32; unsafe { DwmGetWindowAttribute(h(n), DWMWA_CLOAKED, &mut c as *mut _ as *mut _, 4).is_ok() && c != 0 } }
 /// A mesma regra da barra do Windows.
 pub fn e_programa(n: isize) -> bool { pode_ser(n) && !coberta(n) && classe(n) != "Windows.UI.Core.CoreWindow" && unsafe { GetWindowTextLengthW(h(n)) > 0 } }
 /// Da frente para tras.

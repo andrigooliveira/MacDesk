@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod avisos; pub mod bandeja; pub mod busca; pub mod desenhos; pub mod dock; pub mod estado; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo;
+pub mod ajustes; pub mod avisos; pub mod bandeja; pub mod busca; pub mod desenhos; pub mod dock; pub mod estado; pub mod faixa; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod vidro;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -12,7 +12,9 @@ static APOIO: AtomicIsize = AtomicIsize::new(0);
 pub fn entregar(f: Box<dyn FnOnce() + Send>) -> bool { peca::entregar_a(APOIO.load(SeqCst), f) }
 pub fn aberto() -> bool { APOIO.load(SeqCst) != 0 }
 struct Anfitria;
-impl Peca for Anfitria { fn pintar(&mut self, _: &Tela, _: f32, _: f32) {} fn evento(&mut self, _: Jan, e: E) -> bool { if let E::Fechar = e { unsafe { PostQuitMessage(0); } return true; } false } }
+impl Peca for Anfitria { fn pintar(&mut self, _: &Tela, _: f32, _: f32) {} fn evento(&mut self, _: Jan, e: E) -> bool { match e { E::Fechar => unsafe { PostQuitMessage(0) }, E::Tempo(1) => vidro::olhar(), _ => return false } true } }
+/// O relogio do vidro, ligado so enquanto ha algum a vista.
+pub fn pulsar(sim: bool) { let j = Jan(APOIO.load(SeqCst)); if j.0 != 0 { if sim { j.tempo(1, vidro::TEMPO); } else { j.parar(1); } } }
 /// O laco do modulo.
 pub fn abrir() {
     if aberto() { return; }
@@ -32,10 +34,11 @@ pub fn abrir() {
 }
 pub fn fechar() { if aberto() { unsafe { let _ = PostMessageW(Some(Jan(APOIO.load(SeqCst)).h()), WM_CLOSE, Default::default(), Default::default()); } } }
 /// O cartao de um painel: sombra, fundo e contorno.
-pub fn fundo(d: &Tela, a: crate::tela::Area, raio: f32) { let c = ajustes::claro(); fundo_de(d, a, raio, c, crate::tela::tinta(if c { 0xFFEBEBEE } else { 0xFF252527 })); }
-pub fn fundo_de(d: &Tela, a: crate::tela::Area, raio: f32, claro: bool, cor: crate::tela::Tinta) {
+pub fn fundo(d: &Tela, a: crate::tela::Area, raio: f32) { let c = ajustes::claro(); fundo_de(d, a, raio, c, crate::tela::tinta(if c { 0xFFEBEBEE } else { 0xFF252527 }), vidro::Papel::Painel); }
+pub fn fundo_de(d: &Tela, a: crate::tela::Area, raio: f32, claro: bool, cor: crate::tela::Tinta, papel: vidro::Papel) {
     use crate::tela::{area, tinta};
     for i in 0..14 { let f = 18.0 - i as f32 * 1.3; d.cheio(area(a.x - f, a.y - f + 6.0, a.w + f * 2.0, a.h + f * 2.0 - 4.0), raio + f, tinta(if claro { 0x04000000 } else { 0x08000000 })); }
+    if vidro::fundo(d, a, raio, papel) { return; }
     d.cheio(a, raio, cor);
     d.contorno(a, raio, tinta(if claro { 0x30000000 } else { 0x48FFFFFF }), 1.0);
 }

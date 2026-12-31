@@ -6,7 +6,7 @@ use super::icones::{self, Icone};
 use super::painel::{self, Qual};
 use super::estado::{Cor, Nota};
 use super::microfone::Quem;
-use super::{CASA, ajustes, desenhos, programas, timer};
+use super::{CASA, ajustes, desenhos, faixa, programas, timer, vidro};
 use crate::files::alheias::{self, classe};
 use crate::janela::Fazer;
 use crate::json::J;
@@ -74,14 +74,14 @@ fn hora() -> String { relogio(&unsafe { GetLocalTime() }, &ajustes::txt("BarDate
 /// Tudo o que o desenho consulta, sem nenhuma janela por perto: serve tambem para as fotos.
 struct Cena { m: Medidas, e: Estado, nome: String, hora: String, sinais: Vec<Sinal>, estante: Estante, fonte: Option<Arc<Icone>>, /** Os botoes da ilha: 0 guardados, 1 a vista. */ abre: f32, barras: [f32; 4],
     aberto: Option<Q>, /** O icone sendo arrastado e onde esta o centro dele. */ leva: Option<(usize, f32)>, /** Quanto cada icone ainda esta fora do lugar. */ fora: HashMap<String, f32>,
-    /** O lugar de cada coisa, na medida da fileira. */ v: Vec<(Area, Q)>, fim_bandeja: f32,
+    /** O lugar de cada coisa, na medida da fileira. */ v: Vec<(Area, Q)>, fim_bandeja: f32, /** O lado esquerdo e a faixa de menus do programa. */ junta: bool,
     aviso: Option<Nota>, mic: Option<Quem>, /** Qual rosto a ilha mostra, e quanto dele ja surgiu. */ rosto: Rosto, surge: f32 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Rosto { Nenhum, Musica, Parada, Aviso }
 impl Cena {
     fn nova() -> Cena {
         let estante = Estante { ordem: ajustes::lista("TrayOrder"), ficam: ajustes::lista("TrayKept") };
-        Cena { m: Medidas::ler(), e: Estado::default(), nome: "MacFiles".into(), hora: hora(), sinais: vec![], estante, fonte: None, abre: 0.0, barras: [3.0; 4], aberto: None, leva: None, fora: HashMap::new(), v: vec![], fim_bandeja: 0.0, aviso: None, mic: None, rosto: Rosto::Nenhum, surge: 1.0 }
+        Cena { m: Medidas::ler(), e: Estado::default(), nome: "MacFiles".into(), hora: hora(), sinais: vec![], estante, fonte: None, abre: 0.0, barras: [3.0; 4], aberto: None, leva: None, fora: HashMap::new(), v: vec![], fim_bandeja: 0.0, junta: false, aviso: None, mic: None, rosto: Rosto::Nenhum, surge: 1.0 }
     }
     fn onde(&self, q: Q) -> Option<Area> { self.v.iter().find(|x| x.1 == q).map(|x| x.0) }
     fn em(&self, x: f32, y: f32) -> Option<Q> { self.v.iter().rev().find(|c| c.0.tem(x, y)).map(|c| c.1) }
@@ -91,9 +91,11 @@ impl Cena {
         let (t, m, claro) = (ajustes::tema(), self.m, ajustes::claro());
         let fundo = ajustes::cor("BarColor").unwrap_or(if claro { 0xFFF6F6F6 } else { 0xFF1E1E20 });
         // Com 0 o clique atravessaria a barra.
-        d.cheio(area(0.0, 0.0, largura, m.alto), 0.0, ajustes::com_forca(fundo, ajustes::num("BarOpacity").max(1.0 / 255.0)));
-        if ajustes::sim("BarLine") { d.linha(0.0, m.alto - 1.0, largura, t.borda); }
-        let cor = ajustes::cor("BarInk");
+        // Junta e escura, ela fica sem fundo: so os icones sobre a faixa do programa, e o vazio deixa o clique passar.
+        let nua = self.junta && !claro;
+        if !nua && !vidro::fundo(d, area(0.0, 0.0, largura, m.alto), 0.0, vidro::Papel::Barra) { d.cheio(area(0.0, 0.0, largura, m.alto), 0.0, ajustes::com_forca(fundo, ajustes::num("BarOpacity").max(1.0 / 255.0))); }
+        if ajustes::sim("BarLine") && !self.junta { d.linha(0.0, m.alto - 1.0, largura, t.borda); }
+        let cor = ajustes::cor("BarInk").filter(|_| !self.junta);
         let tinta_ = cor.map_or(t.texto, tinta);
         let fraca = cor.map_or(tinta(if claro { 0x901D1D1F } else { 0xA0FFFFFF }), |c| ajustes::com_forca(c, 0.6));
         let botao = match cor { Some(c) if (c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255) > 1280 => tinta(0xFF000000), Some(_) => tinta(0xFFFFFFFF), None => tinta(if claro { 0xFFF6F6F6 } else { 0xFF1E1E20 }) };
@@ -113,13 +115,13 @@ impl Cena {
 
         // Da esquerda para a direita.
         let mut x = self.m.pontas / self.m.tam;
-        if sim("BarSystem") {
+        if sim("BarSystem") && !self.junta {
             let i = caixa(x, 13.0, Q::Janelas); let l = 13.0 / 15.0;
             for (a, b) in [(0.0, 0.0), (8.0, 0.0), (0.0, 8.0), (8.0, 8.0)] { d.cheio(area(i + a * l, meio - 6.5 + b * l, 7.0 * l, 7.0 * l), 0.0, texto); }
             x += 13.0 + p * 2.0;
         }
-        if sim("BarAppName") { let l = d.medida(&self.nome, 13.0, true).ceil().min(260.0); let i = caixa(x, l, Q::App); d.texto(&self.nome, area(i, 0.0, l + 1.0, h), 13.0, true, Lado::Esq, texto); x += l + p * 2.0; }
-        if sim("BarWindowMenu") { let l = d.medida("Janela", 13.0, false).ceil(); let i = caixa(x, l, Q::Janela); d.texto("Janela", area(i, 0.0, l + 1.0, h), 13.0, false, Lado::Esq, texto); x += l + p * 2.0; }
+        if sim("BarAppName") && !self.junta { let l = d.medida(&self.nome, 13.0, true).ceil().min(260.0); let i = caixa(x, l, Q::App); d.texto(&self.nome, area(i, 0.0, l + 1.0, h), 13.0, true, Lado::Esq, texto); x += l + p * 2.0; }
+        if sim("BarWindowMenu") && !self.junta { let l = d.medida("Janela", 13.0, false).ceil(); let i = caixa(x, l, Q::Janela); d.texto("Janela", area(i, 0.0, l + 1.0, h), 13.0, false, Lado::Esq, texto); x += l + p * 2.0; }
         let esquerda = x;
 
         // Da direita para a esquerda.
@@ -263,7 +265,8 @@ const SEGUNDO: usize = 1; const CHEIA: usize = 2; const TOPO: usize = 3; const Q
 struct Topo { c: Cena, mon: Monitor, mouse: (f32, f32), /** A janela do programa em uso; 0 na area de trabalho. */ ativa: isize, chave: String, nomes: HashMap<String, String>,
     /** 0 recolhida, 1 inteira. */ revela: f32, quer: bool, tocou: Option<Instant>, saiu: Option<Instant>, cheia: bool, reservada: Option<Instant>, avisos: u32, refeita: u32, quando: Instant, mexendo: bool, menu: bool,
     /** Com o botao apertado sobre um icone da bandeja: qual, onde apertou, a distancia ao centro e o clique. */ preso: Option<(String, f32, f32, u32)>, arrasta: bool, sobre_ilha: bool, batida: usize, nivel: f32, medidor: Option<IAudioMeterInformation>, tique: u32,
-    /** Desde quando o mouse esta parado na ilha, e desde quando saiu dela e do painel. */ sobre_desde: Option<Instant>, fora_desde: Option<Instant>, /** Fechado por um clique: so volta a abrir depois que o mouse sair. */ dispensada: bool, espiando: bool, /** Recolhida, a barra desce para avisar que o tempo acabou. */ chama: Option<Instant> }
+    /** Desde quando o mouse esta parado na ilha, e desde quando saiu dela e do painel. */ sobre_desde: Option<Instant>, fora_desde: Option<Instant>, /** Fechado por um clique: so volta a abrir depois que o mouse sair. */ dispensada: bool, espiando: bool, /** Recolhida, a barra desce para avisar que o tempo acabou. */ chama: Option<Instant>,
+    /** O programa com faixa de menus em uso, e se a barra soltou o lugar por ele. */ app: isize, solta: bool, faixa: Option<RECT>, recusou: bool, refeitos: u32, espera: Option<Instant>, coberta: Option<Instant>, borrada: Option<(bool, bool)> }
 type Recado = Box<dyn FnOnce(&mut Topo, Jan)>;
 thread_local! { static JANELA: Cell<isize> = const { Cell::new(0) }; static GANCHO: Cell<isize> = const { Cell::new(0) }; static RECADOS: RefCell<Vec<Recado>> = const { RefCell::new(vec![]) }; }
 /// De fora da barra: chega nela com o estado livre.
@@ -276,7 +279,7 @@ pub fn abrir() -> Option<Jan> {
     let c = Cena::nova();
     let onde = lugar(&mon, c.m.alto);
     let (avisos, refeita) = unsafe { (RegisterWindowMessageW(w!("MacDesk.BarraDoTopo")), RegisterWindowMessageW(w!("TaskbarCreated"))) };
-    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0, sobre_desde: None, fora_desde: None, dispensada: false, espiando: false, chama: None };
+    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0, sobre_desde: None, fora_desde: None, dispensada: false, espiando: false, chama: None, app: 0, solta: false, faixa: None, recusou: false, refeitos: 0, espera: None, coberta: None, borrada: None };
     let j = peca::abrir(Molde { titulo: "MacBar".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, t).ok()?;
     JANELA.set(j.0);
     GANCHO.set(unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(visto), 0, 0, WINEVENT_OUTOFCONTEXT).0 as isize });
@@ -350,7 +353,8 @@ impl Topo {
         j.escala(self.mon.k);
         let mut r = lugar(&self.mon, self.c.m.alto);
         let mut d = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: j.h(), uCallbackMessage: self.avisos, uEdge: ABE_TOP, rc: r, ..Default::default() };
-        let quer = de_verdade() && !ajustes::sim("HideBar");
+        if let Some(f) = self.faixa { let k = self.mon.k; r = RECT { left: f.right + (12.0 * k) as i32, right: r.right - (140.0 * k) as i32, bottom: f.bottom, ..r }; self.c.m.alto = alt(r) as f32 / k; self.c.m.tam = ajustes::num("BarScale").min(self.c.m.alto / 24.0); } else { self.c.m = Medidas::ler(); }
+        let quer = de_verdade() && !ajustes::sim("HideBar") && !self.solta;
         if quer {
             if self.reservada.is_none() { pedir_lugar(ABM_NEW, &mut d); }
             pedir_lugar(ABM_QUERYPOS, &mut d);
@@ -408,6 +412,7 @@ impl Topo {
         self.c.surge = ir(self.c.surge, 1.0, dt / 0.14);
         let (fim, abre) = (self.quer as u8 as f32, self.sobre_ilha as u8 as f32);
         self.revela = ir(self.revela, fim, dt / 0.18);
+        self.borrar(j);
         self.c.abre = ir(self.c.abre, abre, dt / 0.16);
         self.c.fora.retain(|_, v| { *v *= (-dt / 0.05).exp(); v.abs() > 0.3 });
         if self.revela == fim && self.c.abre == abre && self.c.surge == 1.0 && self.c.fora.is_empty() { self.mexendo = false; j.parar(QUADRO); }
@@ -422,10 +427,33 @@ impl Topo {
             if dentro && c.y < j.lugar().bottom + 4 || self.menu || self.preso.is_some() || painel::aberto().is_some() || self.chama.is_some_and(|q| q.elapsed().as_millis() < LONGO as u128) { self.saiu = None; } else if self.saiu.get_or_insert_with(Instant::now).elapsed().as_millis() >= 450 { self.revelar(false, j); }
         } else if self.cheia || !dentro || c.y > m.top + 1 || unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0 { self.tocou = None; } else if self.tocou.get_or_insert_with(Instant::now).elapsed().as_millis() >= 150 { self.revelar(true, j); }
     }
+    /// O desfoque do Windows cobre a janela inteira: so com a barra inteira a vista.
+    fn borrar(&mut self, j: Jan) {
+        let q = (ajustes::sim("BarBlur") && !vidro::ligado(vidro::Papel::Barra) && !(self.c.junta && !ajustes::claro()) && self.revela >= 1.0, ajustes::claro());
+        if self.borrada.unwrap_or_default() != q { vidro::borrar(j, q.0); }
+        self.borrada = Some(q);
+    }
+    /// Junta ou separa a barra da faixa de menus do programa em uso. Verdadeiro se o lugar reservado mudou.
+    fn ver_faixa(&mut self, j: Jan) -> bool {
+        let app = if de_verdade() && ajustes::sim("MergeAppMenus") { faixa::em_uso(self.mon.area) } else { 0 };
+        if app != self.app { (self.app, self.recusou, self.refeitos, self.espera, self.coberta) = (app, false, 0, None, None); }
+        let mut junta = app != 0 && !self.recusou;
+        let f = if junta && self.reservada.is_none() { faixa::no_topo(app, self.mon.area) } else { None };
+        // Maximizado e com o espaco solto, mas nao subiu: volta ao normal enquanto ele estiver em uso.
+        if !junta || self.reservada.is_some() || f.is_some() || !faixa::esta_maximizada(app) { self.espera = None; } else if self.espera.get_or_insert_with(Instant::now).elapsed().as_secs() >= 3 { self.recusou = true; junta = false; }
+        if f.is_none() || !faixa::coberta(app) { self.coberta = None; } else if self.coberta.get_or_insert_with(Instant::now).elapsed().as_millis() > 500 && self.refeitos < 2 && faixa::refazer(app) { self.refeitos += 1; self.coberta = None; }
+        let (muda, solta) = (f != self.faixa, junta != self.solta);
+        (self.faixa, self.c.junta, self.solta) = (f, f.is_some(), junta);
+        if muda || solta { self.situar(j); j.redesenhar(); }
+        solta
+    }
     fn ver_cheia(&mut self, j: Jan) {
+        // As janelas ainda estao se ajustando: decide na proxima vez.
+        if self.ver_faixa(j) { return; }
+        self.borrar(j);
         // Ao reservar o lugar, as janelas levam um instante para se acertar.
         if self.reservada.is_some_and(|q| q.elapsed().as_millis() < 1000) { return; }
-        let cheia = ajustes::sim("HideInFullscreen") && programas::tela_cheia(self.mon.area, &programas::abertas());
+        let cheia = ajustes::sim("HideInFullscreen") && self.faixa.is_none() && programas::tela_cheia(self.mon.area, &programas::abertas());
         if cheia == self.cheia { return; }
         self.cheia = cheia;
         if cheia { peca::adiar(painel::fechar); }

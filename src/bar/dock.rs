@@ -3,7 +3,7 @@
 use super::ajustes::{self, Fixo};
 use super::icones::{self, Icone};
 use super::programas::{self, INICIAR, LIXEIRA};
-use super::{CASA, desenhos, pilha, previas};
+use super::{CASA, desenhos, pilha, previas, vidro};
 use crate::files::alheias;
 use crate::json::J;
 use crate::menu::{Item, item, limpar, risco};
@@ -135,11 +135,13 @@ impl Fila {
     fn pintar(&self, d: &Tela, w: f32, h: f32, desce: f32, t: &Tema) {
         let m = &self.m;
         let claro = ajustes::claro();
-        d.em(0.0, h - m.folga - m.grossura * m.tam + desce, m.tam, || {
-            let p = self.prateleira(w);
+        let p = self.prateleira(w);
+        let y = h - m.folga - m.grossura * m.tam + desce;
+        let vidrado = vidro::fundo(d, area(p.x * m.tam, y, p.w * m.tam, p.h * m.tam), m.raio * m.tam, vidro::Papel::Dock);
+        d.em(0.0, y, m.tam, || {
             // Com zero, o clique atravessaria a janela.
-            d.cheio(p, m.raio, ajustes::com_forca(ajustes::cor("ShelfColor").unwrap_or(if claro { 0xF0F0F2 } else { 0x303034 }), ajustes::num("ShelfOpacity").max(1.0 / 255.0)));
-            if ajustes::sim("ShowShelfBorder") { d.contorno(p, m.raio, tinta(if claro { 0x90FFFFFF } else { 0x50FFFFFF }), 1.0); }
+            if !vidrado { d.cheio(p, m.raio, ajustes::com_forca(ajustes::cor("ShelfColor").unwrap_or(if claro { 0xF0F0F2 } else { 0x303034 }), ajustes::num("ShelfOpacity").max(1.0 / 255.0))); }
+            if ajustes::sim("ShowShelfBorder") && !vidrado { d.contorno(p, m.raio, tinta(if claro { 0x90FFFFFF } else { 0x50FFFFFF }), 1.0); }
             let ponto = ajustes::com_forca(ajustes::cor("IndicatorColor").unwrap_or(if claro { 0x1D1D1F } else { 0xFFFFFF }), 0.9);
             let x = self.centros(w);
             for i in 0..self.v.len() { if self.risca(i) { d.cheio(area(x[i] - self.v[i].larg(m) / 2.0 - RISCO / 2.0 - 0.5, 14.0, 1.0, m.grossura - 28.0), 0.0, tinta(if claro { 0x22000000 } else { 0x30FFFFFF })); } }
@@ -182,7 +184,7 @@ fn iniciar(d: &Tela, a: Area) {
 
 const QUADRO: usize = 1; const BORDA: usize = 2; const LER: usize = 3; const LIXO: usize = 4; const NUMEROS: usize = 5; const DESISTIR: usize = 6; const PREVIA: usize = 8;
 struct Dock { f: Fila, mon: Monitor, mouse: (f32, f32), sobre: bool, forca: f32, mexendo: bool, quando: Instant, desce: f32, de: f32, desde: Instant, guardada: bool, chamada: bool, tocou: bool, recolher: Option<Instant>, conferida: Instant, menu: bool,
-    preso: Option<(String, (f32, f32))>, pegada: f32, arrasta: bool, abertas: Vec<isize>, cheia: bool, dica: Option<usize>, /** Clicado: so volta a mostrar a previa depois que o mouse sair dele. */ mudo: Option<usize>, sobre_desde: Instant, longe: Option<Instant>, fechou: Option<String> }
+    preso: Option<(String, (f32, f32))>, pegada: f32, arrasta: bool, abertas: Vec<isize>, cheia: bool, dica: Option<usize>, /** Clicado: so volta a mostrar a previa depois que o mouse sair dele. */ mudo: Option<usize>, sobre_desde: Instant, longe: Option<Instant>, fechou: Option<String>, fosco: Option<vidro::Fosco>, /** O Windows nao aceitou o desfoque. */ sem_fosco: bool }
 thread_local! { static JANELA: Cell<isize> = const { Cell::new(0) }; static GANCHOS: Cell<[isize; 4]> = const { Cell::new([0; 4]) }; }
 
 pub fn abrir() -> Option<Jan> {
@@ -191,7 +193,7 @@ pub fn abrir() -> Option<Jan> {
     montar(&mut f, &ajustes::fixos());
     let onde = lugar(&mon, &f.m);
     let q = Instant::now();
-    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None, mudo: None, sobre_desde: q, longe: None, fechou: None };
+    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None, mudo: None, sobre_desde: q, longe: None, fechou: None, fosco: None, sem_fosco: false };
     let j = peca::abrir(Molde { titulo: "MacBar Dock".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, d).ok()?;
     JANELA.set(j.0);
     let g = [(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND), (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND), (EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE), (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED)];
@@ -251,7 +253,7 @@ impl Dock {
         programas::so_vivas(&self.abertas);
         let mut g: Vec<(String, Vec<isize>)> = vec![];
         for n in &self.abertas { let c = programas::chave_guardada(*n); if c.is_empty() { continue; } match g.iter_mut().find(|x| x.0.eq_ignore_ascii_case(&c)) { Some(x) => x.1.push(*n), None => g.push((c, vec![*n])) } }
-        if self.f.receber(g, ajustes::sim("ShowRunning")) { vestir(&self.f, self.mon.k, false); self.andar(j); }
+        if self.f.receber(g, ajustes::sim("ShowRunning")) { vestir(&self.f, self.mon.k, false); self.andar(j); } else if self.fosco.is_none() && ajustes::sim("Blur") { self.andar(j); }
         j.redesenhar();
     }
     /// Quadro a quadro so enquanto algo se mexe.
@@ -268,6 +270,7 @@ impl Dock {
         let p = (self.desde.elapsed().as_secs_f32() / dura).min(1.0);
         self.desce = self.de + (fim - self.de) * (1.0 - (1.0 - p).powi(3));
         let pula = self.f.v.iter().any(|c| c.pulando.is_some());
+        self.embacar(j);
         if self.forca == alvo && p >= 1.0 && !solta && !pula { self.mexendo = false; j.parar(QUADRO); }
         j.redesenhar();
     }
@@ -282,6 +285,19 @@ impl Dock {
                 _ => if c.dx != 0.0 || c.dy != 0.0 || c.erguida != 0.0 { c.dx = ate(c.dx, 0.0, k); c.dy = ate(c.dy, 0.0, k); c.erguida = ate(c.erguida, 0.0, k); anda = true; } }
         }
         anda
+    }
+    /// O desfoque segue a prateleira, um tico para dentro: termina embaixo do contorno.
+    fn embacar(&mut self, j: Jan) {
+        if !ajustes::sim("Blur") || vidro::ligado(vidro::Papel::Dock) || self.sem_fosco { self.fosco = None; return; }
+        if self.fosco.is_none() { match vidro::Fosco::novo() { Ok(f) => self.fosco = Some(f), Err(_) => { self.sem_fosco = true; return; } } }
+        let Some(f) = &self.fosco else { return };
+        if self.cheia || self.guardada && self.desce >= self.f.m.escondida() - 0.5 { return f.esconder(); }
+        let (m, p, a, k) = (&self.f.m, self.f.prateleira(self.w()), self.mon.area, self.mon.k);
+        let dentro = m.tam / 2.0;
+        let x = a.left as f32 + (p.x * m.tam + dentro) * k;
+        let y = a.bottom as f32 - (m.grossura * m.tam + m.folga - self.desce - dentro) * k;
+        let r = RECT { left: x.round() as i32, top: y.round() as i32, right: (x + (p.w * m.tam - 2.0 * dentro) * k).round() as i32, bottom: (y + (m.grossura * m.tam - 2.0 * dentro) * k).round() as i32 };
+        f.situar(j, r, (m.raio * m.tam - dentro).max(0.0) * k);
     }
     fn sob(&self) -> Option<usize> { if self.mouse.1 < self.f.m.altura() - (self.f.m.grossura * self.f.m.tam + self.f.m.folga + self.f.m.sobra()) { return None; } self.f.em(self.mouse.0, self.w()) }
     fn puxar(&mut self) {
@@ -448,7 +464,7 @@ impl Peca for Dock {
             E::Tempo(QUADRO) => self.quadro(j),
             E::Tempo(BORDA) => self.vigiar(j),
             E::Tempo(LER) => { j.parar(LER); self.ler(j); vestir(&self.f, self.mon.k, false); }
-            E::Tempo(LIXO) => { if principal().is_some_and(|m| m.area != self.mon.area || m.k != self.mon.k) { self.situar(j); vestir(&self.f, self.mon.k, true); } if let Some(c) = self.f.v.iter_mut().find(|c| c.chave == LIXEIRA) { let cheia = Some(crate::casco::lixeira_cheia()); if c.cheia != cheia { c.cheia = cheia; c.icone = None; vestir(&self.f, self.mon.k, false); } } }
+            E::Tempo(LIXO) => { self.embacar(j); if principal().is_some_and(|m| m.area != self.mon.area || m.k != self.mon.k) { self.situar(j); vestir(&self.f, self.mon.k, true); } if let Some(c) = self.f.v.iter_mut().find(|c| c.chave == LIXEIRA) { let cheia = Some(crate::casco::lixeira_cheia()); if c.cheia != cheia { c.cheia = cheia; c.icone = None; vestir(&self.f, self.mon.k, false); } } }
             E::Tempo(NUMEROS) => self.numeros(j),
             E::Tempo(PREVIA) => self.previas(j),
             E::Tempo(DESISTIR) => { j.parar(DESISTIR); for c in &mut self.f.v { c.pulando = None; } j.redesenhar(); }
