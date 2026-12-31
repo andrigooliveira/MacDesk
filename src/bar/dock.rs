@@ -201,7 +201,7 @@ pub fn abrir() -> Option<Jan> {
     j.mostrar(false);
     Some(j)
 }
-fn principal() -> Option<Monitor> { let v = monitores(); v.iter().find(|m| m.area.left == 0 && m.area.top == 0).or(v.first()).copied() }
+pub fn principal() -> Option<Monitor> { let v = monitores(); v.iter().find(|m| m.area.left == 0 && m.area.top == 0).or(v.first()).copied() }
 fn lugar(m: &Monitor, q: &Medidas) -> RECT { let h = (q.altura() * m.k) as i32; RECT { left: m.area.left, top: m.area.bottom - h, right: m.area.right, bottom: m.area.bottom } }
 /// O Windows avisa de cada dica e menu que aparece: so interessam as janelas de programas.
 unsafe extern "system" fn visto(_: HWINEVENTHOOK, e: u32, j: HWND, o: i32, f: i32, _: u32, _: u32) {

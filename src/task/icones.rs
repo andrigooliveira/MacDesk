@@ -19,7 +19,7 @@ fn novo(pontos: Vec<u8>) -> Arc<Icone> { static N: AtomicUsize = AtomicUsize::ne
 
 fn cabecalho() -> BITMAPINFO { BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: 40, biWidth: LADO, biHeight: -LADO, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() } }
 
-unsafe fn de_hicon(i: HICON) -> Option<Arc<Icone>> {
+pub unsafe fn de_hicon(i: HICON) -> Option<Arc<Icone>> {
     unsafe {
         let dc = CreateCompatibleDC(None);
         let mut p = std::ptr::null_mut();

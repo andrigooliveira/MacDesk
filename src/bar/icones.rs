@@ -11,6 +11,8 @@ use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 
 pub struct Icone { pub id: usize, pub w: u32, pub h: u32, pub pontos: Vec<u8> }
 fn novo(w: u32, h: u32, pontos: Vec<u8>) -> Arc<Icone> { static N: AtomicUsize = AtomicUsize::new(1 << 40); Arc::new(Icone { id: N.fetch_add(1, SeqCst), w, h, pontos }) }
+/// Um quadrado ja lido.
+pub fn pronto(px: u32, pontos: Vec<u8>) -> Arc<Icone> { novo(px, px, pontos) }
 /// Pontos do icone no maior aumento, em degraus para o ajuste de tamanho nao recarregar a cada passo.
 pub fn maior(icone: f32, amplia: f32, k: f32) -> u32 { (((icone * (1.0 + amplia) * k * 1.15 / 32.0).ceil() * 32.0) as u32).clamp(96, 288) }
 pub fn ler(chave: &str, nome: &str, px: u32) -> Option<Arc<Icone>> {

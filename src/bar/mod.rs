@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod desenhos; pub mod dock; pub mod icones; pub mod nomes; pub mod pilha; pub mod previas; pub mod programas;
+pub mod ajustes; pub mod bandeja; pub mod desenhos; pub mod dock; pub mod estado; pub mod icones; pub mod nomes; pub mod pilha; pub mod previas; pub mod programas; pub mod topo;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -20,10 +20,10 @@ pub fn abrir() {
         ajustes::abrir();
         let Ok(a) = peca::abrir(Molde { modo: Modo::Nada, oculta: false, titulo: "MacBar Anfitria".into(), casa: CASA, ..Default::default() }, Anfitria) else { return };
         APOIO.store(a.0, SeqCst);
-        let d = dock::abrir();
+        let d = [topo::abrir(), dock::abrir()];
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); peca::drenar(); }
-        if let Some(d) = d { let _ = DestroyWindow(d.h()); }
+        for d in d.into_iter().flatten() { let _ = DestroyWindow(d.h()); }
         APOIO.store(0, SeqCst);
     }
 }
@@ -37,9 +37,13 @@ pub fn fundo(d: &Tela, a: crate::tela::Area, raio: f32) {
     d.contorno(a, raio, tinta(if claro { 0x30000000 } else { 0x48FFFFFF }), 1.0);
 }
 /// Enquanto o nosso iniciar nao existe, abre o do Windows.
-pub fn tecla_iniciar() {
-    let t = |f| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_LWIN, dwFlags: f, ..Default::default() } } };
-    unsafe { SendInput(&[t(KEYBD_EVENT_FLAGS(0)), t(KEYEVENTF_KEYUP)], size_of::<INPUT>() as i32); }
+pub fn tecla_iniciar() { teclar(&[VK_LWIN]); }
+pub fn com_win(t: VIRTUAL_KEY) { teclar(&[VK_LWIN, t]); }
+/// Aperta em ordem e solta ao contrario.
+fn teclar(v: &[VIRTUAL_KEY]) {
+    let t = |k: &VIRTUAL_KEY, f| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: *k, dwFlags: f, ..Default::default() } } };
+    let todas: Vec<INPUT> = v.iter().map(|k| t(k, KEYBD_EVENT_FLAGS(0))).chain(v.iter().rev().map(|k| t(k, KEYEVENTF_KEYUP))).collect();
+    unsafe { SendInput(&todas, size_of::<INPUT>() as i32); }
 }
 /// Com os icones e os ajustes da pessoa, sem gravar nada.
 pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
@@ -49,6 +53,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     let _ = std::fs::create_dir_all(destino);
     let tom = if claro { "claro" } else { "escuro" };
     dock::fotos(destino, k, tom)?;
+    topo::fotos(destino, k, tom)?;
     pilha::fotos(destino, k, tom)?;
     previas::fotos(destino, k, tom, icones::ler(&programas::explorer(), "MacFiles", 96))
 }

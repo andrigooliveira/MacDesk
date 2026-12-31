@@ -17,6 +17,10 @@ const DE_FABRICA: &[(&str, &str, f64, f64)] = &[
     ("IconPack", "true", 0.0, 0.0), ("IconPlate", "false", 0.0, 0.0), ("DimClosed", "false", 0.0, 0.0), ("ShowStart", "false", 0.0, 0.0), ("ShowTrash", "false", 0.0, 0.0), ("ShowRunning", "true", 0.0, 0.0), ("ShowDivider", "true", 0.0, 0.0),
     ("ShowNames", "true", 0.0, 0.0), ("ShowBadges", "true", 0.0, 0.0), ("SlideTime", "220", 0.0, 800.0), ("HideDelay", "0", 0.0, 3000.0), ("ClickActive", "Minimize", 0.0, 0.0), ("MiddleClickOpens", "true", 0.0, 0.0), ("Bounce", "true", 0.0, 0.0), ("LockDock", "false", 0.0, 0.0),
     ("WindowPreviews", "true", 0.0, 0.0), ("PreviewDelay", "350", 0.0, 1500.0), ("WindowPeek", "true", 0.0, 0.0), ("PeekDelay", "200", 0.0, 1500.0),
+    ("HideBar", "false", 0.0, 0.0), ("ShowSeconds", "false", 0.0, 0.0), ("ShowMediaTitle", "true", 0.0, 0.0), ("ShowTray", "true", 0.0, 0.0), ("ShowSearch", "true", 0.0, 0.0), ("ShowBluetooth", "true", 0.0, 0.0), ("ShowControlCenter", "true", 0.0, 0.0), ("TrayExpanded", "true", 0.0, 0.0),
+    ("BarHeight", "28", 22.0, 48.0), ("BarScale", "1", 0.8, 1.6), ("BarSpacing", "8", 2.0, 20.0), ("BarEnds", "8", 0.0, 80.0), ("BarColor", "Auto", 0.0, 0.0), ("BarOpacity", "0.55", 0.0, 1.0), ("BarLine", "false", 0.0, 0.0), ("BarInk", "Auto", 0.0, 0.0),
+    ("BarSystem", "true", 0.0, 0.0), ("BarAppName", "true", 0.0, 0.0), ("BarWindowMenu", "true", 0.0, 0.0), ("BarNetwork", "true", 0.0, 0.0), ("BarVolume", "true", 0.0, 0.0), ("BarBattery", "true", 0.0, 0.0), ("BarMedia", "true", 0.0, 0.0),
+    ("MediaChars", "15", 10.0, 80.0), ("BarDate", "Full", 0.0, 0.0), ("Clock12", "false", 0.0, 0.0),
 ];
 fn padrao(n: &str) -> J { match DE_FABRICA.iter().find(|p| p.0 == n).map_or("", |p| p.1) { "true" => J::Sim(true), "false" => J::Sim(false), t => t.parse().map_or_else(|_| J::Txt(t.into()), J::Num) } }
 pub fn pasta() -> PathBuf { if TESTE.load(SeqCst) && !SO_LER.load(SeqCst) { crate::ajustes::Ajustes::pasta().join("bar") } else { PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join(".macbar") } }
@@ -38,6 +42,7 @@ fn valor(n: &str) -> J { let p = padrao(n); AJ.lock().unwrap().iter().find(|c| c
 pub fn sim(n: &str) -> bool { valor(n).sim() }
 pub fn num(n: &str) -> f32 { let v = valor(n).num().unwrap_or(0.0); DE_FABRICA.iter().find(|p| p.0 == n && p.3 > 0.0).map_or(v, |p| v.clamp(p.2, p.3)) as f32 }
 pub fn txt(n: &str) -> String { valor(n).txt().unwrap_or("").into() }
+pub fn lista(n: &str) -> Vec<String> { match AJ.lock().unwrap().iter().find(|c| c.0 == n) { Some((_, J::Lista(v))) => v.iter().filter_map(|j| j.txt().map(String::from)).collect(), _ => vec![] } }
 pub fn mudar(n: &str, v: J) { let mut a = AJ.lock().unwrap(); match a.iter_mut().find(|c| c.0 == n) { Some(c) => c.1 = v, None => a.push((n.into(), v)) } }
 pub fn por(n: &str, v: J) { mudar(n, v); let j = J::Obj(AJ.lock().unwrap().clone()); gravar("settings.json", &j); }
 /// Segue a cor da barra do Windows, e nao a dos programas.

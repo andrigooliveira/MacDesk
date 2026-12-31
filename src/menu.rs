@@ -48,7 +48,9 @@ const ESPERA: usize = 2;
 struct Nivel { h: isize, itens: Vec<Item>, figuras: Vec<Option<ID2D1Bitmap>>, onde: POINT, k: f32, w: f32, a: f32, sobre: Option<usize>, aberto: Option<usize> }
 struct Aberto { tela: Tela, niveis: Vec<Nivel>, claro: bool, espera: Option<(usize, usize)>, prazo: Option<Instant>, fim: Option<Fazer> }
 // Um por linha de execucao: cada modulo tem a sua.
-thread_local! { static MENU: Cell<isize> = const { Cell::new(0) }; }
+thread_local! { static MENU: Cell<isize> = const { Cell::new(0) }; static ONDE: Cell<Option<POINT>> = const { Cell::new(None) }; }
+/// O proximo menu abre neste ponto, e nao onde esta o mouse.
+pub fn abrir_em(p: POINT) { ONDE.set(Some(p)); }
 
 fn medir(d: &Tela, itens: &[Item]) -> (f32, f32) {
     let w = itens.iter().map(|i| RECUO + d.medida(&i.texto, 13.0, false) + if i.ponta.is_empty() { 0.0 } else { 28.0 + d.medida(&i.ponta, 12.0, false) } + if i.marcado || i.filhos.is_some() { 30.0 } else { 0.0 } + 11.0).fold(200.0f32, f32::max).min(420.0).ceil();
@@ -110,6 +112,7 @@ unsafe fn criar(tela: &Tela, itens: Vec<Item>, lado: Option<(RECT, i32)>, no_mei
         let eu = GetModuleHandleW(None).ok()?;
         let mut p = POINT::default();
         let _ = GetCursorPos(&mut p);
+        if lado.is_none() { p = ONDE.take().unwrap_or(p); }
         if no_meio { p = POINT::default(); }
         if let Some((r, y)) = lado { p = POINT { x: r.right, y }; }
         let monitor = MonitorFromPoint(lado.map_or(p, |(r, y)| POINT { x: (r.left + r.right) / 2, y }), MONITOR_DEFAULTTONEAREST);
