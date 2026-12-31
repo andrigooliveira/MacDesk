@@ -88,14 +88,15 @@ pub fn ligar() {
             let por = |sim: bool| { if sim { let r = a.esconder(); ESCONDIDA.store(r.is_ok(), SeqCst); } else { ESCONDIDA.store(false, SeqCst); a.devolver(40); } };
             por(true);
             let t = SetTimer(None, 0, 1000, None);
+            crate::sozinho::pausar(false);
             let mut era = barras().first().copied();
             while GetMessageW(&mut m, None, 0, 0).as_bool() {
                 match m.message {
                     // Sem ele nao ha barra para mostrar: o atalho o traz de volta.
-                    ALTERNAR if crate::sozinho::so() => { crate::sozinho::abrir_explorer(); }
+                    ALTERNAR if crate::sozinho::so() => { crate::sozinho::pausar(true); crate::sozinho::abrir_explorer(); }
                     ALTERNAR => por(!escondida()),
-                    FECHA_EXPLORER => if crate::sozinho::fechar_explorer() { bandeja::sem_real(); super::entregar(Box::new(|| { topo::refazer_lugar(); super::dock::refazer_lugares(); })); }
-                    ABRE_EXPLORER => if crate::sozinho::abrir_explorer() { crate::sozinho::voltou(); }
+                    FECHA_EXPLORER => { crate::sozinho::pausar(false); fechar_explorer(); }
+                    ABRE_EXPLORER => { crate::sozinho::pausar(true); if crate::sozinho::abrir_explorer() { crate::sozinho::voltou(); } }
                     WM_TIMER if escondida() => {
                         // Alguem o encerrou.
                         chamar_vigia(ensaio);
@@ -103,7 +104,8 @@ pub fn ligar() {
                         // O Explorer reiniciou e esqueceu tudo.
                         let e = barras().first().copied();
                         if e.is_some() { crate::sozinho::voltou(); }
-                        if e.is_some() && e != era { era = e; crate::sozinho::nasceu(); por(true); }
+                        if e.is_some() && e != era { era = e; por(true); }
+                        match crate::sozinho::conferir() { Some(true) => { crate::sozinho::abrir_explorer(); } Some(false) => fechar_explorer(), None => {} }
                     }
                     _ => { DispatchMessageW(&m); }
                 }
@@ -124,6 +126,7 @@ pub fn desligar() {
     unsafe { let _ = PostThreadMessageW(l, WM_QUIT, WPARAM(0), LPARAM(0)); }
     for _ in 0..300 { if LINHA.load(SeqCst) == 0 { return; } std::thread::sleep(Duration::from_millis(10)); }
 }
+fn fechar_explorer() { if crate::sozinho::fechar_explorer() { bandeja::sem_real(); super::entregar(Box::new(|| { topo::refazer_lugar(); super::dock::refazer_lugares(); })); } }
 /// De outro processo ou do menu.
 pub fn mudar_explorer(aberto: bool) { let l = LINHA.load(SeqCst); if l != 0 { unsafe { let _ = PostThreadMessageW(l, if aberto { ABRE_EXPLORER } else { FECHA_EXPLORER }, WPARAM(0), LPARAM(0)); } } }
 pub fn alternar() { let l = LINHA.load(SeqCst); if l != 0 { unsafe { let _ = PostThreadMessageW(l, ALTERNAR, WPARAM(0), LPARAM(0)); } } }

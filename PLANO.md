@@ -84,6 +84,7 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Rede de segurança: o vigia reabre o Explorer se o MacDesk cair ou travar (travar: não provado ao vivo), e um atalho o traz de volta. Encerrado pelo Gerenciador, o vigia ia junto por ser filho; agora ele não tem pai e é reaberto se sumir. Provado pelo dono em 31/12/2026: o Explorer voltou sozinho.
 - [x] Área sem o `Progman`: as janelas seguem no lugar. Abrir o MacDesk já sem o Explorer ainda não foi provado.
 - [x] Chrome pela dock e Word pelo Iniciar abrem com o Explorer fechado (testado pelo dono).
+- [x] Fechar sozinho (`conferir`, ajuste "Manter o Explorer do Windows fechado", ligado de fábrica): 20 s sem janela que precise dele; 2 min depois de ele abrir, na primeira vez em cada entrada no Windows; no máximo 4 vezes em 10 min; Ctrl+Alt+B o deixa aberto até o MacDesk abrir de novo.
 - [x] Lugar reservado da barra e da dock, também para outros programas, e anúncios da bandeja aceitos.
 - [x] Programas que abrem com o Windows, uma vez por entrada e só com `--no-lugar` (lista conferida, nunca executada). Faltam `RunOnce` e os da loja.
 - [ ] Avisos próprios na tela.

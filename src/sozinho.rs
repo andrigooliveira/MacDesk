@@ -38,8 +38,7 @@ pub fn fechar_explorer() -> bool {
     if TESTE.load(SeqCst) { return false; }
     if !ha_explorer() { return so(); }
     // Um pedido para sair enquanto ele ainda abre a barra o faz quebrar.
-    let falta = NASCEU.lock().unwrap().and_then(|q| CALMA.checked_sub(q.elapsed()));
-    if let Some(t) = falta { std::thread::sleep(t); }
+    if let Some(t) = CALMA.checked_sub(idade().unwrap_or(CALMA)) { std::thread::sleep(t); }
     let v = original::barras();
     let Some(b) = v.iter().copied().find(|n| crate::files::alheias::classe(*n) == "Shell_TrayWnd") else { return false };
     if !marcar(true) { return false; }
@@ -68,9 +67,61 @@ pub fn abrir_explorer() -> bool {
     std::process::Command::new(e).spawn().is_ok() && esperar(Duration::from_secs(15), ha_explorer)
 }
 const CALMA: Duration = Duration::from_secs(12);
-static NASCEU: Mutex<Option<Instant>> = Mutex::new(None);
-/// Um Explorer novo acabou de aparecer.
-pub fn nasceu() { *NASCEU.lock().unwrap() = Some(Instant::now()); }
+/// Ha quanto tempo o Explorer da barra esta aberto.
+fn idade() -> Option<Duration> {
+    unsafe {
+        let mut p = 0;
+        GetWindowThreadProcessId(HWND(*original::barras().first()? as *mut _), Some(&mut p));
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, p).ok()?;
+        let mut t = [FILETIME::default(); 4];
+        let [a, b, c, d] = &mut t;
+        let r = GetProcessTimes(h, a, b, c, d);
+        let _ = CloseHandle(h);
+        r.ok()?;
+        let n = |f: FILETIME| (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64;
+        Some(Duration::from_nanos(n(windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime()).saturating_sub(n(t[0])) * 100))
+    }
+}
+
+// ---- Fechar sozinho ----
+
+/// Ao entrar no Windows, e ele quem abre os programas da pessoa, um de cada vez.
+const ENTRADA: Duration = Duration::from_secs(120);
+/// Sem ninguem precisar dele.
+const SOSSEGO: Duration = Duration::from_secs(20);
+/// Se ele teima em voltar, ha um motivo: fica aberto um tempo.
+const TEIMOSIA: (usize, Duration) = (4, Duration::from_secs(600));
+struct Rotina { pausa: bool, /** Fomos nos que fechamos, sem ninguem pedir. */ nosso: bool, livre: Option<Instant>, fechou: Vec<Instant> }
+static ROTINA: Mutex<Rotina> = Mutex::new(Rotina { pausa: false, nosso: false, livre: None, fechou: vec![] });
+/// A pessoa pediu o Explorer aberto: fica assim ate ela pedir o contrario ou o programa abrir de novo.
+pub fn pausar(sim: bool) { let mut r = ROTINA.lock().unwrap(); (r.pausa, r.nosso, r.livre) = (sim, false, None); }
+/// Alguma janela que some ou quebra sem ele: apps da loja e pastas, painel e copias do proprio Explorer. Minimizada tambem conta.
+fn em_uso() -> bool {
+    use crate::files::alheias::classe;
+    crate::files::alheias::de_cima().into_iter().any(|n| {
+        let j = HWND(n as *mut _);
+        if !unsafe { IsWindowVisible(j) }.as_bool() || crate::bar::programas::coberta(n) && !unsafe { IsIconic(j) }.as_bool() { return false; }
+        match classe(n).as_str() { "ApplicationFrameWindow" | "CabinetWClass" | "ExploreWClass" | "OperationStatusWindow" => true, "#32770" => crate::bar::bandeja::dono(n) == "explorer.exe", _ => false }
+    })
+}
+fn deve(idade: Duration, ja_abriu_tudo: bool, livre: Duration, fechadas: usize) -> bool { idade >= if ja_abriu_tudo { CALMA } else { ENTRADA } && livre >= SOSSEGO && fechadas < TEIMOSIA.0 }
+/// A cada segundo. Some(false): hora de fechar. Some(true): o ajuste foi desligado, e ele volta.
+pub fn conferir() -> Option<bool> {
+    if TESTE.load(SeqCst) { return None; }
+    let quer = crate::bar::ajustes::sim("CloseExplorer");
+    let mut r = ROTINA.lock().unwrap();
+    if so() { r.livre = None; if !quer && r.nosso { r.nosso = false; return Some(true); } return None; }
+    // Sem a nossa area, a tela ficaria vazia.
+    if !quer || r.pausa || !crate::janela::aberta() { if !quer { r.pausa = false; } r.livre = None; return None; }
+    if em_uso() { r.livre = None; return None; }
+    let livre = r.livre.get_or_insert_with(Instant::now).elapsed();
+    if livre < SOSSEGO { return None; }
+    r.fechou.retain(|q| q.elapsed() < TEIMOSIA.1);
+    if !deve(idade()?, desta_sessao(), livre, r.fechou.len()) { return None; }
+    r.fechou.push(Instant::now());
+    (r.livre, r.nosso) = (None, true);
+    Some(false)
+}
 /// Ele voltou, por nossa conta ou nao.
 pub fn voltou() { if SO.swap(false, SeqCst) { marcar(false); RESERVAS.lock().unwrap().clear(); } }
 
@@ -230,6 +281,16 @@ mod testes {
         assert!(insistir(|| { while ABRIU.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(20)); } Ok(()) }, abre).is_ok());
         assert!(insistir(|| Err::<(), _>(falha()), || false).is_err());
     }
+    #[test] fn quando_fechar_sozinho() {
+        let s = Duration::from_secs;
+        // Acabou de entrar no Windows: os programas da pessoa ainda estao abrindo.
+        assert!(!deve(s(60), false, s(30), 0) && deve(s(130), false, s(30), 0));
+        // Voltou por causa de um app da loja.
+        assert!(!deve(s(5), true, s(30), 1) && !deve(s(30), true, s(10), 1) && deve(s(30), true, s(21), 1));
+        assert!(!deve(s(999), true, s(999), 4));
+    }
+    /// So olha.
+    #[test] fn ha_quanto_tempo() { if ha_explorer() { assert!(idade().is_some_and(|i| i < Duration::from_secs(90 * 86400))); } println!("{:?} em uso {}", idade(), em_uso()); }
     #[test] fn uma_vez_por_entrada() {
         let s = sessao().unwrap();
         assert!(mesma(&s, &sessao().unwrap()));

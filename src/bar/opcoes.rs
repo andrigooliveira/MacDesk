@@ -81,7 +81,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
             let com = |m: &'static str| L { icone: "power", texto: "Deixar pronto ao ligar o computador".into(), c: C::Liga(s.liga(m), F::Liga(m)) };
             vec![Titulo("MacFiles · Explorador de Arquivos"), Grupo(vec![l("folder", "Abrir pastas e discos no MacFiles", C::Liga(s.pastas, F::Pastas)), com("files"), l("open", "Janela do MacFiles", C::Botoes(vec![("Abrir", F::Abre("MacFiles"))]))]),
                 Titulo("MacTask · Gerenciador de Tarefas"), Grupo(vec![com("task"), l("tasks", "Janela do MacTask", C::Botoes(vec![("Abrir", F::Abre("MacTask"))]))]),
-                Titulo("MacDesk · Área de trabalho"), Grupo(vec![l("desktop", "Usar no lugar da área de trabalho do Windows", C::Liga(s.area, F::Area))]),
+                Titulo("MacDesk · Área de trabalho"), Grupo(vec![l("desktop", "Usar no lugar da área de trabalho do Windows", C::Liga(s.area, F::Area)), c("close", "Manter o Explorer do Windows fechado", "CloseExplorer")]),
                 Titulo("MacTV · Cenários de telas"), Grupo(vec![c("sliders", "Mostrar os cenários na central de ações", "ShowScenes"), com("tv"), l("desktop", "Cenários", C::Botoes(vec![("Editar…", F::Cenarios)])), l("brush", "Widget da área de trabalho", C::Botoes(vec![("Personalizar…", F::Widget)]))]),
                 Titulo("MacSnap · Capturas e gravações"), Grupo(vec![com("snap"), l("picture", "Janela do MacSnap", C::Botoes(vec![("Ajustes…", F::Ajustes("snap")), ("Abrir", F::Abre("MacSnap"))]))]),
                 Titulo("MacView · Fotos e vídeos"), Grupo(vec![l("picture", "Janela do MacView", C::Botoes(vec![("Abrir", F::Abre("MacView"))]))])]
