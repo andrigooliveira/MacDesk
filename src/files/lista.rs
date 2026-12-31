@@ -193,6 +193,8 @@ impl Lista {
         true
     }
     /// Escrever leva ao nome. A mesma letra de novo passa ao proximo que comeca com ela.
+    /// No meio de um nome, o espaco faz parte dele.
+    pub fn escrevendo(&self) -> bool { !self.digitou.0.is_empty() && self.digitou.1.is_some_and(|q| q.elapsed().as_millis() <= 900) }
     pub fn letra(&mut self, c: char, agora: Instant) -> bool {
         let novo = self.digitou.1.is_none_or(|q| agora.duration_since(q).as_millis() > 900);
         if c.is_control() || self.itens.is_empty() || c == ' ' && (novo || self.digitou.0.is_empty()) { return false; }

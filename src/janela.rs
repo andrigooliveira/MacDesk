@@ -45,23 +45,23 @@ pub const LIXO_VAZIO: &str = "N|M5,7H19L17.8,20A2.2,2.2 0 0 1 15.6,22H8.4A2.2,2.
 pub const LIXO_CHEIO: &str = "S|M7,8L8.6,2.6L14,4.2L13,8Z;Y|M12,8L14.6,3.4L18.4,5.6L17,8Z;N|M5,7H19L17.8,20A2.2,2.2 0 0 1 15.6,22H8.4A2.2,2.2 0 0 1 6.2,20Z;M|M4,6.4H20A1,1 0 0 1 21,7.4V8.6H3V7.4A1,1 0 0 1 4,6.4Z;M~1.5|M10,12V18M14,12V18";
 const ABRIR: &str = "S|M4.5,5H16.5A2.5,2.5 0 0 1 19,7.5V19.5A2.5,2.5 0 0 1 16.5,22H4.5A2.5,2.5 0 0 1 2,19.5V7.5A2.5,2.5 0 0 1 4.5,5Z;O~2.8|M9.5,14.5L20.3,3.7M13.2,3.4H20.6V10.8";
 pub const PROGRAMAS: &str = "B|M4.5,3H9.5A1.5,1.5 0 0 1 11,4.5V9.5A1.5,1.5 0 0 1 9.5,11H4.5A1.5,1.5 0 0 1 3,9.5V4.5A1.5,1.5 0 0 1 4.5,3Z;P|M17.2,2.4L21.6,6.8L17.2,11.2L12.8,6.8Z;G|M4.5,13H9.5A1.5,1.5 0 0 1 11,14.5V19.5A1.5,1.5 0 0 1 9.5,21H4.5A1.5,1.5 0 0 1 3,19.5V14.5A1.5,1.5 0 0 1 4.5,13Z;O|M14.5,13H19.5A1.5,1.5 0 0 1 21,14.5V19.5A1.5,1.5 0 0 1 19.5,21H14.5A1.5,1.5 0 0 1 13,19.5V14.5A1.5,1.5 0 0 1 14.5,13Z";
-const CORTAR: &str = "T~2.9|M7,2.4V15A2,2 0 0 0 9,17H21.6;D~2.9|M2.4,7H15A2,2 0 0 1 17,9V21.6";
+pub const CORTAR: &str = "T~2.9|M7,2.4V15A2,2 0 0 0 9,17H21.6;D~2.9|M2.4,7H15A2,2 0 0 1 17,9V21.6";
 const TAREFAS: &str = "B|M3,5 A2,2 0 0 1 5,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 Z;W~1.9|M5.5,12.5 H8.5 L10.5,7.5 L13.5,16.5 L15.5,12.5 H18.5";
 pub const COPIAR: &str = "D|M5.6,2H13A2.6,2.6 0 0 1 15.6,4.6V13.8A2.6,2.6 0 0 1 13,16.4H5.6A2.6,2.6 0 0 1 3,13.8V4.6A2.6,2.6 0 0 1 5.6,2Z;S|M10.6,6.6H18.4A2.6,2.6 0 0 1 21,9.2V19.4A2.6,2.6 0 0 1 18.4,22H10.6A2.6,2.6 0 0 1 8,19.4V9.2A2.6,2.6 0 0 1 10.6,6.6Z;D~1.6|M11.4,11.4H17.6M11.4,14.6H17.6M11.4,17.8H15";
 const TEXTO: &str = "P|M7.5,2.5H16.5A5,5 0 0 1 21.5,7.5V16.5A5,5 0 0 1 16.5,21.5H7.5A5,5 0 0 1 2.5,16.5V7.5A5,5 0 0 1 7.5,2.5Z;W~2.4|M7.4,8.8V7.4H16.6V8.8M12,7.4V16.6M10.2,16.6H13.8";
 pub const LAPIS: &str = "O|M4,20L5.2,14.8L15.4,4.6L19.4,8.6L9.2,18.8Z;R|M16.4,3.6L17.8,2.2L21.8,6.2L20.4,7.6Z";
 pub const INFO: &str = "B|M12,2A10,10 0 1 1 11.99,2Z;W|M12,6A1.5,1.5 0 1 1 11.99,6Z;W~2.4|M12,11.5V17";
-const CAMADAS: &str = "D|M12,11.5L22,16.5L12,21.5L2,16.5Z;B|M12,7L22,12L12,17L2,12Z;S|M12,2.5L22,7.5L12,12.5L2,7.5Z";
+pub const CAMADAS: &str = "D|M12,11.5L22,16.5L12,21.5L2,16.5Z;B|M12,7L22,12L12,17L2,12Z;S|M12,2.5L22,7.5L12,12.5L2,7.5Z";
 const REGUAS: &str = "N~2.4|M3,7H21M3,17H21;B|M8,3.6A3.4,3.4 0 1 1 7.99,3.6Z;O|M16,13.6A3.4,3.4 0 1 1 15.99,13.6Z";
 const MEDIDA: &str = "S|M5.5,2.5H18.5A3,3 0 0 1 21.5,5.5V18.5A3,3 0 0 1 18.5,21.5H5.5A3,3 0 0 1 2.5,18.5V5.5A3,3 0 0 1 5.5,2.5Z;D|M4.5,11.5H10.5A2,2 0 0 1 12.5,13.5V19.5H6.5A2,2 0 0 1 4.5,17.5Z;O~2|M13.2,10.8L18,6M14.2,5.8H18.2V9.8";
 pub const FIGURA: &str = "S|M5,3H19A3,3 0 0 1 22,6V18A3,3 0 0 1 19,21H5A3,3 0 0 1 2,18V6A3,3 0 0 1 5,3Z;Y|M8,6.6A2.1,2.1 0 1 1 7.99,6.6Z;G|M2,17.2L7.6,12L16.5,21H5A3,3 0 0 1 2,18Z;D|M9.8,14.2L15.6,9L22,15V18A3,3 0 0 1 19,21H16.5Z";
 pub const TELA: &str = "N|M9.5,16H14.5V20H17V22H7V20H9.5Z;D|M4,2.5H20A2,2 0 0 1 22,4.5V15.5A2,2 0 0 1 20,17.5H4A2,2 0 0 1 2,15.5V4.5A2,2 0 0 1 4,2.5Z;S|M4,4.5H20V15.5H4Z";
-const ATALHO: &str = "S|M5,2.5H19A2.5,2.5 0 0 1 21.5,5V19A2.5,2.5 0 0 1 19,21.5H5A2.5,2.5 0 0 1 2.5,19V5A2.5,2.5 0 0 1 5,2.5Z;D|M9.5,7H17V14.5L14.4,11.9L8.4,17.9L6.1,15.6L12.1,9.6Z";
-const FOLHA: &str = "W|M6,2H14L20,8V20A2,2 0 0 1 18,22H6A2,2 0 0 1 4,20V4A2,2 0 0 1 6,2Z;S|M14,2L20,8H15.5A1.5,1.5 0 0 1 14,6.5Z;G|M11,11H13V13.5H15.5V15.5H13V18H11V15.5H8.5V13.5H11Z";
-const ENVIAR: &str = "B|M2,11.2L21,3.2C21.7,2.9 22.2,3.5 22,4.1L16.2,20.6C15.9,21.3 15.1,21.4 14.7,20.8L10.8,14.2Z;S|M22,3.6L10.8,14.2L2,11.2L21,3.2Z";
-const GIRAR: &str = "G|M12,3A9,9 0 0 1 19.5,7L21.5,5V11.5H15L17.3,9.2A6,6 0 1 0 17.6,14.2L20.4,15.3A9,9 0 1 1 12,3Z";
+pub const ATALHO: &str = "S|M5,2.5H19A2.5,2.5 0 0 1 21.5,5V19A2.5,2.5 0 0 1 19,21.5H5A2.5,2.5 0 0 1 2.5,19V5A2.5,2.5 0 0 1 5,2.5Z;D|M9.5,7H17V14.5L14.4,11.9L8.4,17.9L6.1,15.6L12.1,9.6Z";
+pub const FOLHA: &str = "W|M6,2H14L20,8V20A2,2 0 0 1 18,22H6A2,2 0 0 1 4,20V4A2,2 0 0 1 6,2Z;S|M14,2L20,8H15.5A1.5,1.5 0 0 1 14,6.5Z;G|M11,11H13V13.5H15.5V15.5H13V18H11V15.5H8.5V13.5H11Z";
+pub const ENVIAR: &str = "B|M2,11.2L21,3.2C21.7,2.9 22.2,3.5 22,4.1L16.2,20.6C15.9,21.3 15.1,21.4 14.7,20.8L10.8,14.2Z;S|M22,3.6L10.8,14.2L2,11.2L21,3.2Z";
+pub const GIRAR: &str = "G|M12,3A9,9 0 0 1 19.5,7L21.5,5V11.5H15L17.3,9.2A6,6 0 1 0 17.6,14.2L20.4,15.3A9,9 0 1 1 12,3Z";
 const IMPRESSORA: &str = "W|M7,2.5H17V8H7Z;M|M4.5,7H19.5A2.5,2.5 0 0 1 22,9.5V16A1.5,1.5 0 0 1 20.5,17.5H3.5A1.5,1.5 0 0 1 2,16V9.5A2.5,2.5 0 0 1 4.5,7Z;W|M6.5,13H17.5V21.5H6.5Z;G|M18,9.4A1.2,1.2 0 1 1 17.99,9.4Z";
-const JANELA: &str = "S|M4.5,3H19.5A2.5,2.5 0 0 1 22,5.5V18.5A2.5,2.5 0 0 1 19.5,21H4.5A2.5,2.5 0 0 1 2,18.5V5.5A2.5,2.5 0 0 1 4.5,3Z;D|M4.5,3H19.5A2.5,2.5 0 0 1 22,5.5V8.5H2V5.5A2.5,2.5 0 0 1 4.5,3Z";
+pub const JANELA: &str = "S|M4.5,3H19.5A2.5,2.5 0 0 1 22,5.5V18.5A2.5,2.5 0 0 1 19.5,21H4.5A2.5,2.5 0 0 1 2,18.5V5.5A2.5,2.5 0 0 1 4.5,3Z;D|M4.5,3H19.5A2.5,2.5 0 0 1 22,5.5V8.5H2V5.5A2.5,2.5 0 0 1 4.5,3Z";
 pub const DESFAZER: &str = "O~2.8|M8.4,4.6L4,9L8.4,13.4M4.4,9H14.5A5,5 0 0 1 14.5,19H9";
 
 static ESTADO: AtomicIsize = AtomicIsize::new(0);
@@ -419,7 +419,7 @@ impl Estado {
         }
     }
 }
-fn bipe() { unsafe { let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONWARNING); } }
+pub fn bipe() { unsafe { let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONWARNING); } }
 fn entre(a: (f32, f32), b: (f32, f32)) -> Area { area(a.0.min(b.0), a.1.min(b.1), (a.0 - b.0).abs(), (a.1 - b.1).abs()) }
 
 /// Enter guarda, Esc desiste, e clicar fora guarda.
@@ -461,15 +461,15 @@ unsafe fn arrastar(h: HWND) {
 pub enum Fazer { Nada, Abrir, AbrirCom, Recortar, Copiar, Caminho, Renomear, Apagar, Esvaziar, Desfazer, Propriedades, NovaPasta, Colar, Reler, Pilhas, Sim, VerNoView, Papel, Telas, Executar, Tarefas, Escolha(usize), Widget, Voltar, Ordem(Ordem), Tamanho(u32), DoPrograma(u32), Criar(u32) }
 
 /// Uma opcao do Windows ou de outro programa, no nosso desenho.
-fn de_fora(n: &Rc<Nativo>, c: Cru, acao: fn(u32) -> Fazer) -> menu::Item {
+pub fn de_fora(n: &Rc<Nativo>, c: Cru, acao: fn(u32) -> Fazer) -> menu::Item {
     let filhos = c.sub.map(|r| { let n = n.clone(); Rc::new(move || n.de_dentro(r).into_iter().map(|c| de_fora(&n, c, acao)).collect()) as menu::Filhos });
     menu::Item { icone: "", azulejo: None, figura: c.figura.map(Rc::new), texto: c.texto, ponta: c.ponta, marcado: c.marcado, inativo: c.inativo, filhos, acao: acao(c.id) }
 }
 /// As de fora, separadas: abrir com, enviar para e novo tem lugar certo; as dos programas ficam a vista; o resto, em "Mais opções".
 #[derive(Default)]
-struct DeFora { abrir_com: Option<menu::Filhos>, enviar: Option<menu::Filhos>, novo: Option<menu::Filhos>, atalho: Option<menu::Item>, vista: Vec<menu::Item>, resto: Vec<menu::Item> }
+pub struct DeFora { pub abrir_com: Option<menu::Filhos>, pub enviar: Option<menu::Filhos>, pub novo: Option<menu::Filhos>, pub atalho: Option<menu::Item>, pub vista: Vec<menu::Item>, pub resto: Vec<menu::Item> }
 const A_VISTA: usize = 7;
-fn separar(n: &Rc<Nativo>) -> DeFora {
+pub fn separar(n: &Rc<Nativo>) -> DeFora {
     // As que o nosso menu ja tem.
     const NOSSAS: [&str; 10] = ["open", "openas", "cut", "copy", "paste", "delete", "rename", "properties", "copyaspath", "empty"];
     let mut r = DeFora::default();
@@ -562,7 +562,7 @@ fn itens_de_ordem(e: &Estado) -> Vec<menu::Item> { [(Ordem::Nome, "Nome", TEXTO)
 fn itens_de_tamanho(e: &Estado) -> Vec<menu::Item> { TAMANHOS.iter().map(|t| item(MEDIDA, t.1, e.aj.tamanho == t.0, Fazer::Tamanho(t.0))).collect() }
 
 /// O que os outros programas oferecem para o que esta escolhido, ou para o fundo.
-fn ler_de_fora(h: HWND, caminhos: &[String], pasta: &str) -> Option<Rc<Nativo>> {
+pub fn ler_de_fora(h: HWND, caminhos: &[String], pasta: &str) -> Option<Rc<Nativo>> {
     let m = if caminhos.is_empty() { casco::menu_do_fundo(h, pasta) } else if casco::grupos(caminhos).len() == 1 { casco::menu_de(caminhos) } else { return None };
     Nativo::novo(m.ok()?).map(Rc::new)
 }

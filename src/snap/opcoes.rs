@@ -67,7 +67,7 @@ fn pagina(aba: usize) -> Vec<Parte> {
     }
 }
 /// Um paragrafo inteiro, em quantas linhas precisar.
-fn linhas(d: &Tela, t: &str, w: f32, tam: f32) -> Vec<String> {
+pub fn linhas(d: &Tela, t: &str, w: f32, tam: f32) -> Vec<String> {
     let mut v: Vec<String> = vec![String::new()];
     for p in t.split(' ') { let u = v.last_mut().unwrap(); let n = if u.is_empty() { p.to_string() } else { format!("{u} {p}") }; if u.is_empty() || d.medida(&n, tam, false) <= w { *u = n; } else { v.push(p.into()); } }
     v

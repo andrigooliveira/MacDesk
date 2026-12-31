@@ -1,7 +1,7 @@
 //! A casa dos modulos: um processo so, com uma linha de execucao para cada um. Um pedido de fora chega aqui e vai para quem e dele.
 //! Se algo quebra, o programa se abre de novo; quem quebra tres vezes seguidas fica de fora, para os outros seguirem.
 use crate::ajustes::{self, Ajustes, TESTE, largo};
-use crate::{janela, snap, task, tv, view};
+use crate::{files, janela, snap, task, tv, view};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,7 +17,7 @@ use windows::core::{PCWSTR, w};
 
 /// O que um pedido leva: de quem e, o que e, e um numero.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pedido { Area(janela::Pedido), Tv(tv::janela::Pedido), Task(Task), Snap(snap::app::Pedido), Ver, Tudo, Sair }
+pub enum Pedido { Area(janela::Pedido), Tv(tv::janela::Pedido), Task(Task), Snap(snap::app::Pedido), /** O caminho espera na fila. */ Files, Ver, Tudo, Sair }
 /// O MacTask abre na frente, so perto do relogio ou, no ensaio, longe da tela.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Task { Mostrar, Fundo, Fora }
@@ -31,10 +31,10 @@ static ENSAIO: OnceLock<Ensaio> = OnceLock::new();
 
 fn classe() -> PCWSTR { if TESTE.load(SeqCst) { w!("MacDesk.Casa.Teste") } else { w!("MacDesk.Casa") } }
 impl Pedido {
-    fn numeros(self) -> (WPARAM, LPARAM) { match self { Pedido::Area(p) => (WPARAM(p as usize), LPARAM(0)), Pedido::Tv(p) => { let (a, b) = p.numero(); (WPARAM(1 << 8 | a), LPARAM(b)) } Pedido::Tudo => (WPARAM(2 << 8), LPARAM(0)), Pedido::Task(q) => (WPARAM(3 << 8 | q as usize), LPARAM(0)), Pedido::Sair => (WPARAM(4 << 8), LPARAM(0)), Pedido::Ver => (WPARAM(5 << 8), LPARAM(0)), Pedido::Snap(q) => (WPARAM(6 << 8 | q as usize), LPARAM(0)) } }
+    fn numeros(self) -> (WPARAM, LPARAM) { match self { Pedido::Area(p) => (WPARAM(p as usize), LPARAM(0)), Pedido::Tv(p) => { let (a, b) = p.numero(); (WPARAM(1 << 8 | a), LPARAM(b)) } Pedido::Tudo => (WPARAM(2 << 8), LPARAM(0)), Pedido::Task(q) => (WPARAM(3 << 8 | q as usize), LPARAM(0)), Pedido::Sair => (WPARAM(4 << 8), LPARAM(0)), Pedido::Ver => (WPARAM(5 << 8), LPARAM(0)), Pedido::Files => (WPARAM(7 << 8), LPARAM(0)), Pedido::Snap(q) => (WPARAM(6 << 8 | q as usize), LPARAM(0)) } }
     fn de(w: WPARAM, l: LPARAM) -> Option<Pedido> {
         use janela::Pedido::*;
-        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
+        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (7, _) => Some(Pedido::Files), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
     }
 }
 
@@ -55,7 +55,7 @@ pub fn ligar(qual: &str, sim: bool) {
     if std::fs::write(arquivo().with_extension("novo"), t).is_ok() { let _ = std::fs::rename(arquivo().with_extension("novo"), arquivo()); }
     ajustes::abrir_junto(algum() || Ajustes::abrir().ligada);
 }
-const MODULOS: [&str; 3] = ["tv", "task", "snap"];
+const MODULOS: [&str; 4] = ["tv", "task", "snap", "files"];
 /// Quem tinha o app separado abrindo com o Windows continua com ele, agora aqui.
 fn trazer() {
     if TESTE.load(SeqCst) { return; }
@@ -72,9 +72,10 @@ pub fn abrir(p: Pedido, ensaio: Ensaio) {
         if let Ok(h) = FindWindowW(classe(), None) {
             let _ = AllowSetForegroundWindow(ASFW_ANY);
             // Um caminho nao cabe em dois numeros: vai junto.
-            if let Some(c) = VER.lock().unwrap().pop_front().filter(|_| p == Pedido::Ver) {
+            let junto = match p { Pedido::Ver => VER.lock().unwrap().pop_front().map(|c| (c, CAMINHO)), Pedido::Files => PASTA.lock().unwrap().pop_front().map(|c| (c, DE_PASTA)), _ => None };
+            if let Some((c, qual)) = junto {
                 let t = largo(&c);
-                let d = COPYDATASTRUCT { dwData: CAMINHO, cbData: t.len() as u32 * 2, lpData: t.as_ptr() as *mut _ };
+                let d = COPYDATASTRUCT { dwData: qual, cbData: t.len() as u32 * 2, lpData: t.as_ptr() as *mut _ };
                 SendMessageW(h, WM_COPYDATA, None, Some(LPARAM(&d as *const _ as isize)));
                 return;
             }
@@ -103,7 +104,10 @@ pub fn ver(caminho: &str) {
     abrir(Pedido::Ver, None);
 }
 static VER: std::sync::Mutex<std::collections::VecDeque<String>> = std::sync::Mutex::new(std::collections::VecDeque::new());
-const CAMINHO: usize = 0x4D56;
+static PASTA: std::sync::Mutex<std::collections::VecDeque<String>> = std::sync::Mutex::new(std::collections::VecDeque::new());
+const CAMINHO: usize = 0x4D56; const DE_PASTA: usize = 0x4D46;
+/// Abre no MacFiles esta pasta, ou a pasta deste arquivo com ele escolhido. Vazio: Este computador.
+pub fn pasta(caminho: &str) { PASTA.lock().unwrap().push_back(caminho.into()); abrir(Pedido::Files, None); }
 /// De dentro: abre um arquivo no MacView.
 pub fn abrir_no_view(c: &str) { VER.lock().unwrap().push_back(c.into()); let (a, b) = Pedido::Ver.numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
 /// O Executar, se a area de trabalho estiver ligada para mostra-lo.
@@ -119,13 +123,14 @@ fn atender(p: Pedido) {
             os_ligados();
         }
         // Cada um se fecha do seu jeito, e as escolhas ficam: serve para trocar o programa por um novo.
-        Pedido::Sair => { view::janela::fechar(); janela::fechar(); tv::janela::fechar(); task::janela::fechar(); snap::app::fechar(); }
+        Pedido::Sair => { view::janela::fechar(); janela::fechar(); tv::janela::fechar(); task::janela::fechar(); snap::app::fechar(); files::fechar(); }
         Pedido::Area(q) => {
             morar("area", move || { let _ = janela::abrir(q, ENSAIO.get().cloned().flatten()); });
             if q == janela::Pedido::Ligar { os_ligados(); }
         }
         Pedido::Tv(q) => { if !ligado("tv") { ligar("tv", true); } morar("tv", move || { let _ = tv::janela::abrir(q); }); }
         Pedido::Ver => { let c = VER.lock().unwrap().pop_front().filter(|c| !c.is_empty()); morar("view", move || { let _ = view::janela::abrir(c, FORA.load(SeqCst)); }); }
+        Pedido::Files => { let c = PASTA.lock().unwrap().pop_front().unwrap_or_default(); morar("files", move || files::abrir(files::entender(&c))); }
         Pedido::Snap(q) => morar("snap", move || snap::app::abrir(q)),
         Pedido::Task(q) => morar("task", move || { let _ = task::janela::abrir(TESTE.load(SeqCst), q == Task::Fora, None, false, q == Task::Fundo); }),
     }
@@ -136,6 +141,7 @@ fn os_ligados() {
     if ligado("tv") && !tv::janela::aberto() && !descansa("tv") { morar("tv", || { let _ = tv::janela::abrir(tv::janela::Pedido::Mostrar); }); }
     if ligado("task") && !task::janela::aberto() && !descansa("task") { morar("task", || { let _ = task::janela::abrir(TESTE.load(SeqCst), false, None, false, true); }); }
     if ligado("snap") && !snap::app::aberto() && !descansa("snap") { morar("snap", || snap::app::abrir(snap::app::Pedido::Fundo)); }
+    if ligado("files") && !files::aberto() && !descansa("files") { morar("files", || files::abrir(files::Pedido::Fundo)); }
 }
 /// Uma linha de execucao com o nome do modulo, para uma queda saber de quem foi.
 pub fn linha(nome: &str, f: impl FnOnce() + Send + 'static) { let _ = std::thread::Builder::new().name(nome.into()).spawn(f); }
@@ -155,9 +161,10 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             PEDIR => { if TESTE.load(SeqCst) && w.0 == QUEBRAR { morar("tv", || panic!("ensaio de queda")); } else if let Some(p) = Pedido::de(w, l) { atender(p); } }
             WM_COPYDATA => {
                 let d = &*(l.0 as *const COPYDATASTRUCT);
-                if d.dwData != CAMINHO || d.lpData.is_null() || d.cbData % 2 != 0 || d.cbData > 65536 { return LRESULT(0); }
-                VER.lock().unwrap().push_back(crate::ajustes::de_largo(std::slice::from_raw_parts(d.lpData as *const u16, d.cbData as usize / 2)));
-                atender(Pedido::Ver);
+                if ![CAMINHO, DE_PASTA].contains(&d.dwData) || d.lpData.is_null() || d.cbData % 2 != 0 || d.cbData > 65536 { return LRESULT(0); }
+                let ver = d.dwData == CAMINHO;
+                if ver { &VER } else { &PASTA }.lock().unwrap().push_back(crate::ajustes::de_largo(std::slice::from_raw_parts(d.lpData as *const u16, d.cbData as usize / 2)));
+                atender(if ver { Pedido::Ver } else { Pedido::Files });
                 return LRESULT(1);
             }
             // O ultimo a sair fecha a casa.
@@ -218,7 +225,7 @@ mod testes {
     use super::*;
     #[test] fn pedidos_vao_e_voltam() {
         use tv::janela::Pedido as T;
-        for p in [Pedido::Area(janela::Pedido::Ligar), Pedido::Area(janela::Pedido::Iniciar), Pedido::Area(janela::Pedido::Desligar), Pedido::Area(janela::Pedido::Executar), Pedido::Tv(T::Mostrar), Pedido::Tv(T::Ir(7)), Pedido::Tv(T::Cenarios), Pedido::Tv(T::Widget), Pedido::Task(Task::Mostrar), Pedido::Task(Task::Fundo), Pedido::Task(Task::Fora), Pedido::Snap(snap::app::Pedido::Recorte), Pedido::Snap(snap::app::Pedido::Ajustes), Pedido::Tudo, Pedido::Sair, Pedido::Ver] { let (w, l) = p.numeros(); assert_eq!(Pedido::de(w, l), Some(p)); }
+        for p in [Pedido::Area(janela::Pedido::Ligar), Pedido::Area(janela::Pedido::Iniciar), Pedido::Area(janela::Pedido::Desligar), Pedido::Area(janela::Pedido::Executar), Pedido::Tv(T::Mostrar), Pedido::Tv(T::Ir(7)), Pedido::Tv(T::Cenarios), Pedido::Tv(T::Widget), Pedido::Task(Task::Mostrar), Pedido::Task(Task::Fundo), Pedido::Task(Task::Fora), Pedido::Snap(snap::app::Pedido::Recorte), Pedido::Snap(snap::app::Pedido::Ajustes), Pedido::Tudo, Pedido::Sair, Pedido::Ver, Pedido::Files] { let (w, l) = p.numeros(); assert_eq!(Pedido::de(w, l), Some(p)); }
         assert_eq!(Pedido::de(WPARAM(9 << 8), LPARAM(0)), None);
     }
     #[test] fn so_as_quedas_de_agora() {

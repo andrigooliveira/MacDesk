@@ -16,7 +16,7 @@ use windows::core::{GUID, HSTRING, Interface, PCSTR, PCWSTR, Result};
 
 pub fn item(caminho: &str) -> Result<IShellItem> { unsafe { SHCreateItemFromParsingName(&HSTRING::from(caminho), None) } }
 pub fn nome_de(caminho: &str) -> Option<String> { unsafe { let p = item(caminho).ok()?.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?; let s = p.to_string().ok(); CoTaskMemFree(Some(p.0 as *const _)); s } }
-fn pasta_conhecida(id: &GUID) -> Option<String> { unsafe { let p = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?; let s = p.to_string().ok(); CoTaskMemFree(Some(p.0 as *const _)); s } }
+pub fn pasta_conhecida(id: &GUID) -> Option<String> { unsafe { let p = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?; let s = p.to_string().ok(); CoTaskMemFree(Some(p.0 as *const _)); s } }
 pub fn pastas() -> Vec<String> { [FOLDERID_Desktop, FOLDERID_PublicDesktop].iter().filter_map(pasta_conhecida).collect() }
 pub fn pastas_de_imagens() -> Vec<String> { [FOLDERID_Pictures, FOLDERID_Downloads].iter().filter_map(pasta_conhecida).collect() }
 
@@ -283,6 +283,17 @@ pub fn abrir_com(caminho: &str) {
     em_outra_linha(move || unsafe { let _ = SHOpenWithDialog(None, &OPENASINFO { pcszFile: PCWSTR(c.as_ptr()), pcszClass: PCWSTR::null(), oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_EXEC }); });
 }
 pub fn miniatura(caminho: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_THUMBNAILONLY).or_else(|| pontos(caminho, px, SIIGBF_ICONONLY)) }
+pub fn so_icone(caminho: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_ICONONLY) }
+/// A miniatura, se houver. `guardada`: so a que o Windows ja tem, para nao baixar da nuvem.
+pub fn retrato(caminho: &str, px: i32, guardada: bool) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_THUMBNAILONLY | if guardada { SIIGBF_INCACHEONLY } else { SIIGBF_RESIZETOFIT }) }
+/// O icone de um tipo de arquivo que nao esta no disco: um exemplo vazio, com a mesma terminacao.
+pub fn icone_do_tipo(ext: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> {
+    let p = std::env::temp_dir().join("MacFiles");
+    let _ = std::fs::create_dir_all(&p);
+    let c = p.join(if ext.is_empty() { "tipo".into() } else { format!("tipo.{ext}") });
+    if !c.exists() { std::fs::write(&c, b"").ok()?; }
+    pontos(&c.display().to_string(), px, SIIGBF_ICONONLY)
+}
 pub fn so_miniatura(caminho: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK) }
 /// Para as fotos: a mesma imagem que a oficina entregaria, na hora.
 pub fn na_hora(p: Pedido) -> Chegada {

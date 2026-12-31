@@ -1,3 +1,82 @@
-//! O MacFiles: o explorador de arquivos. Por enquanto so o motor, sem janela.
-#![allow(dead_code)]
-pub mod inflar; pub mod lista; pub mod pasta; pub mod zip;
+//! O MacFiles: o explorador de arquivos, com as janelas numa linha so dele.
+pub mod acoes; pub mod ajustes; pub mod apertar; pub mod campo; pub mod escolher; pub mod espiar; pub mod figuras; pub mod guia; pub mod icones; pub mod inflar; pub mod janela; pub mod lista; pub mod lugares; pub mod opcoes; pub mod pasta; pub mod solto; pub mod zip;
+use crate::ajustes::TESTE;
+use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
+use crate::tela::Tela;
+use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+pub const CASA: Casa = Casa { classe: "MacFiles.Janela", icone: 6, claro: ajustes::claro, tema: ajustes::tema };
+static APOIO: AtomicIsize = AtomicIsize::new(0);
+pub fn apoio() -> isize { APOIO.load(SeqCst) }
+/// De outra linha para a das janelas. Falso se o MacFiles ja fechou.
+pub fn entregar(f: Box<dyn FnOnce() + Send>) -> bool { peca::entregar_a(apoio(), f) }
+pub fn aberto() -> bool { apoio() != 0 }
+
+/// O que se pede de fora: uma pasta, com um item escolhido nela ou nao, ou so ficar de prontidao.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Pedido { Pasta(String, Option<String>), Fundo }
+/// Um caminho vindo de fora: de uma pasta, de um arquivo dentro dela, ou vazio.
+pub fn entender(c: &str) -> Pedido {
+    let c = c.trim().trim_matches('"');
+    // Quem escreve "C:\" entre aspas entrega a ultima aspa junto.
+    if c.is_empty() || c == pasta::COMPUTADOR { return Pedido::Pasta(pasta::COMPUTADOR.into(), None); }
+    let c = guia::acertar(c);
+    if std::path::Path::new(&c).is_dir() || c.to_lowercase().ends_with(".zip") || c.starts_with("\\\\") { return Pedido::Pasta(c, None); }
+    match pasta::acima(&c) { Some(p) if std::path::Path::new(&c).exists() => Pedido::Pasta(p, Some(c)), _ => Pedido::Pasta(c, None) }
+}
+fn atender(p: Pedido) { if let Pedido::Pasta(c, e) = p { janela::mostrar(&c, e); } }
+
+struct Anfitria;
+impl Peca for Anfitria { fn pintar(&mut self, _: &Tela, _: f32, _: f32) {} fn evento(&mut self, _: Jan, e: E) -> bool { if let E::Fechar = e { unsafe { PostQuitMessage(0); } return true; } false } }
+/// O laco do modulo. Se ja estiver aberto, so entrega o pedido.
+pub fn abrir(p: Pedido) {
+    // Dois pedidos juntos: so o primeiro abre, o outro espera por ele.
+    static ABRINDO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if ABRINDO.swap(true, SeqCst) { for _ in 0..300 { if aberto() { break; } std::thread::sleep(std::time::Duration::from_millis(10)); } entregar(Box::new(move || atender(p))); return; }
+    lacar(p);
+    ABRINDO.store(false, SeqCst);
+}
+fn lacar(p: Pedido) {
+    unsafe {
+        ajustes::abrir();
+        let Ok(j) = peca::abrir(Molde { modo: Modo::Nada, oculta: false, titulo: "MacFiles Anfitria".into(), casa: CASA, ..Default::default() }, Anfitria) else { return };
+        APOIO.store(j.0, SeqCst);
+        figuras::ligar(entregar);
+        crate::casa::linha("files", acoes::limpar_passageiros);
+        peca::adiar(move || atender(p));
+        peca::drenar();
+        let mut m = MSG::default();
+        while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); peca::drenar(); }
+        APOIO.store(0, SeqCst);
+        ajustes::guardar();
+    }
+}
+/// Uma janela fechou. Sem nenhuma, devolve a memoria e, se nao for para ficar de prontidao, sai.
+pub fn fechou() {
+    if !janela::todas().is_empty() || opcoes::aberta() { return; }
+    figuras::soltar(); guia::esquecer_vistas();
+    if TESTE.load(SeqCst) || !crate::casa::ligado("files") { unsafe { PostQuitMessage(0); } }
+}
+/// Fecha as janelas e sai, mesmo se for para ficar de prontidao.
+pub fn encerrar() { for j in janela::todas() { j.fechar(); } unsafe { let _ = PostMessageW(Some(Jan(apoio()).h()), WM_CLOSE, Default::default(), Default::default()); } }
+pub fn fechar() { if aberto() { entregar(Box::new(encerrar)); } }
+
+pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
+    let tom = if claro { "claro" } else { "escuro" };
+    lista::fotos(destino, claro, k)?;
+    janela::fotos(destino, claro, k, "C:\\Windows\\Web")?;
+    espiar::fotos(destino, tom, k)?;
+    opcoes::fotos(destino, tom, k)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    #[test] fn entende_o_que_vem_de_fora() {
+        assert_eq!(entender(""), Pedido::Pasta(pasta::COMPUTADOR.into(), None));
+        assert_eq!(entender("C:\""), Pedido::Pasta("C:\\".into(), None));
+        assert_eq!(entender("\"C:\\Windows\\\""), Pedido::Pasta("C:\\Windows".into(), None));
+        assert_eq!(entender("C:\\Windows\\explorer.exe"), Pedido::Pasta("C:\\Windows".into(), Some("C:\\Windows\\explorer.exe".into())));
+    }
+}

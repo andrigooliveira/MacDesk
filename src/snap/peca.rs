@@ -24,7 +24,7 @@ use windows::core::{Interface, PCWSTR, Result, w};
 
 /// Os lugares vem na medida do desenho, sem a escala do monitor.
 #[derive(Clone, Debug)]
-pub enum E { Move(f32, f32), Desce(f32, f32, bool), Sobe(f32, f32), Direito(f32, f32), Saiu, Roda(f32, f32, f32), Tecla(VIRTUAL_KEY), Solta(VIRTUAL_KEY), Letra(char), Tempo(usize), Foco(bool), Fechar, Medida, Placa, Tema, Cru(u32, usize, isize) }
+pub enum E { Move(f32, f32), Desce(f32, f32, bool), Sobe(f32, f32), Direito(f32, f32), Meio(f32, f32), /** Os botoes de lado do mouse; verdadeiro avanca. */ Lateral(bool), Saiu, Roda(f32, f32, f32), Tecla(VIRTUAL_KEY), Solta(VIRTUAL_KEY), Letra(char), Tempo(usize), Foco(bool), Fechar, Medida, Placa, Tema, Cru(u32, usize, isize) }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Zona { Dentro, Titulo, Maximizar }
 pub trait Peca {
@@ -35,16 +35,20 @@ pub trait Peca {
     fn dica(&self) -> Option<(String, Area)> { None }
     fn zona(&self, _x: f32, _y: f32) -> Zona { Zona::Dentro }
 }
+/// De que modulo e a janela: o nome da classe, o icone e as cores.
+#[derive(Clone, Copy)]
+pub struct Casa { pub classe: &'static str, pub icone: usize, pub claro: fn() -> bool, pub tema: fn() -> Tema }
+pub const DO_SNAP: Casa = Casa { classe: "MacSnap.Janela", icone: 5, claro: ajustes::claro, tema: ajustes::tema };
 #[derive(Clone, Copy, PartialEq)]
 pub enum Modo { Nada, Camada, Placa }
 pub struct Molde { pub titulo: String, pub onde: RECT, pub k: f32, pub modo: Modo,
     /// Janela de verdade, com lugar na barra de tarefas; senao, um painel por cima de tudo.
     pub comum: bool, pub foco: bool, pub passa: bool,
     /// Some das capturas e gravacoes, mas continua a vista.
-    pub oculta: bool, pub minimo: (f32, f32), pub fixa: bool }
-impl Default for Molde { fn default() -> Self { Molde { titulo: "MacSnap".into(), onde: RECT::default(), k: 1.0, modo: Modo::Camada, comum: false, foco: false, passa: false, oculta: true, minimo: (0.0, 0.0), fixa: false } } }
+    pub oculta: bool, pub minimo: (f32, f32), pub fixa: bool, pub casa: Casa }
+impl Default for Molde { fn default() -> Self { Molde { titulo: "MacSnap".into(), onde: RECT::default(), k: 1.0, modo: Modo::Camada, comum: false, foco: false, passa: false, oculta: true, minimo: (0.0, 0.0), fixa: false, casa: DO_SNAP } } }
 
-struct Caixa { peca: RefCell<Box<dyn Peca>>, modo: Modo, tela: Option<Tela>, placa: RefCell<Option<Placa>>, k: Cell<f32>, forca: Cell<u8>, molde: (bool, (f32, f32), bool), pedido: Cell<bool>, dentro: Cell<bool>, dica: RefCell<Option<(String, Area)>>, fundo: Tinta }
+struct Caixa { peca: RefCell<Box<dyn Peca>>, modo: Modo, tela: Option<Tela>, placa: RefCell<Option<Placa>>, k: Cell<f32>, forca: Cell<u8>, molde: (bool, (f32, f32), bool), pedido: Cell<bool>, dentro: Cell<bool>, dica: RefCell<Option<(String, Area)>>, casa: Casa }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Jan(pub isize);
 const PINTAR: u32 = WM_APP + 40; const LINHA: u32 = WM_APP + 41; pub const BANDEJA: u32 = WM_APP + 42;
@@ -66,9 +70,12 @@ pub fn drenar() {
 /// Para menus e dialogos, que rodam as mensagens por dentro: a fila segue andando.
 pub fn modal<T>(f: impl FnOnce() -> T) -> T { let d = DRENANDO.replace(false); let r = f(); DRENANDO.set(d); r }
 /// De outra linha para a das janelas. Falso se o MacSnap ja fechou.
-pub fn na_linha(f: impl FnOnce() + Send + 'static) -> bool {
-    let p = Box::into_raw(Box::new(Box::new(f) as Box<dyn FnOnce() + Send>));
-    unsafe { PostMessageW(Some(HWND(APOIO.load(SeqCst) as *mut _)), LINHA, WPARAM(0), LPARAM(p as isize)).is_ok() || { drop(Box::from_raw(p)); false } }
+pub fn na_linha(f: impl FnOnce() + Send + 'static) -> bool { entregar_a(APOIO.load(SeqCst), Box::new(f)) }
+/// O mesmo, para a linha dona desta janela. Falso se ela ja fechou.
+pub fn entregar_a(apoio: isize, f: Box<dyn FnOnce() + Send>) -> bool {
+    if apoio == 0 { return false; }
+    let p = Box::into_raw(Box::new(f));
+    unsafe { PostMessageW(Some(HWND(apoio as *mut _)), LINHA, WPARAM(0), LPARAM(p as isize)).is_ok() || { drop(Box::from_raw(p)); false } }
 }
 pub fn apoio() -> isize { APOIO.load(SeqCst) }
 pub fn por_apoio(j: isize) { APOIO.store(j, SeqCst); }
@@ -95,6 +102,8 @@ impl Jan {
     pub fn avisar(self, id: usize) { adiar(move || if let Some(c) = self.caixa() { dar(self, &c, E::Tempo(id)); }); }
     /// O miolo, sem a folga da sombra.
     pub fn miolo(self) -> RECT { let (r, f) = (self.lugar(), (HALO * self.k()).round() as i32); RECT { left: r.left + f, top: r.top + f, right: r.right - f, bottom: r.bottom - f } }
+    /// Um quadro de video na mesma placa que desenha a janela.
+    pub fn filme(self, w: u32, h: u32) -> Option<crate::view::placa::Filme> { let c = self.caixa()?; let g = c.placa.try_borrow().ok()?; g.as_ref()?.filme(w, h).ok() }
     pub fn pintar_ja(self) { if let Some(c) = self.caixa() { pintar(self, &c); } }
 }
 pub fn apertada(t: VIRTUAL_KEY) -> bool { unsafe { GetKeyState(t.0 as i32) < 0 } }
@@ -104,8 +113,9 @@ pub fn teclas() -> (bool, bool, bool) { (apertada(VK_CONTROL), apertada(VK_SHIFT
 pub fn abrir(m: Molde, p: impl Peca + 'static) -> Result<Jan> {
     unsafe {
         let eu = GetModuleHandleW(None)?;
-        let icone = LoadIconW(Some(eu.into()), PCWSTR(5 as *const u16)).unwrap_or_default();
-        for c in [w!("MacDesk.Snap"), w!("MacSnap.Janela")] { RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, style: CS_DBLCLKS, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hIcon: icone, hIconSm: icone, lpszClassName: c, ..Default::default() }); }
+        let icone = LoadIconW(Some(eu.into()), PCWSTR(m.casa.icone as *const u16)).unwrap_or_default();
+        let classe = largo(m.casa.classe);
+        for c in [w!("MacDesk.Snap"), PCWSTR(classe.as_ptr())] { RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, style: CS_DBLCLKS, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hIcon: icone, hIconSm: icone, lpszClassName: c, ..Default::default() }); }
         let mut ex = WINDOW_EX_STYLE(0);
         if !m.comum && m.modo != Modo::Nada { ex |= WS_EX_TOPMOST | WS_EX_TOOLWINDOW; }
         if m.modo == Modo::Camada { ex |= WS_EX_LAYERED; }
@@ -113,13 +123,13 @@ pub fn abrir(m: Molde, p: impl Peca + 'static) -> Result<Jan> {
         if m.passa { ex |= WS_EX_TRANSPARENT; }
         let estilo = if !m.comum { WS_POPUP } else if m.fixa { WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX } else { WS_OVERLAPPEDWINDOW };
         let t = largo(&m.titulo);
-        let h = CreateWindowExW(ex, if m.comum { w!("MacSnap.Janela") } else { w!("MacDesk.Snap") }, PCWSTR(t.as_ptr()), estilo, m.onde.left, m.onde.top, larg(m.onde), alt(m.onde), None, None, Some(eu.into()), None)?;
+        let h = CreateWindowExW(ex, if m.comum { PCWSTR(classe.as_ptr()) } else { w!("MacDesk.Snap") }, PCWSTR(t.as_ptr()), estilo, m.onde.left, m.onde.top, larg(m.onde), alt(m.onde), None, None, Some(eu.into()), None)?;
         let k = if m.comum { GetDpiForWindow(h) as f32 / 96.0 } else { m.k };
-        let c = Caixa { peca: RefCell::new(Box::new(p)), modo: m.modo, tela: if m.modo == Modo::Camada { Some(Tela::nova(true)?) } else { None }, placa: RefCell::new(None), k: Cell::new(k), forca: Cell::new(255), molde: (m.comum, m.minimo, m.fixa), pedido: Cell::new(false), dentro: Cell::new(false), dica: RefCell::new(None), fundo: ajustes::tema().fundo };
+        let c = Caixa { peca: RefCell::new(Box::new(p)), modo: m.modo, tela: if m.modo == Modo::Camada { Some(Tela::nova(true)?) } else { None }, placa: RefCell::new(None), k: Cell::new(k), forca: Cell::new(255), molde: (m.comum, m.minimo, m.fixa), pedido: Cell::new(false), dentro: Cell::new(false), dica: RefCell::new(None), casa: m.casa };
         SetWindowLongPtrW(h, GWLP_USERDATA, Rc::into_raw(Rc::new(c)) as isize);
         if m.oculta { let _ = SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE); }
         if m.comum {
-            let c = windows::core::BOOL::from(!ajustes::claro());
+            let c = windows::core::BOOL::from(!(m.casa.claro)());
             let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &c as *const _ as *const _, 4);
             let _ = SetWindowPos(h, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         } else { let s = windows::core::BOOL::from(true); let _ = DwmSetWindowAttribute(h, DWMWA_TRANSITIONS_FORCEDISABLED, &s as *const _ as *const _, 4); }
@@ -145,7 +155,7 @@ fn pintar(j: Jan, c: &Caixa) {
             for _ in 0..2 {
                 if g.is_none() { *g = Placa::nova(j.h(), w as u32, h as u32).ok(); p.evento(j, E::Placa); }
                 let Some(q) = g.as_ref() else { break };
-                if q.pintar(k, c.fundo, |d| p.pintar(d, w as f32 / k, h as f32 / k)).is_ok() { break; }
+                if q.pintar(k, (c.casa.tema)().fundo, |d| p.pintar(d, w as f32 / k, h as f32 / k)).is_ok() { break; }
                 *g = None;
             }
         }
@@ -183,8 +193,8 @@ fn ver_dica(j: Jan, c: &Caixa) {
     if d.is_some() { j.tempo(DICA, 500); } else { j.parar(DICA); }
     *c.dica.borrow_mut() = d;
 }
-struct Rotulo(String);
-impl Peca for Rotulo { fn pintar(&mut self, d: &Tela, w: f32, h: f32) { let t = ajustes::tema(); let a = area(0.0, 0.0, w, h); d.cheio(a, 7.0, t.menu); d.contorno(a, 7.0, t.borda, 1.0); d.texto(&self.0, a, 12.0, false, Lado::Meio, t.texto); } }
+struct Rotulo(String, Tema);
+impl Peca for Rotulo { fn pintar(&mut self, d: &Tela, w: f32, h: f32) { let t = self.1; let a = area(0.0, 0.0, w, h); d.cheio(a, 7.0, t.menu); d.contorno(a, 7.0, t.borda, 1.0); d.texto(&self.0, a, 12.0, false, Lado::Meio, t.texto); } }
 fn mostrar_dica(j: Jan, c: &Caixa) {
     let Some((t, a)) = c.dica.borrow().clone() else { return };
     let (k, r) = (c.k.get(), j.lugar());
@@ -198,7 +208,7 @@ fn mostrar_dica(j: Jan, c: &Caixa) {
         let x = (r.left + ((a.x + a.w / 2.0) * k) as i32 - l / 2).clamp(m.left + 4, (m.right - l - 4).max(m.left + 4));
         let y = r.top + ((a.y + a.h + 7.0) * k) as i32;
         let y = if y + b > m.bottom { r.top + ((a.y - 7.0) * k) as i32 - b } else { y };
-        if let Ok(n) = abrir(Molde { onde: RECT { left: x, top: y, right: x + l, bottom: y + b }, k, passa: true, ..Default::default() }, Rotulo(t)) { n.pintar_ja(); n.mostrar(false); COM_DICA.set(n.0); }
+        if let Ok(n) = abrir(Molde { onde: RECT { left: x, top: y, right: x + l, bottom: y + b }, k, passa: true, ..Default::default() }, Rotulo(t, (c.casa.tema)())) { n.pintar_ja(); n.mostrar(false); COM_DICA.set(n.0); }
     }
 }
 
@@ -255,6 +265,8 @@ unsafe fn tratar(j: Jan, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => { sem_dica(); j.parar(DICA); SetCapture(h); let (x, y) = ponto(); dar(j, &c, E::Desce(x, y, m == WM_LBUTTONDBLCLK)); }
             WM_LBUTTONUP => { let _ = ReleaseCapture(); let (x, y) = ponto(); dar(j, &c, E::Sobe(x, y)); }
             WM_RBUTTONUP => { sem_dica(); let (x, y) = ponto(); dar(j, &c, E::Direito(x, y)); }
+            WM_MBUTTONDOWN => { sem_dica(); let (x, y) = ponto(); dar(j, &c, E::Meio(x, y)); }
+            WM_XBUTTONDOWN => { dar(j, &c, E::Lateral(w.0 >> 16 & 2 != 0)); return LRESULT(1); }
             WM_MOUSEWHEEL => { let mut p = POINT { x: (l.0 as i16) as i32, y: ((l.0 >> 16) as i16) as i32 }; let _ = ScreenToClient(h, &mut p); dar(j, &c, E::Roda(((w.0 >> 16) as i16) as f32 / 120.0, p.x as f32 / k, p.y as f32 / k)); }
             WM_KEYDOWN | WM_SYSKEYDOWN => if !dar(j, &c, E::Tecla(VIRTUAL_KEY(w.0 as u16))) && m == WM_SYSKEYDOWN { return DefWindowProcW(h, m, w, l); },
             // O Print Screen so avisa ao soltar.
@@ -266,7 +278,7 @@ unsafe fn tratar(j: Jan, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_TIMER if w.0 == DICA => { j.parar(DICA); mostrar_dica(j, &c); }
             WM_TIMER => { dar(j, &c, E::Tempo(w.0)); }
             WM_CLOSE => if !dar(j, &c, E::Fechar) { let _ = DestroyWindow(h); },
-            WM_SETTINGCHANGE => { if comum { let v = windows::core::BOOL::from(!ajustes::claro()); let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &v as *const _ as *const _, 4); } dar(j, &c, E::Tema); j.redesenhar(); }
+            WM_SETTINGCHANGE => { if comum { let v = windows::core::BOOL::from(!(c.casa.claro)()); let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &v as *const _ as *const _, 4); } dar(j, &c, E::Tema); j.redesenhar(); }
             WM_DESTROY => { sem_dica(); dar(j, &c, E::Cru(m, 0, 0)); }
             WM_NCDESTROY => { let p = SetWindowLongPtrW(h, GWLP_USERDATA, 0) as *const Caixa; if !p.is_null() { drop(Rc::from_raw(p)); } }
             WM_HOTKEY | BANDEJA => { dar(j, &c, E::Cru(m, w.0, l.0)); }

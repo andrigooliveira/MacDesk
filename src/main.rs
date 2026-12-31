@@ -46,7 +46,10 @@ fn main() {
         ["--recorte", ..] => casa::abrir(Pedido::Snap(Snap::Recorte), None),
         ["--teste", "--snap", ref resto @ ..] => { teste(); casa::abrir(Pedido::Snap(match resto { ["ajustes"] => Snap::Ajustes, ["recorte"] => Snap::Recorte, ["inicial"] => Snap::Mostrar, _ => Snap::Fundo }), None) }
         ["--foto-snap", destino, tema, k] => { teste(); snap::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)); }
-        ["--foto-files", destino, tema, k] => { teste(); if let Err(e) = files::lista::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
+        ["--foto-files", destino, tema, k] => { teste(); if let Err(e) = files::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
+        ["--files"] | ["--pasta"] => casa::pasta(""),
+        ["--pasta", c] => casa::pasta(c),
+        ["--teste", "--files", ref resto @ ..] => { teste(); casa::pasta(resto.first().unwrap_or(&"")); }
         ["--ver"] => casa::ver(""),
         ["--ver", c] => casa::ver(c),
         ["--teste", "--ver", c] => { teste(); casa::FORA.store(true, SeqCst); casa::ver(c); }

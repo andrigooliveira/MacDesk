@@ -199,6 +199,20 @@ impl Tela {
         let Some(f) = self.formato(tam, forte, Lado::Esq, false) else { return 0.0 };
         unsafe { let mut m = DWRITE_TEXT_METRICS::default(); if let Ok(x) = self.dw.CreateTextLayout(&l, &f, 4000.0, 100.0) { let _ = x.GetMetrics(&mut m); } m.widthIncludingTrailingWhitespace }
     }
+    /// Um texto corrido, quebrado nesta largura, em letras de largura igual. Vem com a altura dele.
+    pub fn folha(&self, t: &str, w: f32, tam: f32) -> Option<(IDWriteTextLayout, f32)> {
+        unsafe {
+            let mut l = largo(t);
+            l.pop();
+            let f = [w!("Cascadia Mono"), w!("Consolas")].into_iter().find_map(|f| { let mut c = None; self.dw.GetSystemFontCollection(&mut c, false).ok()?; let (mut n, mut tem) = (0, windows::core::BOOL(0)); c?.FindFamilyName(f, &mut n, &mut tem).ok()?; tem.as_bool().then_some(f) })?;
+            let f = self.dw.CreateTextFormat(f, None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, w!("pt-br")).ok()?;
+            let x = self.dw.CreateTextLayout(&l, &f, w, 1e6).ok()?;
+            let mut m = DWRITE_TEXT_METRICS::default();
+            x.GetMetrics(&mut m).ok()?;
+            Some((x, m.height))
+        }
+    }
+    pub fn por_folha(&self, f: &IDWriteTextLayout, x: f32, y: f32, c: Tinta) { unsafe { self.rt.DrawTextLayout(Vector2 { X: x, Y: y }, f, self.cor(c), D2D1_DRAW_TEXT_OPTIONS_CLIP); } }
     fn escrever(&self, t: &str, a: Area, tam: f32, forte: bool, lado: Lado, c: Tinta, simbolo: bool) {
         if a.w <= 0.0 || t.is_empty() { return; }
         let mut l = largo(t);
