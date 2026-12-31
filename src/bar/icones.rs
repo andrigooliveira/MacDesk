@@ -21,6 +21,7 @@ pub fn ler(chave: &str, nome: &str, px: u32) -> Option<Arc<Icone>> {
     let c = match chave { programas::LIXEIRA => "shell:RecycleBinFolder".into(), c if c.starts_with("macdesk:") => std::env::current_exe().ok()?.display().to_string(), c => programas::arquivo(c) };
     casco::so_icone(&c, px as i32).map(|(w, h, p)| novo(w, h, p))
 }
+pub fn da_pasta(nome: &str, px: u32) -> Option<Arc<Icone>> { da_colecao(&super::ajustes::pasta().join("icones").join(format!("{nome}.png")).display().to_string(), px) }
 fn da_colecao(arquivo: &str, px: u32) -> Option<Arc<Icone>> {
     let i = aparar(Imagem::abrir(arquivo)?);
     let i = if i.w > px { i.reduzir(px as f64 / i.w as f64) } else { i };

@@ -76,7 +76,7 @@ impl Fosco {
 // ---- O vidro liquido ----
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Papel { Painel, Busca, Inicio, Dock, Barra }
+pub enum Papel { Painel, Busca, Inicio, Dock, Barra, Previa }
 const FOLGA: i32 = 48; const PASSO: u32 = 33;
 thread_local! { static PLACAS: RefCell<Vec<Placa>> = const { RefCell::new(vec![]) }; static GRAFICA: RefCell<Option<Grafica>> = const { RefCell::new(None) }; static FALHAS: Cell<u32> = const { Cell::new(0) }; }
 struct Olhar { j: Jan, olho: Olho, espelhos: Vec<Espelho>, regiao: RECT, visto: Option<Vec<u8>>, ordem: Vec<isize> }
@@ -85,7 +85,7 @@ struct Placa { j: Jan, papel: Papel, /** Na tela, com o raio em pontos dela. */ 
 impl Drop for Olhar { fn drop(&mut self) { for e in &self.espelhos { previas::soltar(e.e); } self.j.fechar(); } }
 
 /// Depois de falhar algumas vezes seguidas, volta o visual comum ate reabrir.
-pub fn ligado(p: Papel) -> bool { FALHAS.get() < 5 && ajustes::sim("Glass") && ajustes::sim(match p { Papel::Painel => "GlassPanels", Papel::Busca => "GlassSearch", Papel::Inicio => "GlassStart", Papel::Dock => "GlassDock", Papel::Barra => "GlassBar" }) }
+pub fn ligado(p: Papel) -> bool { FALHAS.get() < 5 && ajustes::sim("Glass") && ajustes::sim(match p { Papel::Painel => "GlassPanels", Papel::Busca => "GlassSearch", Papel::Inicio => "GlassStart", Papel::Dock => "GlassDock", Papel::Barra => "GlassBar", Papel::Previa => "GlassPreviews" }) }
 /// Poe o vidro atras do que a janela vai desenhar. Falso enquanto nao ha o que mostrar: vale a cor de sempre. `a` na medida da janela.
 pub fn fundo(d: &Tela, a: Area, raio: f32, papel: Papel) -> bool {
     let Some(j) = peca::pintando().filter(|_| ligado(papel)) else { return false };

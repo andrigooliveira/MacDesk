@@ -130,6 +130,57 @@ fn sem_versao(exe: &str) -> String {
 
 // ---- A escolha ----
 
+/// De onde vem o icone de um programa: da busca pelo nome, ou do que a pessoa escolheu.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Fonte { Sozinho, Colecao, Imagem, Original }
+pub fn olhar(chave: &str, nome: &str) -> (Fonte, Option<String>) {
+    if proprio(chave).is_some() { return (Fonte::Imagem, None); }
+    let c = colecao();
+    if let Some(e) = escolhas().get(&mesmo(chave)) { if e.is_empty() { return (Fonte::Original, None); } if let Some(n) = c.exatos.get(&e.to_lowercase()) { return (Fonte::Colecao, Some(n.clone())); } }
+    (Fonte::Sozinho, if ajustes::sim("IconPack") { procurar(&c, chave, nome, &fatos(chave)) } else { None })
+}
+/// Todos os da colecao, em ordem.
+pub fn todos() -> Arc<Vec<String>> { let mut v: Vec<String> = colecao().exatos.values().cloned().collect(); v.sort_by_cached_key(|n| simples(n)); Arc::new(v) }
+/// `icone`: o nome de um da colecao; vazio, o do proprio programa; nada, volta ao automatico.
+pub fn escolher(chave: &str, nome: &str, icone: Option<&str>) {
+    for a in arquivos_proprios(chave) { let _ = std::fs::remove_file(a); }
+    anotar(chave, nome, icone);
+}
+fn anotar(chave: &str, nome: &str, icone: Option<&str>) {
+    let m = mesmo(chave);
+    let mut v = match ajustes::ler("icones.json") { Some(J::Lista(v)) => v, _ => vec![] };
+    v.retain(|j| j.em("Key").and_then(|k| k.txt()) != Some(&m));
+    if let Some(i) = icone { v.push(J::Obj([("Key", m.as_str()), ("Name", nome), ("Icon", i)].map(|(c, t)| (c.to_string(), J::Txt(t.into()))).to_vec())); }
+    v.sort_by_cached_key(|j| simples(j.em("Name").and_then(|n| n.txt()).unwrap_or("")));
+    ajustes::gravar("icones.json", &J::Lista(v));
+    esquecer();
+}
+/// Uma imagem da pessoa, guardada ate 512 pontos.
+pub fn por_imagem(chave: &str, arquivo: &str) -> Result<(), String> {
+    let i = if arquivo.to_lowercase().ends_with(".svg") { crate::snap::imagem::vetor(arquivo, 512)? } else { crate::snap::imagem::Imagem::abrir(arquivo).ok_or("o arquivo não é uma imagem que dê para abrir")? };
+    let maior = i.w.max(i.h);
+    let i = if maior > 512 { i.reduzir(512.0 / maior as f64) } else { i };
+    if ajustes::SO_LER.load(std::sync::atomic::Ordering::SeqCst) { return Ok(()); }
+    let b = i.png().map_err(|e| e.message())?;
+    let a = &arquivos_proprios(chave)[0];
+    let _ = std::fs::create_dir_all(ajustes::pasta().join("proprios"));
+    std::fs::write(a.with_extension("tmp"), b).and_then(|_| std::fs::rename(a.with_extension("tmp"), a)).map_err(|e| e.to_string())?;
+    anotar(chave, "", None);
+    Ok(())
+}
+/// Parecidos, os melhores primeiro, para a pessoa escolher.
+pub fn sugerir(chave: &str, nome: &str, quantos: usize) -> Vec<String> {
+    let (c, f) = (colecao(), fatos(chave));
+    let sabido = CONHECIDOS.get(&f.id.to_lowercase()).copied().unwrap_or("");
+    let p: std::collections::HashSet<String> = [nome, f.jogo.as_deref().unwrap_or(""), &f.produto, &f.descricao, sabido, &separar(&f.id)].iter().flat_map(|t| palavras(t)).filter(|p| p.chars().count() > 1).collect();
+    let inteiro = junto(nome);
+    let nota = |i: &str| { let v = palavras(i); let (tudo, bate) = (v.iter().map(|p| p.chars().count()).sum::<usize>(), v.iter().filter(|x| p.contains(*x)).map(|p| p.chars().count()).sum::<usize>()); let j = junto(i); let perto = if inteiro.chars().count() > 3 && j.chars().count() > 3 && (inteiro.starts_with(&j) || j.starts_with(&inteiro)) { 6 } else { 0 }; if bate + perto == 0 { 0.0 } else { (bate + perto) as f64 + 4.0 * bate as f64 / tudo.max(1) as f64 } };
+    let mut v: Vec<(f64, &String)> = c.exatos.values().map(|n| (nota(n), n)).filter(|n| n.0 >= 5.0).collect();
+    v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.chars().count().cmp(&b.1.chars().count())).then(a.1.cmp(b.1)));
+    let mut r: Vec<String> = procurar(&c, chave, nome, &f).into_iter().collect();
+    for (_, n) in v { if r.len() >= quantos { break; } if !r.contains(n) { r.push(n.clone()); } }
+    r
+}
 pub enum Icone { /** Da colecao. */ Deste(String), /** Uma imagem da pessoa. */ Proprio(String), Original }
 pub fn qual(chave: &str, nome: &str) -> Icone {
     if let Some(a) = proprio(chave) { return Icone::Proprio(a); }
@@ -141,8 +192,10 @@ pub fn qual(chave: &str, nome: &str) -> Icone {
 fn proprio(chave: &str) -> Option<String> {
     let p = ajustes::pasta().join("proprios");
     if !p.is_dir() { return None; }
-    [mesmo(chave), chave.to_lowercase()].iter().map(|c| p.join(format!("{}.png", &resumo(c)[..24]))).find(|a| a.is_file()).map(|a| a.display().to_string())
+    arquivos_proprios(chave).into_iter().find(|a| a.is_file()).map(|a| a.display().to_string())
 }
+/// O de agora e o de versoes antigas do MacBar.
+fn arquivos_proprios(chave: &str) -> [std::path::PathBuf; 2] { [mesmo(chave), chave.to_lowercase()].map(|c| ajustes::pasta().join("proprios").join(format!("{}.png", &resumo(&c)[..24]))) }
 fn resumo(t: &str) -> String {
     use windows::Win32::Security::Cryptography::*;
     let mut r = [0u8; 32];

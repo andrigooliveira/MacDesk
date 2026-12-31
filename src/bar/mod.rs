@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod avisos; pub mod bandeja; pub mod busca; pub mod desenhos; pub mod dock; pub mod estado; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod vidro;
+pub mod ajustes; pub mod avisos; pub mod baixar; pub mod bandeja; pub mod busca; pub mod copia; pub mod desenhos; pub mod dock; pub mod estado; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod opcoes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod trocar; pub mod vidro;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -66,5 +66,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     missao::fotos(destino, k, tom)?;
     painel::fotos(destino, k, tom)?;
     pilha::fotos(destino, k, tom)?;
+    opcoes::fotos(destino, k, tom)?;
+    trocar::fotos(destino, k, tom)?;
     previas::fotos(destino, k, tom, icones::ler(&programas::explorer(), "MacFiles", 96))
 }

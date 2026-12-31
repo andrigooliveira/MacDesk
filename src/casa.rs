@@ -55,7 +55,7 @@ pub fn ligar(qual: &str, sim: bool) {
     if std::fs::write(arquivo().with_extension("novo"), t).is_ok() { let _ = std::fs::rename(arquivo().with_extension("novo"), arquivo()); }
     ajustes::abrir_junto(algum() || Ajustes::abrir().ligada);
 }
-const MODULOS: [&str; 4] = ["tv", "task", "snap", "files"];
+const MODULOS: [&str; 5] = ["tv", "task", "snap", "files", "bar"];
 /// Quem tinha o app separado abrindo com o Windows continua com ele, agora aqui.
 fn trazer() {
     if TESTE.load(SeqCst) { return; }
@@ -114,6 +114,10 @@ pub fn abrir_no_view(c: &str) { VER.lock().unwrap().push_back(c.into()); let (a,
 pub fn pedir_executar() -> bool { let c = CASA.load(SeqCst); if c == 0 || !janela::aberta() { return false; } let (a, b) = Pedido::Area(janela::Pedido::Executar).numeros(); unsafe { PostMessageW(Some(HWND(c as *mut _)), PEDIR, a, b).is_ok() } }
 /// De dentro: a janela de um modulo, pelo nome que ela tem na dock.
 pub fn mostrar_modulo(m: &str) { match m { "MacTask" => pedir_task(), "MacTV" => pedir_tv(tv::janela::Pedido::Mostrar), "MacView" => abrir_no_view(""), "MacSnap" => { let (a, b) = Pedido::Snap(crate::Snap::Mostrar).numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } } _ => {} } }
+/// De dentro: qualquer pedido, sem esperar por ele.
+pub fn pedir(p: Pedido) { let (a, b) = p.numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
+/// De dentro: abre no MacFiles esta pasta. Vazio: Este computador.
+pub fn pedir_pasta(c: &str) { PASTA.lock().unwrap().push_back(c.into()); pedir(Pedido::Files); }
 /// Por enquanto so no ensaio: o MacBar separado segue sendo o da pessoa.
 pub fn bar() { abrir(Pedido::Bar, None); }
 pub fn pedir_task() { let (a, b) = Pedido::Task(Task::Mostrar).numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
@@ -147,6 +151,7 @@ fn os_ligados() {
     if ligado("task") && !task::janela::aberto() && !descansa("task") { morar("task", || { let _ = task::janela::abrir(TESTE.load(SeqCst), false, None, false, true); }); }
     if ligado("snap") && !snap::app::aberto() && !descansa("snap") { morar("snap", || snap::app::abrir(snap::app::Pedido::Fundo)); }
     if ligado("files") && !files::aberto() && !descansa("files") { morar("files", || files::abrir(files::Pedido::Fundo)); }
+    if ligado("bar") && !bar::aberto() && !descansa("bar") { morar("bar", bar::abrir); }
 }
 /// Uma linha de execucao com o nome do modulo, para uma queda saber de quem foi.
 pub fn linha(nome: &str, f: impl FnOnce() + Send + 'static) { let _ = std::thread::Builder::new().name(nome.into()).spawn(f); }

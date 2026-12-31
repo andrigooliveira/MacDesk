@@ -124,6 +124,32 @@ unsafe fn comprimir(f: &IWICImagingFactory, i: &Imagem, jpg: bool) -> Result<Vec
     }
 }
 
+/// Um SVG, desenhado ja no tamanho pedido para nao perder nitidez. So vale o que esta nele: o Direct2D nao busca nada de fora.
+pub fn vetor(arquivo: &str, maior: u32) -> std::result::Result<Imagem, String> {
+    let b = std::fs::read(arquivo).map_err(|e| e.to_string())?;
+    if b.len() > 8 << 20 { return Err("o SVG é grande demais".into()); }
+    let (w, h) = medida_do_vetor(&String::from_utf8_lossy(&b)).ok_or("o SVG está vazio ou não tem tamanho")?;
+    let k = maior as f32 / w.max(h);
+    let feito = std::cell::Cell::new(false);
+    let i = Imagem::desenhar(((w * k).round() as u32).max(1), ((h * k).round() as u32).max(1), true, |t| unsafe {
+        use windows::Win32::Graphics::Direct2D::{Common::D2D_SIZE_F, ID2D1DeviceContext5}; use windows::core::Interface;
+        let Some(s) = windows::Win32::UI::Shell::SHCreateMemStream(Some(&b)) else { return };
+        let Ok(c) = t.rt.cast::<ID2D1DeviceContext5>() else { return };
+        let Ok(v) = c.CreateSvgDocument(&s, D2D_SIZE_F { width: w, height: h }) else { return };
+        t.em(0.0, 0.0, k, || c.DrawSvgDocument(&v));
+        feito.set(true);
+    });
+    i.filter(|i| feito.get() && i.p.chunks_exact(4).any(|p| p[3] != 0)).ok_or("este SVG usa recursos que não dá para desenhar".into())
+}
+/// Largura e altura, ou as do quadro que ele diz mostrar.
+fn medida_do_vetor(t: &str) -> Option<(f32, f32)> {
+    let de = t.find("<svg")?; let c = &t[de..de + t[de..].find('>')?];
+    let valor = |n: &str| { let i = c.match_indices(n).map(|m| m.0).find(|i| c[..*i].ends_with(|x: char| x.is_whitespace()) && c[i + n.len()..].trim_start().starts_with('='))?; let r = c[i + n.len()..].trim_start()[1..].trim_start(); let a = r.chars().next().filter(|a| "\"'".contains(*a))?; r[1..].split(a).next() };
+    let num = |t: &str| t.trim().trim_end_matches("px").parse::<f32>().ok().filter(|n| n.is_finite() && *n > 0.0);
+    if let (Some(w), Some(h)) = (valor("width").and_then(num), valor("height").and_then(num)) { return Some((w, h)); }
+    let v: Vec<f32> = valor("viewBox")?.split(|c: char| c.is_whitespace() || c == ',').filter_map(|n| n.parse().ok()).collect();
+    (v.len() == 4 && v[2] > 0.0 && v[3] > 0.0).then(|| (v[2], v[3]))
+}
 /// Desfoque quase gaussiano: duas medias corridas em cada direcao. O custo nao depende do raio.
 pub fn borrar(p: &mut [u8], w: usize, h: usize, raio: f64) {
     let s = raio / 2.0;
@@ -233,5 +259,20 @@ mod testes {
         let mut i = faixa(false);
         blocos(&mut i, 8);
         assert_eq!(i.ponto(0, 0), i.ponto(7, 7));
+    }
+}
+#[cfg(test)]
+mod testes_do_vetor {
+    use super::*;
+    #[test] fn desenha_um_svg() {
+        let a = std::env::temp_dir().join(format!("macdesk-{}.svg", std::process::id()));
+        std::fs::write(&a, r##"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="10" height="10" fill="#FF0000"/></svg>"##).unwrap();
+        let i = vetor(&a.display().to_string(), 200).unwrap();
+        assert_eq!((i.w, i.h), (200, 100));
+        assert_eq!((i.ponto(50, 50), i.p[(50 * 200 + 150) * 4 + 3]), ((255, 0, 0), 0));
+        std::fs::write(&a, "<svg></svg>").unwrap();
+        assert!(vetor(&a.display().to_string(), 200).is_err());
+        let _ = std::fs::remove_file(a);
+        assert_eq!(medida_do_vetor("<svg stroke-width='3' width='24px' height=\"12\">"), Some((24.0, 12.0)));
     }
 }

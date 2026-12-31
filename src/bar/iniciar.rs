@@ -55,6 +55,8 @@ type Guardados = HashMap<String, Option<Option<Arc<Icone>>>>;
 thread_local! { static ABERTA: Cell<Option<(Jan, bool, u32)>> = const { Cell::new(None) }; static RECADOS: RefCell<Vec<Recado>> = const { RefCell::new(vec![]) }; static VEZES: Cell<u32> = const { Cell::new(0) }; static FECHOU: Cell<Option<(Instant, bool)>> = const { Cell::new(None) }; static ICONES: RefCell<Guardados> = RefCell::default(); }
 const RECADO: usize = 1; const ESPERA: usize = 2; const PISCA: usize = 3; const SURGE: usize = 4; const QUADRO: usize = 5;
 fn com(de: u32, f: impl FnOnce(&mut Janela, Jan) + 'static) { if let Some((j, _, v)) = ABERTA.get() { if v == de && j.viva() { RECADOS.with_borrow_mut(|r| r.push((de, Box::new(f)))); j.avisar(RECADO); } } }
+/// Os icones escolhidos mudaram.
+pub fn esquecer_icones() { ICONES.with_borrow_mut(|v| v.clear()); }
 /// O iniciar esta na tela?
 pub fn aberto() -> bool { ABERTA.get().is_some_and(|a| a.1 && a.0.viva()) }
 pub fn fechar() { if let Some((j, i, _)) = ABERTA.take() { FECHOU.set(Some((Instant::now(), i))); j.fechar(); } }

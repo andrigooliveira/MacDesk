@@ -45,6 +45,8 @@ fn combina(p: &str, n: &str) -> bool {
 }
 impl Escolha {
     pub fn de_pasta(titulo: &str, ok: &str) -> Escolha { Escolha { titulo: titulo.into(), que: Que::Pasta, ok: ok.into(), ..Default::default() } }
+    pub fn de_arquivo(titulo: &str, ok: &str, tipo: &str, padroes: &[&str]) -> Escolha { Escolha { titulo: titulo.into(), ok: ok.into(), filtros: vec![(tipo.into(), padroes.iter().map(|p| p.to_string()).collect())], ..Default::default() } }
+    pub fn para_salvar(titulo: &str, nome: &str, tipo: &str, padroes: &[&str]) -> Escolha { Escolha { que: Que::Salvar, inicial: nome.into(), ..Escolha::de_arquivo(titulo, "", tipo, padroes) } }
     pub fn varios(&self) -> bool { self.muitos && self.que == Que::Abrir }
     pub fn altura(&self) -> f32 { 54.0 }
     pub fn escrevendo(&self) -> bool { self.no_nome }
@@ -152,9 +154,9 @@ pub fn fechou(j: Jan) {
     if let Some(f) = f { f(); }
 }
 /// Pergunta por cima de uma janela nossa, que espera.
-pub fn abrir(dono: Jan, c: &str, e: Escolha, f: impl FnOnce(Vec<String>) + 'static) {
-    let r = dono.lugar();
-    let k = dono.k();
+pub fn abrir(dono: Jan, c: &str, e: Escolha, f: impl FnOnce(Vec<String>) + 'static) { abrir_sobre(dono, dono.lugar(), dono.k(), c, e, f) }
+/// O dono pode ser de outra linha: o lugar e a escala dele vem prontos.
+pub fn abrir_sobre(dono: Jan, r: RECT, k: f32, c: &str, e: Escolha, f: impl FnOnce(Vec<String>) + 'static) {
     let (w, h) = ((900.0 * k) as i32, (580.0 * k) as i32);
     let (x, y) = ((r.left + r.right - w) / 2, (r.top + r.bottom - h) / 2);
     let Some(j) = janela::criar(c, None, Some(Escolha { feito: Some(Box::new(f)), dono: dono.0, ..e }), Some(RECT { left: x, top: y.max(0), right: x + w, bottom: y.max(0) + h })) else { return };

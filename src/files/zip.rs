@@ -158,6 +158,28 @@ pub fn extrair(z: &str, quais: &[String], para: &str, parar: &AtomicBool, andou:
     }
     Ok(pontas)
 }
+/// Os arquivos cujo nome serve, inteiros na memoria, com o nome como esta no zip e barras comuns. Mais do que `maximo` bytes ao todo e recusado.
+pub fn na_memoria(z: &str, serve: &dyn Fn(&str) -> bool, maximo: u64) -> Result<Vec<(String, Vec<u8>)>> {
+    let mut f = File::open(z)?;
+    let (mut v, mut total) = (vec![], 0u64);
+    for d in indice(&mut f)? {
+        let nome = d.caminho.replace('\\', "/");
+        if d.pasta || !serve(&nome) { continue; }
+        if d.senha { return Err(ruim()); }
+        let c = pedaco(&mut f, d.onde, 30)?;
+        if c[..4] != *b"PK\x03\x04" { return Err(ruim()); }
+        f.seek(SeekFrom::Start(d.onde + 30 + n16(&c, 26)? as u64 + n16(&c, 28)? as u64))?;
+        let mut s = vec![];
+        // O tamanho escrito no arquivo pode mentir: conta o que sai de verdade.
+        let mut sair = |b: &[u8]| -> Result<()> { total += b.len() as u64; if total > maximo { return Err(Error::new(ErrorKind::InvalidData, "o arquivo é grande demais")); } s.extend_from_slice(b); Ok(()) };
+        let mut de = (&mut f).take(d.apertado);
+        match d.jeito { 0 => { let mut b = vec![0; 1 << 16]; loop { let k = de.read(&mut b)?; if k == 0 { break; } sair(&b[..k])?; } } 8 => inflar(&mut de, &mut sair)?, _ => return Err(ruim()) }
+        if soma(0, &s) != d.crc { return Err(ruim()); }
+        v.retain(|x: &(String, Vec<u8>)| x.0 != nome);
+        v.push((nome, s));
+    }
+    Ok(v)
+}
 /// "nome", "nome (2)", "nome (3)"...
 pub fn vago(c: &str) -> String {
     let p = std::path::Path::new(c);

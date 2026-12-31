@@ -473,6 +473,7 @@ impl Dock {
         let Some(i) = i else {
             let trava = ajustes::sim("LockDock");
             return vec![("mission", s("Mission Control"), Op::Missao), ("tasks", s("MacTask"), Op::Tarefas), ("gear", s("Configurações do Windows"), Op::Configurar), ("terminal", s("Terminal"), Op::Terminal), ("run", s("Executar…"), Op::Executar), ("", s(""), Op::Nada),
+                ("sliders", s("Ajustes do MacBar…"), Op::Ajustes),
                 (if trava { "unlock" } else { "lock" }, s(if trava { "Destravar ordem dos ícones" } else { "Travar ordem dos ícones" }), Op::Travar)];
         };
         let c = &self.f.v[i];
@@ -491,7 +492,8 @@ impl Dock {
         }
         let mut v: Vec<_> = c.janelas.iter().map(|n| ("window", programas::titulo(*n), Op::Trazer(*n))).collect();
         let aberto = !v.is_empty();
-        v.extend([nada(), if aberto { ("newwindow", s("Nova janela"), Op::Abrir(i)) } else { ("open", s("Abrir"), Op::Abrir(i)) }]);
+        v.extend([nada(), if aberto { ("newwindow", s("Nova janela"), Op::Abrir(i)) } else { ("open", s("Abrir"), Op::Abrir(i)) }, ("picture", s("Trocar Ícone…"), Op::Icone(i))]);
+        if !matches!(super::nomes::olhar(&c.chave, &c.nome).0, super::nomes::Fonte::Sozinho) { v.push(("restart", s("Voltar ao Ícone Automático"), Op::Sozinho(i))); }
         v.push(if c.grupo == Grupo::Fixo { ("unpin", s("Remover do Dock"), Op::Tirar(i)) } else { ("pin", s("Manter no Dock"), Op::Fixar(i)) });
         if aberto { v.push(("close", s("Encerrar"), Op::Encerrar(i))); }
         v
@@ -511,6 +513,9 @@ impl Dock {
             Op::Pasta(i, c, v) => if let Some(x) = self.f.v.get(i) { pilha::por_modo(&x.chave, c, v); },
             Op::Travar => ajustes::por("LockDock", J::Sim(!ajustes::sim("LockDock"))),
             Op::Missao => peca::adiar(super::missao::alternar),
+            Op::Ajustes => peca::adiar(|| super::opcoes::abrir(None)),
+            Op::Icone(i) => if let Some(c) = self.f.v.get(i) { let q = (c.chave.clone(), c.nome.clone()); peca::adiar(move || super::trocar::abrir(Some(q))); },
+            Op::Sozinho(i) => if let Some(c) = self.f.v.get(i) { super::nomes::escolher(&c.chave, &c.nome, None); peca::adiar(acertar); },
             Op::Tarefas => crate::casa::pedir_task(),
             Op::Configurar => crate::casco::abrir("ms-settings:"),
             Op::Terminal => crate::casco::abrir("wt.exe"),
@@ -521,7 +526,7 @@ impl Dock {
     fn ler_e_andar(&mut self, j: Jan) { self.ler(j); self.andar(j); }
 }
 #[derive(Clone, Copy)]
-enum Op { Nada, Abrir(usize), Trazer(isize), Encerrar(usize), Fixar(usize), Tirar(usize), Pasta(usize, &'static str, &'static str), Travar, Missao, Tarefas, Configurar, Terminal, Executar, Esvaziar }
+enum Op { Nada, Abrir(usize), Trazer(isize), Encerrar(usize), Fixar(usize), Tirar(usize), Pasta(usize, &'static str, &'static str), Travar, Missao, Tarefas, Configurar, Terminal, Executar, Esvaziar, Ajustes, Icone(usize), Sozinho(usize) }
 
 impl Peca for Dock {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32) { if d.imagens.borrow().len() > self.f.v.len() * 2 + 20 { d.imagens.borrow_mut().clear(); } self.f.pintar(d, w, h, self.desce, &ajustes::tema()); }

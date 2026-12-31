@@ -22,13 +22,14 @@ const DE_FABRICA: &[(&str, &str, f64, f64)] = &[
     ("BarSystem", "true", 0.0, 0.0), ("BarAppName", "true", 0.0, 0.0), ("BarWindowMenu", "true", 0.0, 0.0), ("BarNetwork", "true", 0.0, 0.0), ("BarVolume", "true", 0.0, 0.0), ("BarBattery", "true", 0.0, 0.0), ("BarMedia", "true", 0.0, 0.0),
     ("ShowWithStart", "true", 0.0, 0.0), ("SearchHotkey", "3,32", 0.0, 0.0), ("MissionHotkey", "8,114", 0.0, 0.0), ("OwnStart", "true", 0.0, 0.0), ("StartPlace", "Center", 0.0, 0.0), ("StartPage", "Pinned", 0.0, 0.0), ("StartList", "Grid", 0.0, 0.0), ("StartFade", "Fast", 0.0, 0.0),
     ("StartColumns", "6", 4.0, 10.0), ("StartHeight", "432", 240.0, 900.0), ("StartIcon", "48", 28.0, 80.0), ("StartSpacing", "56", 24.0, 90.0), ("StartNames", "true", 0.0, 0.0), ("StartText", "12", 10.0, 16.0), ("StartColor", "Auto", 0.0, 0.0), ("StartOpacity", "0.97", 0.4, 1.0), ("StartCorner", "18", 0.0, 36.0),
-    ("StartRecents", "true", 0.0, 0.0), ("StartRecentCount", "6", 2.0, 12.0), ("StartAccount", "true", 0.0, 0.0), ("StartHome", "true", 0.0, 0.0), ("StartDocuments", "false", 0.0, 0.0), ("StartDownloads", "true", 0.0, 0.0), ("StartGear", "true", 0.0, 0.0), ("StartPower", "true", 0.0, 0.0),
+    ("StartRecents", "true", 0.0, 0.0), ("StartRecentCount", "6", 2.0, 12.0), ("StartAccount", "true", 0.0, 0.0), ("StartHome", "true", 0.0, 0.0), ("StartDocuments", "false", 0.0, 0.0), ("StartDownloads", "false", 0.0, 0.0), ("StartGear", "true", 0.0, 0.0), ("StartPower", "true", 0.0, 0.0),
     ("DockEverywhere", "false", 0.0, 0.0), ("Genie", "true", 0.0, 0.0), ("GenieOpenTime", "300", 80.0, 1000.0), ("GenieMinimizeTime", "300", 80.0, 1000.0), ("GenieCloseTime", "300", 80.0, 1000.0),
     ("BarBlur", "true", 0.0, 0.0), ("MergeAppMenus", "true", 0.0, 0.0), ("Glass", "false", 0.0, 0.0), ("GlassDock", "true", 0.0, 0.0), ("GlassBar", "true", 0.0, 0.0), ("GlassPanels", "true", 0.0, 0.0), ("GlassSearch", "true", 0.0, 0.0), ("GlassStart", "true", 0.0, 0.0), ("GlassMenus", "true", 0.0, 0.0), ("GlassPreviews", "true", 0.0, 0.0),
     ("GlassTint", "0.2", 0.0, 0.9), ("GlassBlur", "6", 0.0, 30.0), ("GlassDepth", "90", 0.0, 160.0), ("GlassBezel", "16", 4.0, 40.0), ("GlassDispersion", "0.02", 0.0, 0.1),
     ("MediaHover", "true", 0.0, 0.0), ("ShowScenes", "true", 0.0, 0.0), ("IslandNotices", "true", 0.0, 0.0), ("IslandMic", "true", 0.0, 0.0), ("MediaChars", "15", 10.0, 80.0), ("BarDate", "Full", 0.0, 0.0), ("Clock12", "false", 0.0, 0.0),
 ];
-fn padrao(n: &str) -> J { match DE_FABRICA.iter().find(|p| p.0 == n).map_or("", |p| p.1) { "true" => J::Sim(true), "false" => J::Sim(false), t => t.parse().map_or_else(|_| J::Txt(t.into()), J::Num) } }
+pub fn do_texto(t: &str) -> J { match t { "true" => J::Sim(true), "false" => J::Sim(false), t => t.parse().map_or_else(|_| J::Txt(t.into()), J::Num) } }
+fn padrao(n: &str) -> J { do_texto(DE_FABRICA.iter().find(|p| p.0 == n).map_or("", |p| p.1)) }
 pub fn pasta() -> PathBuf { if TESTE.load(SeqCst) && !SO_LER.load(SeqCst) { crate::ajustes::Ajustes::pasta().join("bar") } else { PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join(".macbar") } }
 /// Le um arquivo nosso. Um quebrado nao se perde: fica ao lado.
 pub fn ler(nome: &str) -> Option<J> {
@@ -50,7 +51,14 @@ pub fn num(n: &str) -> f32 { let v = valor(n).num().unwrap_or(0.0); DE_FABRICA.i
 pub fn txt(n: &str) -> String { valor(n).txt().unwrap_or("").into() }
 pub fn lista(n: &str) -> Vec<String> { match AJ.lock().unwrap().iter().find(|c| c.0 == n) { Some((_, J::Lista(v))) => v.iter().filter_map(|j| j.txt().map(String::from)).collect(), _ => vec![] } }
 pub fn mudar(n: &str, v: J) { let mut a = AJ.lock().unwrap(); match a.iter_mut().find(|c| c.0 == n) { Some(c) => c.1 = v, None => a.push((n.into(), v)) } }
-pub fn por(n: &str, v: J) { mudar(n, v); let j = J::Obj(AJ.lock().unwrap().clone()); gravar("settings.json", &j); }
+pub fn por(n: &str, v: J) { mudar(n, v); guardar(); }
+/// Grava o que `mudar` deixou so na memoria.
+pub fn guardar() { let j = J::Obj(AJ.lock().unwrap().clone()); gravar("settings.json", &j); }
+/// Volta ao de fabrica.
+pub fn zerar(ns: &[&str]) { AJ.lock().unwrap().retain(|c| !ns.contains(&c.0.as_str())); }
+pub fn limites(n: &str) -> (f32, f32) { DE_FABRICA.iter().find(|p| p.0 == n).map_or((0.0, 1.0), |p| (p.2 as f32, p.3 as f32)) }
+#[cfg(test)]
+pub fn de_fabrica(n: &str) -> Option<J> { DE_FABRICA.iter().any(|p| p.0 == n).then(|| padrao(n)) }
 /// Segue a cor da barra do Windows, e nao a dos programas.
 pub fn claro() -> bool { match txt("Theme").as_str() { "Light" => true, "Dark" => false, _ => numero(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme") == Some(1) } }
 pub fn tema() -> Tema { crate::tela::tema(claro()) }

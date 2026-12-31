@@ -62,6 +62,15 @@ fn lacar(p: Pedido) {
         ajustes::guardar();
     }
 }
+/// De outro modulo: abre aqui a janela de escolher, por cima de uma janela dele. Abre o MacFiles se for preciso.
+pub fn perguntar(dono: isize, r: windows::Win32::Foundation::RECT, k: f32, e: impl FnOnce() -> escolher::Escolha + Send + 'static, f: impl FnOnce(Vec<String>) + Send + 'static) {
+    if !aberto() { crate::casa::linha("files", || abrir(Pedido::Fundo)); }
+    crate::casco::em_outra_linha(move || {
+        for _ in 0..300 { if aberto() { break; } std::thread::sleep(std::time::Duration::from_millis(10)); }
+        let c = crate::casco::pasta_conhecida(&windows::Win32::UI::Shell::FOLDERID_Documents).unwrap_or(pasta::COMPUTADOR.into());
+        entregar(Box::new(move || escolher::abrir_sobre(Jan(dono), r, k, &c, e(), f)));
+    });
+}
 /// Uma janela fechou. Sem nenhuma, devolve a memoria e, se nao for para ficar de prontidao, sai.
 pub fn fechou() {
     if !janela::todas().is_empty() || opcoes::aberta() { return; }

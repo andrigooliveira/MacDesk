@@ -131,7 +131,8 @@ fn grande(w: i32, a: i32, mon: Monitor, base: i32) -> RECT {
 impl Peca for Previa {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32) {
         let t = ajustes::tema();
-        d.cheio(area(0.0, 0.0, w, h), 0.0, tinta(if ajustes::claro() { 0xFFEBEBEE } else { 0xFF252527 }));
+        let a = area(0.0, 0.0, w, h);
+        if !super::vidro::fundo(d, a, 8.0, super::vidro::Papel::Previa) { d.cheio(a, 0.0, tinta(if ajustes::claro() { 0xFFEBEBEE } else { 0xFF252527 })); }
         let mut b = vec![];
         for (i, (n, titulo, sem)) in self.v.iter().enumerate() {
             let c = self.cartao(i);

@@ -53,7 +53,7 @@ Ainda sem teste ao vivo:
 - [x] Menu Iniciar e busca (`iniciar.rs`, `busca.rs`, `tecla.rs`): fixados que se arrastam, todos os aplicativos, arquivos recentes, contas, ajustes, arquivos pelo índice do Windows e a web. Vistos só em foto. Falta provar ao vivo: a tecla Windows sozinha, Ctrl+Esc e o atalho da busca (só ligam fora do ensaio), abrir, arrastar, os menus, o foco e a energia.
 - [x] Mission Control (`missao.rs`): botão direito da dock e Win+F3. Só o arranjo e o desenho da frente foram conferidos; as miniaturas ao vivo, o voo, o foco entre monitores e o atalho ainda não.
 - [x] Timer e pomodoro pela busca, com a contagem na ilha e no painel dela (`timer.rs`). Falta ouvir o som do fim.
-- [ ] Ajustes, troca de ícones e cópia de segurança.
+- [x] Ajustes (dez seções, com busca), troca de ícones (coleção, imagem própria, SVG) e cópia em arquivo `.macbar`. Falta: vidro nos menus, aviso de versão nova (fica para a atualização única).
 - [ ] Esconder a barra do Windows, com a volta dela garantida se o programa cair.
 
 ## Exceção

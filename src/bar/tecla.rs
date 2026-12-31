@@ -110,6 +110,16 @@ pub fn ligar() {
         LINHA.store(0, SeqCst);
     });
 }
+/// Os atalhos ou o dono da tecla Windows mudaram. No ensaio ela segue com quem ja a tem.
+pub fn religar() {
+    if crate::ajustes::TESTE.load(SeqCst) { return; }
+    desligar();
+    for _ in 0..100 { if LINHA.load(SeqCst) == 0 { break; } std::thread::sleep(std::time::Duration::from_millis(5)); }
+    ligar();
+}
+pub fn segura(t: &str) -> bool { atalho(t).is_some() }
+/// Nenhum outro programa usa este atalho?
+pub fn livre(t: &str) -> bool { let Some((m, k)) = atalho(t) else { return false }; unsafe { let sim = RegisterHotKey(None, 100, m | MOD_NOREPEAT, k).is_ok(); if sim { let _ = UnregisterHotKey(None, 100); } sim } }
 pub fn desligar() { let l = LINHA.load(SeqCst); if l != 0 { unsafe { let _ = PostThreadMessageW(l, WM_QUIT, WPARAM(0), LPARAM(0)); } } }
 
 #[cfg(test)]
