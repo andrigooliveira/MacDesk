@@ -94,6 +94,15 @@ pub fn puro(alvo: &str, args: &str) -> bool {
     let dentro = Path::new(alvo).parent().map_or(String::new(), |p| format!("{}\\", p.display()).to_lowercase());
     args.split_whitespace().all(opcao) || args.contains("--processStart") || !dentro.is_empty() && args.trim().trim_matches('"').to_lowercase().starts_with(&dentro)
 }
+/// O programa que um arquivo abre, com a mesma chave da dock. Um atalho que nao da em um programa sozinho responde por si.
+pub fn do_arquivo(a: &str) -> Option<String> {
+    let b = a.to_lowercase();
+    if b.ends_with(".exe") { return Some(programas::normal(a)); }
+    if b.ends_with(".url") || b.ends_with(".appref-ms") { return Some(a.into()); }
+    if !b.ends_with(".lnk") { return None; }
+    let (alvo, args) = programas::ligacao(a);
+    Some(if alvo.to_lowercase().ends_with(".exe") && Path::new(&alvo).is_file() && puro(&alvo, &args) { programas::desembrulhar(&alvo, &args) } else { a.into() })
+}
 /// nome_assinatura!App vira nome.
 fn pacote(chave: &str) -> &str { let Some((f, _)) = chave.split_once('!') else { return chave }; f.rfind('_').filter(|c| *c > 0).map_or(f, |c| &f[..c]) }
 /// O executavel dos jogos muda de nome entre versoes; a pasta de instalacao nao.

@@ -3,7 +3,7 @@
 use super::ajustes::{self, Fixo};
 use super::icones::{self, Icone};
 use super::programas::{self, INICIAR, LIXEIRA};
-use super::{CASA, desenhos};
+use super::{CASA, desenhos, pilha, previas};
 use crate::files::alheias;
 use crate::json::J;
 use crate::menu::{Item, item, limpar, risco};
@@ -16,10 +16,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::UI::Accessibility::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::Interface;
 
 const RISCO: f32 = 13.0; const LADO: f32 = 12.0;
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -159,7 +157,7 @@ impl Fila {
         let q = if m.placa { a.folga(-8.0 * k) } else { a };
         let forca = if m.apaga && c.janelas.is_empty() && !c.especial() { 0.45 } else { 1.0 };
         if c.chave == INICIAR { iniciar(d, q); }
-        else if let Some(i) = &c.icone { por_icone(d, i, q, forca); }
+        else if let Some(i) = &c.icone { icones::por(d, i, q, forca); }
         let marcas = match m.pontos { Marcas::Nenhuma => 0, Marcas::Uma => c.janelas.len().min(1), Marcas::PorJanela => c.janelas.len().min(4) };
         let (l, g) = if m.marca == Marca::Traco { (16.0, 3.0) } else { (4.0, 4.0) };
         let y = m.grossura - 1.0 - ((m.pe() - 4.0) / 2.0).min(4.0) - g;
@@ -179,18 +177,12 @@ fn iniciar(d: &Tela, a: Area) {
     d.ladrilho(area(a.x + 14.0 * k, a.y + 14.0 * k, 228.0 * k, 228.0 * k), 52.0 * k, (0xFF4CC2FF, 0xFF0067C0));
     for (x, y) in [(66.0, 66.0), (132.0, 66.0), (66.0, 132.0), (132.0, 132.0)] { d.cheio(area(a.x + x * k, a.y + y * k, 58.0 * k, 58.0 * k), 0.0, tinta(0xFFFFFFFF)); }
 }
-fn por_icone(d: &Tela, i: &Icone, a: Area, forca: f32) {
-    if !d.imagens.borrow().contains_key(&i.id) { let Some(b) = d.imagem(i.w, i.h, &i.pontos) else { return }; d.imagens.borrow_mut().insert(i.id, b); }
-    let v = d.imagens.borrow();
-    let b = &v[&i.id];
-    match d.rt.cast::<ID2D1DeviceContext>() { Ok(c) => unsafe { c.DrawBitmap(b, Some(&a.d2d()), forca, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC, None, None) }, Err(_) => d.por(b, a, forca) }
-}
 
 // ---- A janela ----
 
-const QUADRO: usize = 1; const BORDA: usize = 2; const LER: usize = 3; const LIXO: usize = 4; const NUMEROS: usize = 5; const DESISTIR: usize = 6;
+const QUADRO: usize = 1; const BORDA: usize = 2; const LER: usize = 3; const LIXO: usize = 4; const NUMEROS: usize = 5; const DESISTIR: usize = 6; const PREVIA: usize = 8;
 struct Dock { f: Fila, mon: Monitor, mouse: (f32, f32), sobre: bool, forca: f32, mexendo: bool, quando: Instant, desce: f32, de: f32, desde: Instant, guardada: bool, chamada: bool, tocou: bool, recolher: Option<Instant>, conferida: Instant, menu: bool,
-    preso: Option<(String, (f32, f32))>, pegada: f32, arrasta: bool, abertas: Vec<isize>, cheia: bool, dica: Option<usize> }
+    preso: Option<(String, (f32, f32))>, pegada: f32, arrasta: bool, abertas: Vec<isize>, cheia: bool, dica: Option<usize>, /** Clicado: so volta a mostrar a previa depois que o mouse sair dele. */ mudo: Option<usize>, sobre_desde: Instant, longe: Option<Instant>, fechou: Option<String> }
 thread_local! { static JANELA: Cell<isize> = const { Cell::new(0) }; static GANCHOS: Cell<[isize; 4]> = const { Cell::new([0; 4]) }; }
 
 pub fn abrir() -> Option<Jan> {
@@ -199,7 +191,7 @@ pub fn abrir() -> Option<Jan> {
     montar(&mut f, &ajustes::fixos());
     let onde = lugar(&mon, &f.m);
     let q = Instant::now();
-    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None };
+    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None, mudo: None, sobre_desde: q, longe: None, fechou: None };
     let j = peca::abrir(Molde { titulo: "MacBar Dock".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, d).ok()?;
     JANELA.set(j.0);
     let g = [(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND), (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND), (EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE), (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED)];
@@ -303,10 +295,36 @@ impl Dock {
         else if n < (b - a) as i32 { self.f.trocar(i, a + n.clamp(0, (b - a) as i32) as usize, w); }
     }
     fn soltar(&mut self, j: Jan) { self.preso = None; if std::mem::take(&mut self.arrasta) { ajustes::por_fixos(&self.fixados()); j.tempo(LER, 80); } self.andar(j); }
+    /// Acima do maior icone, em pontos a partir da borda da tela.
+    fn acima(&self) -> f32 { let m = &self.f.m; m.grossura * m.tam + m.folga + m.sobra() + 10.0 }
+    fn centro(&self, i: usize) -> f32 { self.f.centros(self.w())[i] * self.f.m.tam }
+    fn calar(&mut self) { self.mudo = self.dica; self.longe = None; peca::adiar(previas::fechar); }
+    /// Roda so com o mouse na dock ou com a previa aberta.
+    fn previas(&mut self, j: Jan) {
+        let aberta = previas::dona();
+        let serve = |i: &usize| Some(*i) != self.mudo && self.f.v.get(*i).is_some_and(|c| !c.especial() && !c.janelas.is_empty());
+        if !ajustes::sim("WindowPreviews") || self.guardada || self.menu || self.preso.is_some() { if aberta.is_some() { peca::adiar(previas::fechar); } }
+        else if let Some(i) = self.dica.filter(serve) {
+            self.longe = None;
+            let c = &self.f.v[i];
+            // Com uma aberta, passar para o vizinho troca quase na hora.
+            let espera = if aberta.is_none() { ajustes::num("PreviewDelay") as u128 } else { 80 };
+            if aberta.as_ref() == Some(&c.chave) || self.sobre_desde.elapsed().as_millis() >= espera {
+                let (k, v, q, m) = (c.chave.clone(), c.janelas.clone(), c.icone.clone(), self.mon);
+                let (x, b) = (m.area.left + (self.centro(i) * m.k) as i32, m.area.bottom - (self.acima() * m.k) as i32);
+                peca::adiar(move || previas::abrir(&k, v, q, m, x, b));
+            }
+        } else if aberta.is_some() {
+            let caminho = ((self.f.m.sobra() + 10.0) * self.mon.k) as i32;
+            if self.dica.is_none() && previas::segura(mouse(), caminho) { self.longe = None; } else if self.longe.get_or_insert_with(Instant::now).elapsed().as_millis() >= 250 { self.longe = None; peca::adiar(previas::fechar); }
+        }
+        if self.dica.is_none() && aberta.is_none() { j.parar(PREVIA); }
+    }
     fn abrir_um(&mut self, i: usize, j: Jan) { let c = &mut self.f.v[i]; let k = c.chave.clone(); if ajustes::sim("Bounce") && !c.especial() { c.pulando = Some(Instant::now()); j.tempo(DESISTIR, 8000); self.andar(j); } peca::adiar(move || programas::abrir(&k)); }
     fn ativar(&mut self, i: usize, j: Jan) {
         let c = &self.f.v[i];
         if c.chave == INICIAR { return peca::adiar(super::tecla_iniciar); }
+        if c.pasta { let (k, n, m, b) = (c.chave.clone(), c.nome.clone(), self.mon, (self.mon.area.bottom - self.mon.area.top) as f32 / self.mon.k - self.acima()); let x = self.centro(i); return peca::adiar(move || pilha::abrir(k, n, m, x, b)); }
         if c.especial() || c.janelas.is_empty() { return self.abrir_um(i, j); }
         // Sem outra janela para assumir, o Windows segue dando a minimizada como a que esta em uso.
         let f = unsafe { GetForegroundWindow().0 as isize };
@@ -336,7 +354,7 @@ impl Dock {
         if self.guardada { self.chamada = self.tocou; } else if c.y < topo || c.y >= m.bottom || c.x < m.left || c.x >= m.right { self.chamada = false; }
         let quer = if self.guardada { self.chamada } else { quente || self.chamada };
         self.tocou = false;
-        let some = cobre && !quer && !self.menu && self.preso.is_none();
+        let some = cobre && !quer && !self.menu && self.preso.is_none() && previas::dona().is_none() && pilha::aberta().is_none();
         if !some { self.recolher = None; } else if self.recolher.is_none() { self.recolher = Some(self.conferida); }
         let some = some && (self.guardada || self.recolher.is_some_and(|q| q.elapsed().as_millis() as f32 >= ajustes::num("HideDelay")));
         self.cheia = ajustes::sim("HideInFullscreen") && programas::tela_cheia(m, &self.abertas);
@@ -372,6 +390,12 @@ impl Dock {
         if c.especial() {
             let mut v = vec![("open", s(if c.pasta { "Abrir pasta" } else { "Abrir" }), Op::Abrir(i))];
             if c.chave == LIXEIRA { v.push(("trash", s("Esvaziar Lixeira…"), Op::Esvaziar)); }
+            if c.pasta {
+                let (l, n) = pilha::modo(&c.chave);
+                let m = |sim: bool, t: &str| if sim { format!("{t}  ✓") } else { t.to_string() };
+                v.extend([nada(), ("speed", m(l.is_none(), "Leque ou grade, o que couber"), Op::Pasta(i, "View", "Auto")), ("layers", m(l == Some(true), "Sempre em leque"), Op::Pasta(i, "View", "Fan")), ("apps", m(l == Some(false), "Sempre em grade"), Op::Pasta(i, "View", "Grid")),
+                    nada(), ("clock", m(!n, "Mais recentes primeiro"), Op::Pasta(i, "Sort", "Recent")), ("tag", m(n, "Em ordem alfabética"), Op::Pasta(i, "Sort", "Name"))]);
+            }
             v.extend([nada(), ("unpin", s("Remover do Dock"), Op::Tirar(i))]);
             return v;
         }
@@ -394,6 +418,7 @@ impl Dock {
                 else if c.pasta { let k = c.chave.clone(); let mut v = ajustes::pastas(); v.retain(|p| p.em("Path").and_then(|p| p.txt()) != Some(&k)); ajustes::por_pastas(v); }
                 else { self.f.v.remove(i); ajustes::por_fixos(&self.fixados()); return self.ler_e_andar(j); }
                 let v = self.fixados(); montar(&mut self.f, &v); self.andar(j); }
+            Op::Pasta(i, c, v) => if let Some(x) = self.f.v.get(i) { pilha::por_modo(&x.chave, c, v); },
             Op::Travar => ajustes::por("LockDock", J::Sim(!ajustes::sim("LockDock"))),
             Op::Tarefas => crate::casa::pedir_task(),
             Op::Configurar => crate::casco::abrir("ms-settings:"),
@@ -405,7 +430,7 @@ impl Dock {
     fn ler_e_andar(&mut self, j: Jan) { self.ler(j); self.andar(j); }
 }
 #[derive(Clone, Copy)]
-enum Op { Nada, Abrir(usize), Trazer(isize), Encerrar(usize), Fixar(usize), Tirar(usize), Travar, Tarefas, Configurar, Terminal, Executar, Esvaziar }
+enum Op { Nada, Abrir(usize), Trazer(isize), Encerrar(usize), Fixar(usize), Tirar(usize), Pasta(usize, &'static str, &'static str), Travar, Tarefas, Configurar, Terminal, Executar, Esvaziar }
 
 impl Peca for Dock {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32) { if d.imagens.borrow().len() > self.f.v.len() * 2 + 20 { d.imagens.borrow_mut().clear(); } self.f.pintar(d, w, h, self.desce, &ajustes::tema()); }
@@ -422,15 +447,17 @@ impl Peca for Dock {
             E::Tempo(LER) => { j.parar(LER); self.ler(j); vestir(&self.f, self.mon.k, false); }
             E::Tempo(LIXO) => { if principal().is_some_and(|m| m.area != self.mon.area || m.k != self.mon.k) { self.situar(j); vestir(&self.f, self.mon.k, true); } if let Some(c) = self.f.v.iter_mut().find(|c| c.chave == LIXEIRA) { let cheia = Some(crate::casco::lixeira_cheia()); if c.cheia != cheia { c.cheia = cheia; c.icone = None; vestir(&self.f, self.mon.k, false); } } }
             E::Tempo(NUMEROS) => self.numeros(j),
+            E::Tempo(PREVIA) => self.previas(j),
             E::Tempo(DESISTIR) => { j.parar(DESISTIR); for c in &mut self.f.v { c.pulando = None; } j.redesenhar(); }
             E::Tempo(RECADO) => for f in RECADOS.take() { f(self, j); },
-            E::Move(x, y) => { self.mouse = (x, y); self.sobre = true; self.dica = self.sob(); self.puxar(); self.andar(j); }
+            E::Move(x, y) => { self.mouse = (x, y); self.sobre = true; let i = self.sob(); if i != self.dica { self.dica = i; self.mudo = self.mudo.filter(|m| Some(*m) == i); self.sobre_desde = Instant::now(); j.tempo(PREVIA, 40); } self.puxar(); self.andar(j); }
             E::Saiu => { self.sobre = false; self.dica = None; self.andar(j); }
-            E::Desce(x, y, _) => { self.mouse = (x, y); self.preso = self.sob().map(|i| (self.f.v[i].chave.clone(), (x, y))); }
-            E::Sobe(x, y) => { self.mouse = (x, y); let q = if self.arrasta { None } else { self.preso.clone() }; self.soltar(j); if let Some(i) = self.sob().filter(|i| q.is_some_and(|q| q.0 == self.f.v[*i].chave)) { self.ativar(i, j); } }
+            E::Desce(x, y, _) => { self.mouse = (x, y); self.calar(); self.fechou = pilha::aberta(); pilha::fechar(); self.preso = self.sob().map(|i| (self.f.v[i].chave.clone(), (x, y))); }
+            E::Sobe(x, y) => { self.mouse = (x, y); let q = if self.arrasta { None } else { self.preso.clone() }; self.soltar(j); if let Some(i) = self.sob().filter(|i| q.is_some_and(|q| q.0 == self.f.v[*i].chave && self.fechou.as_ref() != Some(&q.0))) { self.ativar(i, j); } }
             E::Meio(x, y) => { self.mouse = (x, y); if ajustes::sim("MiddleClickOpens") { if let Some(i) = self.sob().filter(|i| !self.f.v[*i].especial()) { self.abrir_um(i, j); } } }
             E::Direito(x, y) => {
                 self.mouse = (x, y);
+                self.calar(); pilha::fechar();
                 let v = self.opcoes(self.sob());
                 self.menu = true; self.andar(j);
                 peca::adiar(move || { let ops: Vec<Op> = v.iter().map(|o| o.2).collect(); let itens: Vec<Item> = limpar(v.into_iter().enumerate().map(|(i, (d, t, _))| if t.is_empty() { risco() } else { item(desenhos::de(d), t, false, Fazer::Escolha(i)) }).collect()); let r = menu(itens); com(move |d, j| { d.menu = false; d.sobre = false; d.andar(j); if let Some(i) = r { d.fazer(ops[i], j); } }); });

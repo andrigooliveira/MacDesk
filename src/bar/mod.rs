@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod desenhos; pub mod dock; pub mod icones; pub mod nomes; pub mod programas;
+pub mod ajustes; pub mod desenhos; pub mod dock; pub mod icones; pub mod nomes; pub mod pilha; pub mod previas; pub mod programas;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -28,6 +28,14 @@ pub fn abrir() {
     }
 }
 pub fn fechar() { if aberto() { unsafe { let _ = PostMessageW(Some(Jan(APOIO.load(SeqCst)).h()), WM_CLOSE, Default::default(), Default::default()); } } }
+/// O cartao de um painel: sombra, fundo e contorno.
+pub fn fundo(d: &Tela, a: crate::tela::Area, raio: f32) {
+    use crate::tela::{area, tinta};
+    let claro = ajustes::claro();
+    for i in 0..14 { let f = 18.0 - i as f32 * 1.3; d.cheio(area(a.x - f, a.y - f + 6.0, a.w + f * 2.0, a.h + f * 2.0 - 4.0), raio + f, tinta(if claro { 0x04000000 } else { 0x08000000 })); }
+    d.cheio(a, raio, tinta(if claro { 0xFFEBEBEE } else { 0xFF252527 }));
+    d.contorno(a, raio, tinta(if claro { 0x30000000 } else { 0x48FFFFFF }), 1.0);
+}
 /// Enquanto o nosso iniciar nao existe, abre o do Windows.
 pub fn tecla_iniciar() {
     let t = |f| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_LWIN, dwFlags: f, ..Default::default() } } };
@@ -39,5 +47,8 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     ajustes::abrir();
     ajustes::mudar("Theme", crate::json::J::Txt(if claro { "Light" } else { "Dark" }.into()));
     let _ = std::fs::create_dir_all(destino);
-    dock::fotos(destino, k, if claro { "claro" } else { "escuro" })
+    let tom = if claro { "claro" } else { "escuro" };
+    dock::fotos(destino, k, tom)?;
+    pilha::fotos(destino, k, tom)?;
+    previas::fotos(destino, k, tom, icones::ler(&programas::explorer(), "MacFiles", 96))
 }

@@ -40,7 +40,8 @@ As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fic
 
 - [x] Ajustes e fixados no mesmo arquivo do MacBar, reconhecimento dos ícones da coleção, quem é dono de cada janela.
 - [x] Dock: fixados e abertos, aumento, troca de lugar, esconder, botão direito, marcas e números. Ensaio: `--teste --bar` (ainda não rodado com janela).
-- [ ] Dock: prévias das janelas, pastas em leque e grade, animação genie, vidro e desfoque, uma por monitor, espaço reservado quando nunca some, avisos do Windows nos números.
+- [x] Dock: prévias das janelas e visão grande, pastas em leque e grade (vistas só em foto).
+- [ ] Dock: animação genie, vidro e desfoque, uma por monitor, espaço reservado quando nunca some, avisos do Windows nos números.
 - [ ] Barra do topo: menus, relógio, bandeja, ilha, som, Wi-Fi, Bluetooth, bateria, avisos e central.
 - [ ] Iniciar, busca e Mission Control.
 - [ ] Ajustes, troca de ícones e cópia de segurança.

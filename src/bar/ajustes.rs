@@ -16,6 +16,7 @@ const DE_FABRICA: &[(&str, &str, f64, f64)] = &[
     ("Blur", "true", 0.0, 0.0), ("ShelfOpacity", "0.47", 0.0, 1.0), ("ShelfColor", "Auto", 0.0, 0.0), ("ShowShelfBorder", "true", 0.0, 0.0), ("Indicator", "Dot", 0.0, 0.0), ("IndicatorColor", "Auto", 0.0, 0.0),
     ("IconPack", "true", 0.0, 0.0), ("IconPlate", "false", 0.0, 0.0), ("DimClosed", "false", 0.0, 0.0), ("ShowStart", "false", 0.0, 0.0), ("ShowTrash", "false", 0.0, 0.0), ("ShowRunning", "true", 0.0, 0.0), ("ShowDivider", "true", 0.0, 0.0),
     ("ShowNames", "true", 0.0, 0.0), ("ShowBadges", "true", 0.0, 0.0), ("SlideTime", "220", 0.0, 800.0), ("HideDelay", "0", 0.0, 3000.0), ("ClickActive", "Minimize", 0.0, 0.0), ("MiddleClickOpens", "true", 0.0, 0.0), ("Bounce", "true", 0.0, 0.0), ("LockDock", "false", 0.0, 0.0),
+    ("WindowPreviews", "true", 0.0, 0.0), ("PreviewDelay", "350", 0.0, 1500.0), ("WindowPeek", "true", 0.0, 0.0), ("PeekDelay", "200", 0.0, 1500.0),
 ];
 fn padrao(n: &str) -> J { match DE_FABRICA.iter().find(|p| p.0 == n).map_or("", |p| p.1) { "true" => J::Sim(true), "false" => J::Sim(false), t => t.parse().map_or_else(|_| J::Txt(t.into()), J::Num) } }
 pub fn pasta() -> PathBuf { if TESTE.load(SeqCst) && !SO_LER.load(SeqCst) { crate::ajustes::Ajustes::pasta().join("bar") } else { PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join(".macbar") } }
