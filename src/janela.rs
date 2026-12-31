@@ -659,7 +659,7 @@ unsafe fn refazer() {
         let Some(e) = da() else { return };
         let depois = |e: &Estado| { SetTimer(Some(alca(e.h)), REFAZER, 1500, None); };
         // O Explorer ainda esta abrindo, ou caiu e volta ja.
-        if FindWindowW(w!("Progman"), None).is_err() { depois(e); return; }
+        if !crate::sozinho::so() && FindWindowW(w!("Progman"), None).is_err() { depois(e); return; }
         let v = monitores(e);
         if v.is_empty() { depois(e); return; }
         let iguais = v.len() == e.janelas.len() && v.iter().zip(&e.janelas).all(|(m, j)| j.h != 0 && IsWindow(Some(alca(j.h))).as_bool() && Monitor { livre: m.livre, ..j.mon.clone() } == *m);

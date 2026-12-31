@@ -1,0 +1,211 @@
+//! O MacDesk sem o Explorer: quem fecha, quem reabre e o que o Explorer fazia por nos.
+//! Um arquivo diz que fomos nos que o fechamos. O vigia, um processo a parte, o reabre se o MacDesk fechar, cair ou travar.
+use crate::ajustes::{Ajustes, TESTE};
+use crate::bar::original;
+use crate::snap::tomada;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::time::{Duration, Instant};
+use windows::Win32::Foundation::*;
+use windows::Win32::Security::*;
+use windows::Win32::System::Threading::*;
+use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+use windows::core::w;
+
+static SO: AtomicBool = AtomicBool::new(false);
+/// O Explorer esta fechado porque nos o fechamos.
+pub fn so() -> bool { SO.load(SeqCst) }
+fn marca() -> std::path::PathBuf { Ajustes::pasta().join("sem-explorer.txt") }
+fn marcado() -> bool { marca().exists() }
+fn marcar(sim: bool) -> bool { if sim { std::fs::create_dir_all(Ajustes::pasta()).and_then(|_| std::fs::write(marca(), "1")).is_ok() } else { std::fs::remove_file(marca()).is_ok() } }
+/// A barra dele e a ultima coisa que ele cria e a primeira que some.
+pub fn ha_explorer() -> bool { !original::barras().is_empty() }
+fn esperar(ate: Duration, f: impl Fn() -> bool) -> bool { let q = Instant::now(); while q.elapsed() < ate { if f() { return true; } std::thread::sleep(Duration::from_millis(50)); } f() }
+
+/// Ao abrir: depois de uma queda, o Explorer pode estar fechado por nos. `no_lugar`: o Windows nos abriu em vez dele.
+pub fn reconhecer(no_lugar: bool) {
+    if TESTE.load(SeqCst) { return; }
+    if ha_explorer() { marcar(false); return; }
+    if no_lugar { marcar(true); }
+    // Uma marca de antes de desligar o computador nao vale mais: quem abre primeiro e o Explorer.
+    else if !desta_sessao() { marcar(false); }
+    SO.store(marcado(), SeqCst);
+    if so() { sem_tocos(); }
+}
+/// Pede para ele sair, como o "Sair do Explorer" escondido na barra dele: assim o Windows nao o abre de novo.
+pub fn fechar_explorer() -> bool {
+    if so() || TESTE.load(SeqCst) { return so(); }
+    let v = original::barras();
+    let Some(b) = v.iter().copied().find(|n| crate::files::alheias::classe(*n) == "Shell_TrayWnd") else { return false };
+    if !marcar(true) { return false; }
+    // Quem abre com o Windows ja foi aberto por ele.
+    anotar_sessao();
+    RESERVAS.lock().unwrap().clear();
+    SO.store(true, SeqCst);
+    unsafe { let _ = PostMessageW(Some(HWND(b as *mut _)), WM_USER + 436, WPARAM(0), LPARAM(0)); }
+    let foi = esperar(Duration::from_secs(12), || !ha_explorer() && unsafe { FindWindowW(w!("Progman"), None) }.is_err());
+    if foi { sem_tocos(); }
+    if !foi { SO.store(false, SeqCst); marcar(false); }
+    foi
+}
+/// O Explorer e quem pede ao Windows que uma janela minimizada suma, em vez de virar uma tirinha no canto da tela.
+fn sem_tocos() {
+    let mut m = MINIMIZEDMETRICS { cbSize: size_of::<MINIMIZEDMETRICS>() as u32, ..Default::default() };
+    unsafe {
+        if SystemParametersInfoW(SPI_GETMINIMIZEDMETRICS, m.cbSize, Some(&mut m as *mut _ as *mut _), Default::default()).is_err() || m.iArrange.0 & ARW_HIDE != 0 { return; }
+        m.iArrange.0 |= ARW_HIDE;
+        let _ = SystemParametersInfoW(SPI_SETMINIMIZEDMETRICS, m.cbSize, Some(&mut m as *mut _ as *mut _), Default::default());
+    }
+}
+pub fn abrir_explorer() -> bool {
+    if ha_explorer() { return true; }
+    let e = crate::bar::programas::explorer();
+    std::process::Command::new(e).spawn().is_ok() && esperar(Duration::from_secs(15), ha_explorer)
+}
+/// Ele voltou, por nossa conta ou nao.
+pub fn voltou() { if SO.swap(false, SeqCst) { marcar(false); RESERVAS.lock().unwrap().clear(); } }
+
+// ---- O vigia ----
+
+/// Quantas vezes seguidas o programa pode nao responder antes de o Explorer voltar.
+const PACIENCIA: u32 = 5;
+fn responde() -> bool {
+    let ok = |j: windows::core::Result<HWND>| j.is_ok_and(|j| unsafe { SendMessageTimeoutW(j, WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 2000, None).0 != 0 });
+    unsafe { ok(FindWindowW(w!("MacDesk.Casa"), None)) && ok(FindWindowW(w!("MacDesk.Snap"), w!("MacBar"))) }
+}
+/// Espera o programa terminar. Sem o Explorer, confere tambem se ele nao travou.
+pub fn vigiar(p: HANDLE) {
+    let mut falhas = 0;
+    while unsafe { WaitForSingleObject(p, if marcado() { 3000 } else { 10_000 }) } == WAIT_TIMEOUT {
+        falhas = if !marcado() || ha_explorer() || responde() { 0 } else { falhas + 1 };
+        if falhas >= PACIENCIA { abrir_explorer(); falhas = 0; }
+    }
+    if !marcado() || ha_explorer() { return; }
+    // Depois de uma queda ele se abre de novo, e segue sem o Explorer.
+    if esperar(Duration::from_secs(4), || unsafe { FindWindowW(w!("MacDesk.Casa"), None) }.is_ok()) && esperar(Duration::from_secs(8), responde) { return; }
+    abrir_explorer();
+    marcar(false);
+}
+
+// ---- O lugar da barra e da dock ----
+
+/// Quem reservou, em que borda e onde.
+static RESERVAS: Mutex<Vec<(isize, u32, RECT)>> = Mutex::new(vec![]);
+fn livre(area: RECT, v: &[(isize, u32, RECT)]) -> RECT {
+    let mut r = area;
+    for (_, borda, q) in v {
+        let c = tomada::cruzar(area, *q);
+        if tomada::larg(c) <= 0 || tomada::alt(c) <= 0 { continue; }
+        match *borda { ABE_TOP => r.top = r.top.max(c.bottom), ABE_BOTTOM => r.bottom = r.bottom.min(c.top), ABE_LEFT => r.left = r.left.max(c.right), _ => r.right = r.right.min(c.left) }
+    }
+    r
+}
+/// O mesmo pedido que iria ao Explorer.
+pub fn lugar(o_que: u32, d: &mut APPBARDATA) {
+    let mut v = RESERVAS.lock().unwrap();
+    let j = d.hWnd.0 as isize;
+    match o_que { ABM_SETPOS => { v.retain(|x| x.0 != j); v.push((j, d.uEdge, d.rc)); } ABM_REMOVE => v.retain(|x| x.0 != j), _ => return }
+    v.retain(|x| unsafe { IsWindow(Some(HWND(x.0 as *mut _))).as_bool() });
+    drop(v);
+    // O aviso vai a todas as janelas, e uma travada nao pode nos prender.
+    crate::casco::em_outra_linha(|| for m in tomada::monitores() {
+        // Um de cada vez, com o que vale agora: dois pedidos juntos nao se desfazem.
+        static VEZ: Mutex<()> = Mutex::new(());
+        let _vez = VEZ.lock().unwrap();
+        let v = RESERVAS.lock().unwrap().clone();
+        if !so() || ha_explorer() { return; }
+        let mut r = livre(m.area, &v);
+        if r != m.livre { unsafe { let _ = SystemParametersInfoW(SPI_SETWORKAREA, 0, Some(&mut r as *mut _ as *mut _), SPIF_SENDCHANGE); } }
+    });
+}
+
+/// Outro programa pede um lugar na borda. Vem no formato que o Windows usa entre processos: o pedido e, depois dele, o que se quer.
+pub fn pedido_de_fora(b: &[u8]) -> isize {
+    if b.len() < 44 { return 0; }
+    let n = |i: usize| i32::from_le_bytes(b[i..i + 4].try_into().unwrap());
+    let mut d = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: HWND(n(4) as isize as *mut _), uEdge: n(12) as u32, rc: RECT { left: n(16), top: n(20), right: n(24), bottom: n(28) }, ..Default::default() };
+    let o_que = n(40) as u32;
+    lugar(o_que, &mut d);
+    // Onde fica a barra do Windows: nao ha.
+    matches!(o_que, ABM_NEW | ABM_QUERYPOS | ABM_SETPOS | ABM_REMOVE | ABM_ACTIVATE | ABM_WINDOWPOSCHANGED) as isize
+}
+
+/// Sem o Explorer, uma pasta aberta pelo Windows o traria de volta: ela vai para o MacFiles. Vale tambem para o atalho de uma pasta.
+pub fn e_pasta(c: &str) -> Option<String> {
+    if !so() { return None; }
+    let alvo = if c.to_ascii_lowercase().ends_with(".lnk") { crate::task::inicio::atalho(c)? } else { c.to_string() };
+    std::path::Path::new(&alvo).is_dir().then_some(alvo)
+}
+
+/// As Configuracoes, e talvez outros da loja, so abrem com o Explorer aberto: o pedido fica parado ate ele existir.
+fn precisa(c: &str) -> bool { let c = c.to_ascii_lowercase(); c.starts_with("ms-") || c.starts_with("shell:appsfolder") && c.contains('!') }
+/// Faz o pedido. Se ele ficar parado por falta do Explorer, traz o Explorer de volta e ele segue.
+pub fn com_socorro(c: &str, f: impl FnOnce()) {
+    if !so() || !precisa(c) { return f(); }
+    let (pronto, espera) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || if parou(&espera, Duration::from_millis(1500)) && so() { abrir_explorer(); });
+    f();
+    let _ = pronto.send(());
+}
+fn parou(e: &std::sync::mpsc::Receiver<()>, ate: Duration) -> bool { matches!(e.recv_timeout(ate), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) }
+
+// ---- O que abre com o Windows ----
+
+/// Um numero que muda a cada vez que a pessoa entra no Windows.
+fn sessao() -> Option<String> {
+    unsafe {
+        let mut t = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut t).ok()?;
+        let (mut e, mut n) = (TOKEN_STATISTICS::default(), 0);
+        let r = GetTokenInformation(t, TokenStatistics, Some(&mut e as *mut _ as *mut _), size_of::<TOKEN_STATISTICS>() as u32, &mut n);
+        let _ = CloseHandle(t);
+        r.ok()?;
+        // O numero recomeca quando o computador liga: a hora em que ligou distingue.
+        let ligou = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64 - windows::Win32::System::SystemInformation::GetTickCount64();
+        Some(format!("{:x}-{:x} {}", e.AuthenticationId.HighPart, e.AuthenticationId.LowPart, ligou / 1000))
+    }
+}
+/// A hora em que ligou varia um pouco quando o relogio e acertado.
+fn mesma(a: &str, b: &str) -> bool { let p = |t: &str| t.split_once(' ').and_then(|(x, y)| Some((x.to_string(), y.trim().parse::<i64>().ok()?))); p(a).zip(p(b)).is_some_and(|(a, b)| a.0 == b.0 && (a.1 - b.1).abs() < 120) }
+fn arquivo_sessao() -> std::path::PathBuf { Ajustes::pasta().join("sessao.txt") }
+fn anotar_sessao() { if let Some(s) = sessao() { let _ = std::fs::create_dir_all(Ajustes::pasta()); let _ = std::fs::write(arquivo_sessao(), s); } }
+fn desta_sessao() -> bool { std::fs::read_to_string(arquivo_sessao()).ok().zip(sessao()).is_some_and(|(a, s)| mesma(&a, &s)) }
+/// Uma vez por entrada no Windows, e so quando estamos no lugar do Explorer.
+pub fn abrir_os_do_inicio() {
+    if !so() { return; }
+    if desta_sessao() { return; }
+    anotar_sessao();
+    crate::casco::em_outra_linha(|| for a in crate::task::inicio::para_abrir() { a.abrir(); std::thread::sleep(Duration::from_millis(250)); });
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    const M: RECT = RECT { left: 0, top: 0, right: 2560, bottom: 1440 };
+    #[test] fn o_que_sobra_da_tela() {
+        let topo = (1, ABE_TOP, RECT { bottom: 28, ..M }); let dock = (2, ABE_BOTTOM, RECT { top: 1360, ..M });
+        assert_eq!(livre(M, &[]), M);
+        assert_eq!(livre(M, &[topo, dock]), RECT { top: 28, bottom: 1360, ..M });
+        // A do outro monitor nao conta aqui, nem quando se encostam.
+        assert_eq!(livre(RECT { left: 2560, top: -560, right: 3640, bottom: 2000 }, &[topo, dock]), RECT { left: 2560, top: -560, right: 3640, bottom: 2000 });
+    }
+    #[test] fn um_programa_pede_a_borda() {
+        let mut b = vec![0u8; 56];
+        let mut p = |i: usize, v: i32| b[i..i + 4].copy_from_slice(&v.to_le_bytes());
+        p(4, 77); p(12, ABE_LEFT as i32); p(24, 80); p(28, 1440);
+        for (q, r) in [(ABM_NEW, 1), (ABM_QUERYPOS, 1), (ABM_GETSTATE, 0), (ABM_GETTASKBARPOS, 0)] { b[40..44].copy_from_slice(&q.to_le_bytes()); assert_eq!(pedido_de_fora(&b), r); }
+        assert_eq!(pedido_de_fora(&b[..20]), 0);
+    }
+    #[test] fn quem_precisa_do_explorer() {
+        assert!(precisa("ms-settings:about") && precisa(r"shell:AppsFolder\Microsoft.X_8wek!App"));
+        assert!(!precisa(r"C:\a!b.exe") && !precisa("https://ms-x.com") && !precisa(r"shell:AppsFolder\Chrome"));
+        let (t, r) = std::sync::mpsc::channel(); assert!(parou(&r, Duration::from_millis(20)));
+        t.send(()).unwrap(); assert!(!parou(&r, Duration::from_millis(20)));
+    }
+    #[test] fn uma_vez_por_entrada() {
+        let s = sessao().unwrap();
+        assert!(mesma(&s, &sessao().unwrap()));
+        assert!(mesma("0-3e7 1000", "0-3e7 1050") && !mesma("0-3e7 1000", "0-3e7 9000") && !mesma("0-3e7 1000", "0-3e8 1000") && !mesma("", ""));
+    }
+}

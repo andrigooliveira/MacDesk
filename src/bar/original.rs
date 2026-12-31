@@ -13,7 +13,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 
 const CLASSES: [&str; 2] = ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
-const ALTERNAR: u32 = WM_APP + 1;
+const ALTERNAR: u32 = WM_APP + 1; const FECHA_EXPLORER: u32 = WM_APP + 2; const ABRE_EXPLORER: u32 = WM_APP + 3;
 /// Quem esconde. O vigia e uma copia nova do programa esperam a vez por aqui.
 const DONO: PCWSTR = w!("MacDesk.BarraDoWindows");
 static LINHA: AtomicU32 = AtomicU32::new(0); static ESCONDIDA: AtomicBool = AtomicBool::new(false);
@@ -27,7 +27,7 @@ fn h(n: isize) -> HWND { HWND(n as *mut _) }
 fn a_vista(n: isize) -> bool { unsafe { IsWindowVisible(h(n)).as_bool() } }
 /// Pela classe, e nao com EnumWindows: com a busca ou o Iniciar abertos o Windows poe a barra em uma camada que ele nao lista, e ela ficaria escondida para sempre.
 /// So as do Explorer: a nossa bandeja e a do MacBar separado tem a mesma classe.
-fn barras() -> Vec<isize> {
+pub fn barras() -> Vec<isize> {
     let mut v = vec![];
     for c in CLASSES { let c = largo(c); let mut n = HWND::default(); while let Ok(x) = unsafe { FindWindowExW(None, Some(n), PCWSTR(c.as_ptr()), None) } { if bandeja::dono(x.0 as isize) == "explorer.exe" { v.push(x.0 as isize); } n = x; } }
     v
@@ -91,18 +91,24 @@ pub fn ligar() {
             let mut era = barras().first().copied();
             while GetMessageW(&mut m, None, 0, 0).as_bool() {
                 match m.message {
+                    // Sem ele nao ha barra para mostrar: o atalho o traz de volta.
+                    ALTERNAR if crate::sozinho::so() => { crate::sozinho::abrir_explorer(); }
                     ALTERNAR => por(!escondida()),
+                    FECHA_EXPLORER => if crate::sozinho::fechar_explorer() { bandeja::sem_real(); super::entregar(Box::new(|| { topo::refazer_lugar(); super::dock::refazer_lugares(); })); }
+                    ABRE_EXPLORER => { crate::sozinho::abrir_explorer(); }
                     WM_TIMER if escondida() => {
                         a.sumir();
                         // O Explorer reiniciou e esqueceu tudo.
                         let e = barras().first().copied();
+                        if e.is_some() { crate::sozinho::voltou(); }
                         if e.is_some() && e != era { era = e; por(true); }
                     }
                     _ => { DispatchMessageW(&m); }
                 }
             }
             let _ = KillTimer(None, t);
-            por(false);
+            // Sem o Explorer, quem o reabre e devolve a barra e o vigia.
+            if crate::sozinho::so() { ESCONDIDA.store(false, SeqCst); } else { por(false); }
             let _ = UnhookWinEvent(g);
         }
         LINHA.store(0, SeqCst);
@@ -116,10 +122,12 @@ pub fn desligar() {
     unsafe { let _ = PostThreadMessageW(l, WM_QUIT, WPARAM(0), LPARAM(0)); }
     for _ in 0..300 { if LINHA.load(SeqCst) == 0 { return; } std::thread::sleep(Duration::from_millis(10)); }
 }
+/// De outro processo ou do menu.
+pub fn mudar_explorer(aberto: bool) { let l = LINHA.load(SeqCst); if l != 0 { unsafe { let _ = PostThreadMessageW(l, if aberto { ABRE_EXPLORER } else { FECHA_EXPLORER }, WPARAM(0), LPARAM(0)); } } }
 pub fn alternar() { let l = LINHA.load(SeqCst); if l != 0 { unsafe { let _ = PostThreadMessageW(l, ALTERNAR, WPARAM(0), LPARAM(0)); } } }
 /// O programa esta caindo ou o Windows esta fechando: devolve ja, com um limite de tempo. O que faltar fica com o vigia.
 pub fn socorro() {
-    if !ESCONDIDA.swap(false, SeqCst) { return; }
+    if !ESCONDIDA.swap(false, SeqCst) || crate::sozinho::so() { return; }
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = std::thread::Builder::new().spawn(move || { a_do_windows().devolver(40); let _ = tx.send(()); });
     let _ = rx.recv_timeout(Duration::from_millis(1500));
@@ -141,7 +149,7 @@ fn chamar_vigia(ensaio: bool) -> bool {
 /// Processo a parte: se o principal morrer de qualquer jeito, devolve a barra. Se outro ja assumiu, ela e com ele.
 pub fn vigiar(pid: &str) {
     let Ok(n) = pid.parse() else { return };
-    unsafe { if let Ok(p) = OpenProcess(PROCESS_SYNCHRONIZE, false, n) { WaitForSingleObject(p, INFINITE); let _ = CloseHandle(p); } }
+    unsafe { if let Ok(p) = OpenProcess(PROCESS_SYNCHRONIZE, false, n) { crate::sozinho::vigiar(p); let _ = CloseHandle(p); } }
     let Some(_v) = Vez::pegar(DONO, 0) else { return };
     a_do_windows().devolver(1200);
     super::genio::devolver();

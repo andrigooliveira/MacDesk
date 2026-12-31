@@ -159,6 +159,8 @@ pub fn de_lado<T>(f: impl FnOnce() -> T) -> T {
 }
 /// A do Windows, e nao a de outra barra: o MacBar separado tambem poe uma.
 fn achar_real() -> isize { de_cima().into_iter().find(|n| crate::files::alheias::classe(*n) == "Shell_TrayWnd" && dono(*n) == "explorer.exe").unwrap_or(0) }
+/// O Explorer fechou: ninguem mais responde aos anuncios alem de nos.
+pub fn sem_real() { REAL.store(0, SeqCst); }
 fn repassar(m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
         let mut r = REAL.load(SeqCst);
@@ -175,7 +177,8 @@ unsafe extern "system" fn mensagens(j: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             let c = &*(l.0 as *const COPYDATASTRUCT);
             let b = if c.lpData.is_null() { &[][..] } else { std::slice::from_raw_parts(c.lpData as *const u8, c.cbData as usize) };
             if c.dwData == 3 { if let Some(r) = onde(b) { return LRESULT(r); } }
-            let r = repassar(m, w, l);
+            let sem = crate::sozinho::so() && REAL.load(SeqCst) == 0;
+            let r = if sem { LRESULT(match c.dwData { 0 => crate::sozinho::pedido_de_fora(b), 1 => 1, _ => 0 }) } else { repassar(m, w, l) };
             if c.dwData == 1 { if let Some(a) = ler(b, r.0 != 0, |i| crate::task::icones::de_hicon(HICON(i as *mut _)).map(|i| super::icones::pronto(crate::task::icones::LADO as u32, i.pontos.clone()))) {
                 let novo = a.o_que == POR;
                 super::entregar(Box::new(move || super::topo::chegou_sinal(a)));

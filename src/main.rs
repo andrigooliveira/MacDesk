@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod bar; mod casa; mod casco; mod executar; mod files; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
+mod ajustar; mod ajustes; mod andamento; mod bar; mod casa; mod casco; mod executar; mod files; mod task; mod tecla; mod grade; mod sozinho; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
 use snap::app::Pedido as Snap;
@@ -29,6 +29,11 @@ fn main() {
         [] | ["--ligar"] => casa::abrir(Pedido::Area(Area::Ligar), None),
         // Junto com o Windows: so o que a pessoa deixou ligado.
         ["--iniciar"] => casa::abrir(Pedido::Tudo, None),
+        // No lugar do Explorer, aberto pelo proprio Windows.
+        ["--no-lugar"] => { casa::NO_LUGAR.store(true, SeqCst); casa::abrir(Pedido::Tudo, None); }
+        // Com o programa ja aberto: fecha ou reabre o Explorer.
+        ["--sem-explorer"] => casa::abrir(Pedido::Explorer(false), None),
+        ["--com-explorer"] => casa::abrir(Pedido::Explorer(true), None),
         ["--desligar"] => casa::abrir(Pedido::Area(Area::Desligar), None),
         // Fecha tudo, sem mudar o que a pessoa deixou ligado.
         ["--sair"] => casa::abrir(Pedido::Sair, None),

@@ -422,6 +422,7 @@ unsafe fn cumprir(h: HWND) {
                         let _ = PostMessageW(Some(HWND(j as *mut _)), COPIOU, WPARAM(r as usize), LPARAM(so_arquivo as isize));
                     });
                 }
+                Depois::Pasta(c) if crate::sozinho::so() => crate::casa::pasta_de_dentro(&c),
                 Depois::Pasta(c) => { let _ = std::process::Command::new("explorer.exe").arg("/select,").arg(&c).spawn(); }
                 Depois::Propriedades(c) => crate::info::abrir(vec![c]),
                 Depois::Apagar(c) => {

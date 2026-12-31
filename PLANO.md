@@ -79,15 +79,15 @@ O MacTask como administrador abre em um processo à parte, só ele: o resto não
 
 ## Para o Explorer poder ficar fechado
 
-Levantado no código em 31/12/2026; nada disto foi provado com o Explorer fechado.
+Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de um minuto com o Explorer fechado. `MacDesk.exe --sem-explorer` o fecha, `--com-explorer` ou Ctrl+Alt+B o traz de volta. Nos testes, um guarda de fora que sobrou de outra rodada reabriu o Explorer: conferir se não há nenhum antes de medir.
 
-- [ ] Rede de segurança: o vigia reabre o Explorer se o MacDesk cair, e um atalho o traz de volta.
-- [ ] Área sem o `Progman`: hoje `refazer` (`janela.rs`) espera por ele para sempre.
-- [ ] Lugar reservado da barra e da dock sem o `SHAppBarMessage`, que o Explorer atende; responder também aos pedidos de outros programas (`bandeja.rs` só repassa).
-- [ ] Programas que abrem com o Windows: chaves `Run` e pasta Inicializar (`task/inicio.rs` já os lista e sabe quais estão desligados).
+- [x] Rede de segurança: o vigia reabre o Explorer se o MacDesk cair (provado: 4,3 s) ou travar (não provado ao vivo), e um atalho o traz de volta.
+- [x] Área sem o `Progman`: as janelas seguem no lugar. Abrir o MacDesk já sem o Explorer ainda não foi provado.
+- [x] Lugar reservado da barra e da dock, também para outros programas, e anúncios da bandeja aceitos.
+- [x] Programas que abrem com o Windows, uma vez por entrada e só com `--no-lugar` (lista conferida, nunca executada). Faltam `RunOnce` e os da loja.
 - [ ] Avisos próprios na tela.
 - [ ] Atalhos: Win+E, Win+D, Win+R, Win+V, Win+Shift+S, Alt+Tab, encaixe de janelas, teclas de volume.
-- [ ] Configurações do Windows e aplicativos da loja: dependem de peças do Explorer. Provar quais abrem; para os outros, telas próprias ou o Explorer só enquanto usar.
+- [ ] Configurações do Windows: o pedido fica parado até existir um Explorer (provado). `com_socorro` o traz de volta depois de 1,5 s (falta provar). Aplicativos da loja: falta provar. Depois, telas próprias ou o Explorer só enquanto usar.
 - [ ] Painel de Controle, Lixeira e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.
 - [ ] Genie de abrir e voltar (serviço do Explorer) e avisos de mudança em pastas e na Lixeira.
 - [ ] Por último: entrar no lugar do Explorer ao ligar o PC, só nesta conta (`Winlogon\Shell` do usuário).

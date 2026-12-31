@@ -299,7 +299,10 @@ pub fn abrir() -> Option<Jan> {
     estado::ligar();
     Some(j)
 }
-pub fn pedir_lugar(o_que: u32, d: &mut APPBARDATA) { bandeja::de_lado(|| unsafe { SHAppBarMessage(o_que, d); }); }
+pub fn refazer_lugar() { com(|t, j| { t.reservada = None; t.situar(j); }); }
+pub fn pedir_lugar(o_que: u32, d: &mut APPBARDATA) {
+    if crate::sozinho::so() && !crate::sozinho::ha_explorer() { return crate::sozinho::lugar(o_que, d); }
+    bandeja::de_lado(|| unsafe { SHAppBarMessage(o_que, d); }); }
 fn lugar(m: &Monitor, alto: f32) -> RECT { RECT { bottom: m.area.top + (alto * m.k).round() as i32, ..m.area } }
 unsafe extern "system" fn visto(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) { let j = Jan(JANELA.get()); if j.viva() { j.tempo(LER, 30); } }
 /// Os ajustes mudaram.
@@ -570,7 +573,7 @@ impl Topo {
     fn linhas(&self, q: Q) -> Vec<Linha> {
         let l = |d, t: &str, o| (d, t.to_string(), "", true, o);
         let nada = || ("", String::new(), "", true, Op::Nada);
-        let do_windows = ("dock", if super::original::escondida() { "Mostrar Barra do Windows" } else { "Esconder Barra do Windows" }.to_string(), "Ctrl+Alt+B", true, Op::DoWindows);
+        let do_windows = ("dock", if crate::sozinho::so() { "Abrir o Explorer do Windows" } else if super::original::escondida() { "Mostrar Barra do Windows" } else { "Esconder Barra do Windows" }.to_string(), "Ctrl+Alt+B", true, Op::DoWindows);
         match q {
             Q::Janelas => vec![l("info", "Sobre Este PC", Op::Abrir("ms-settings:about")), nada(), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), l("sliders", "Ajustes do MacBar…", Op::Ajustes), l("store", "Loja de Aplicativos…", Op::Abrir("ms-windows-store:")), nada(),
                 l("tasks", "Forçar Encerrar…", Op::Tarefas), nada(), l("moon", "Repouso", Op::Dormir), l("restart", "Reiniciar…", Op::Desligar("Reiniciar o computador agora?", "/r /t 0")), l("power", "Desligar…", Op::Desligar("Desligar o computador agora?", "/s /t 0")), nada(),

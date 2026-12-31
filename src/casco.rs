@@ -175,9 +175,10 @@ pub fn em_outra_linha(f: impl FnOnce() + Send + 'static) { std::thread::spawn(mo
 pub fn abrir(caminho: &str) {
     let c = if caminho == LIXEIRA { "shell:RecycleBinFolder".to_string() } else if caminho.starts_with("::") { format!("shell:{caminho}") } else { caminho.to_string() };
     em_outra_linha(move || unsafe {
+        if let Some(p) = crate::sozinho::e_pasta(&c) { return crate::casa::pasta_de_dentro(&p); }
         let (a, d) = (largo(&c), largo(&Path::new(&c).parent().map(|p| p.display().to_string()).unwrap_or_default()));
         let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC, lpFile: PCWSTR(a.as_ptr()), lpDirectory: PCWSTR(d.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
-        let _ = ShellExecuteExW(&mut i);
+        crate::sozinho::com_socorro(&c, || { let _ = ShellExecuteExW(&mut i); });
     });
 }
 pub fn lixeira_cheia() -> bool { unsafe { let mut i = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() }; SHQueryRecycleBinW(None, &mut i).is_ok() && i.i64NumItems > 0 } }

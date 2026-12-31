@@ -82,6 +82,37 @@ fn do_pacote(familia: &str) -> Option<icones::Arquivo> {
     }
 }
 
+/// Um comando do registro, com o que vem depois do programa, ou um atalho da pasta Inicializar.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Abre { pub o_que: String, pub com: String }
+impl Abre {
+    fn comando(linha: &str) -> Abre {
+        let l = linha.trim();
+        let p = programa(l);
+        let resto = if l.starts_with('"') { l.get(p.len() + 2..) } else { l.get(p.len()..) };
+        Abre { com: resto.unwrap_or("").trim().into(), o_que: p }
+    }
+    pub fn abrir(&self) { crate::task::acoes::executar(&self.o_que, &self.com, false); }
+}
+/// O que o Explorer abriria ao entrar no Windows, sem os desligados e sem nos. Os da loja ficam com o Windows.
+pub fn para_abrir() -> Vec<Abre> {
+    let mut v = vec![];
+    for (raiz, maquina, chave, lista) in [(HKEY_LOCAL_MACHINE, true, RUN, "Run"), (HKEY_LOCAL_MACHINE, true, RUN32, "Run32"), (HKEY_CURRENT_USER, false, RUN, "Run")] {
+        let Some(k) = abrir(raiz, chave) else { continue };
+        for (n, c) in valores(&k) { if !n.is_empty() && !c.is_empty() && aprovado(maquina, lista, &n) { v.push(Abre::comando(&expandir(&c))); } }
+    }
+    for (base, maquina) in [("ProgramData", true), ("APPDATA", false)] {
+        let Some(p) = std::env::var_os(base) else { continue };
+        for f in std::fs::read_dir(std::path::Path::new(&p).join(r"Microsoft\Windows\Start Menu\Programs\Startup")).into_iter().flatten().flatten() {
+            let n = f.file_name().to_string_lossy().to_string();
+            if !n.eq_ignore_ascii_case("desktop.ini") && aprovado(maquina, "StartupFolder", &n) { v.push(Abre { o_que: f.path().to_string_lossy().into(), com: String::new() }); }
+        }
+    }
+    let eu = std::env::current_exe().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    v.retain(|a| a.o_que.to_lowercase() != eu);
+    v
+}
+
 pub fn listar() -> Vec<Item> {
     let mut v = vec![];
     let mut por = |nome: String, caminho: String, origem, chave: Chave| {
@@ -157,5 +188,19 @@ mod testes {
         assert_eq!(programa(r#""C:\a b\x.exe" --y"#), r"C:\a b\x.exe");
         assert_eq!(programa(r"C:\a b\x.EXE /s"), r"C:\a b\x.EXE");
         assert_eq!(programa("rundll32 a,b"), "rundll32");
+    }
+    #[test] fn separa_o_que_vem_depois() {
+        let c = |t: &str| { let a = Abre::comando(t); (a.o_que, a.com) };
+        assert_eq!(c(r#""C:\a b\x.exe" --y "z w""#), (r"C:\a b\x.exe".into(), r#"--y "z w""#.into()));
+        assert_eq!(c(r"C:\a b\x.EXE /s"), (r"C:\a b\x.EXE".into(), "/s".into()));
+        assert_eq!(c("rundll32 a,b"), ("rundll32".into(), "a,b".into()));
+        assert_eq!(c(r#""C:\x.exe""#), (r"C:\x.exe".into(), String::new()));
+    }
+    /// So le: a lista bate com a do Gerenciador, tirando os da loja, e nada desligado entra.
+    #[test] fn os_mesmos_da_lista() {
+        let l = listar().into_iter().filter(|i| i.ligado && matches!(i.chave, Chave::Aprovado { .. })).count();
+        let v = para_abrir();
+        assert!(v.len() <= l && l - v.len() <= 1, "{} de {l}", v.len());
+        println!("{} para abrir", v.len());
     }
 }

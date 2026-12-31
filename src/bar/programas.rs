@@ -123,14 +123,14 @@ pub fn nome(chave: &str) -> String {
 pub fn trazer(n: isize) { unsafe { if minimizada(n) { super::genio::antes_de_voltar(n); let _ = ShowWindowAsync(h(n), SW_RESTORE); } } crate::files::alheias::na_frente(n); }
 pub fn minimizar(n: isize) { if super::genio::minimizar(n) { return; } unsafe { let _ = ShowWindowAsync(h(n), SW_MINIMIZE); } }
 pub fn encerrar(n: isize) { unsafe { let _ = PostMessageW(Some(h(n)), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
-/// Pelo Explorer, para o programa nao virar filho deste.
+/// Pelo Explorer, para o programa nao virar filho deste. Com ele fechado, isso o traria de volta: abre direto.
 pub fn abrir(chave: &str) {
     if e_explorer(chave) || Path::new(chave).is_dir() { return crate::casa::pasta(if e_explorer(chave) { "" } else { chave }); }
     if let Some(m) = chave.strip_prefix("macdesk:") { return crate::casa::mostrar_modulo(m); }
     if chave == LIXEIRA { return crate::casco::abrir("shell:RecycleBinFolder"); }
     let p = Path::new(chave);
     let troca = p.parent().map(|d| d.join("Update.exe")).filter(|u| chave.contains(":\\") && !p.is_file() && u.is_file());
-    let _ = match troca { Some(u) => std::process::Command::new(u).arg("--processStart").arg(p.file_name().unwrap_or_default()).spawn(), None => std::process::Command::new(explorer()).raw(&if chave.contains(":\\") { chave.into() } else { format!("shell:AppsFolder\\{chave}") }).spawn() };
+    let _ = match troca { Some(u) => std::process::Command::new(u).arg("--processStart").arg(p.file_name().unwrap_or_default()).spawn(), None if crate::sozinho::so() => return crate::casco::abrir(&if chave.contains(":\\") { chave.into() } else { format!("shell:AppsFolder\\{chave}") }), None => std::process::Command::new(explorer()).raw(&if chave.contains(":\\") { chave.into() } else { format!("shell:AppsFolder\\{chave}") }).spawn() };
 }
 trait Cru { fn raw(&mut self, a: &str) -> &mut Self; }
 impl Cru for std::process::Command { fn raw(&mut self, a: &str) -> &mut Self { std::os::windows::process::CommandExt::raw_arg(self, format!("\"{a}\"")) } }

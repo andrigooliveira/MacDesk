@@ -206,6 +206,7 @@ pub fn abrir() -> Option<Jan> {
     sincronizar();
     Some(j)
 }
+pub fn refazer_lugares() { for d in DOCKS.with_borrow(|d| d.clone()) { com_em(Jan(d.0), |d, j| { d.reservada = false; d.reservar(j); }); } }
 fn mestra() -> Jan { Jan(DOCKS.with_borrow(|d| d.first().map_or(0, |d| d.0))) }
 pub fn outras() -> Vec<Jan> { DOCKS.with_borrow(|d| d.iter().skip(1).map(|d| Jan(d.0)).collect()) }
 /// Uma dock em cada um dos outros monitores, se a pessoa quis. Confere tambem quando um deles e ligado ou desligado.
