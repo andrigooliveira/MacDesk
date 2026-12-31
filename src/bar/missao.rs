@@ -72,6 +72,9 @@ fn vestir(mut v: Vec<String>) {
 /// O papel de parede e os icones, escurecidos.
 fn area_de_trabalho(em: Jan, m: &Monitor) {
     let mut v: Vec<isize> = alheias::de_cima().into_iter().filter(|n| ["Progman", "WorkerW", "MacDesk.Area"].contains(&classe(*n).as_str()) && unsafe { IsWindowVisible(h(*n)).as_bool() }).collect();
+    // A nossa area tapa a do Windows: como as duas ficam meio transparentes, os icones de baixo apareceriam junto.
+    let tapa = |n: isize| { let mut r = RECT::default(); classe(n) == "MacDesk.Area" && unsafe { GetWindowRect(h(n), &mut r) }.is_ok() && cruzar(r, m.area) == m.area };
+    if let Some(i) = v.iter().position(|n| tapa(*n)) { v.truncate(i + 1); }
     v.reverse();
     for n in v {
         let mut r = RECT::default();

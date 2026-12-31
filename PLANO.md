@@ -58,7 +58,9 @@ Ainda sem teste ao vivo:
 
 ### Falta na etapa 6
 
-- Ensaio com janelas de verdade de tudo o que está acima, com a tela liberada pela pessoa. Encerrar o programa à força com a barra do Windows escondida e ver se ela volta.
+- Ensaiado com janelas em 31/12/2026, por cima do MacBar separado: menus e painéis da barra, dock (aumento, prévia, menus, esconder), pasta em leque, Iniciar, busca, Mission Control, Ajustes, troca de ícone, salvar em arquivo, genie e vidro. Memória própria: 17 MB ao abrir, até 43 MB depois de usar tudo (Explorer: 64 a 68; MacBar separado: 52 a 60).
+- Só dá para ensaiar com o MacBar separado fechado: esconder a barra do Windows e encerrar o programa à força para ver se ela volta, a bandeja, o lugar reservado, a tecla Windows e os atalhos.
+- Ainda sem ensaio: importar um arquivo de ajustes, imagem própria como ícone, rádios, energia, arrastar na dock e no Iniciar, dock em outro monitor, menus da Adobe, timer.
 - Só depois: ligar no lugar do MacBar separado (`--ligar` com o módulo "bar"), trazer a abertura com o Windows e tirar o antigo do início.
 - Vidro nos menus, aviso de versão nova, idiomas.
 
