@@ -205,6 +205,20 @@ impl Tela {
             Some(f)
         }
     }
+    /// Um emoji com as cores dele, no meio da area. Os simbolos comuns saem na cor dada.
+    pub fn emoji(&self, s: &str, a: Area, tam: f32, c: Tinta) {
+        let chave = u32::MAX - (tam * 10.0) as u32;
+        let ja = self.formatos.borrow().iter().find(|f| f.0 == chave).map(|f| f.1.clone());
+        let Some(f) = ja.or_else(|| unsafe {
+            let f = self.dw.CreateTextFormat(w!("Segoe UI Emoji"), None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, w!("pt-br")).ok()?;
+            let _ = f.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER); let _ = f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); let _ = f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+            self.formatos.borrow_mut().push((chave, f.clone()));
+            Some(f)
+        }) else { return };
+        let mut l = largo(s);
+        l.pop();
+        unsafe { self.rt.DrawText(&l, &f, &a.d2d(), self.cor(c), D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, DWRITE_MEASURING_MODE_NATURAL); }
+    }
     /// O texto fica centrado na altura da area e termina em reticencias se nao couber.
     pub fn texto(&self, t: &str, a: Area, tam: f32, forte: bool, lado: Lado, c: Tinta) { self.escrever(t, a, tam, forte, lado, c, false) }
     /// Onde o texto termina, para por algo logo depois.

@@ -12,7 +12,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Ato { Pasta, Area, Descer, Subir, Colar, Central, Avisos, Ajustes, Busca, Captura, Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), /** Win+setas. */ Encaixa(Seta), /** A janela vai para a tela deste lado. */ Tela(i32), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, /** A janela marcada no Alt+Tab. */ Encerrar, Desistir }
+pub enum Ato { Pasta, Area, Descer, Subir, Colar, Emojis, /** O menu do Win+X. */ Rapido, Central, Avisos, Ajustes, Busca, Captura, Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), /** Win+setas. */ Encaixa(Seta), /** A janela vai para a tela deste lado. */ Tela(i32), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, /** A janela marcada no Alt+Tab. */ Encerrar, Desistir }
 #[derive(Clone, Copy, Default)]
 pub struct Junto { pub win: bool, pub ctrl: bool, pub shift: bool, pub alt: bool }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -30,7 +30,7 @@ fn qual(k: VIRTUAL_KEY, m: Junto) -> Option<Ato> {
     if !m.win || m.ctrl || m.alt { return None; }
     if m.shift { return match k { VK_S => Some(Ato::Captura), VK_M => Some(Ato::Subir), VK_LEFT => Some(Ato::Tela(-1)), VK_RIGHT => Some(Ato::Tela(1)), _ => None }; }
     match k {
-        VK_E => Some(Ato::Pasta), VK_D => Some(Ato::Area), VK_M => Some(Ato::Descer), VK_V => Some(Ato::Colar), VK_A => Some(Ato::Central), VK_N => Some(Ato::Avisos), VK_I => Some(Ato::Ajustes),
+        VK_E => Some(Ato::Pasta), VK_D => Some(Ato::Area), VK_M => Some(Ato::Descer), VK_V => Some(Ato::Colar), VK_OEM_PERIOD | VK_OEM_1 => Some(Ato::Emojis), VK_X => Some(Ato::Rapido), VK_A => Some(Ato::Central), VK_N => Some(Ato::Avisos), VK_I => Some(Ato::Ajustes),
         VK_S | VK_Q => Some(Ato::Busca), VK_TAB => Some(Ato::Missao), VK_LEFT => Some(Ato::Encaixa(Seta::Esq)), VK_RIGHT => Some(Ato::Encaixa(Seta::Dir)), VK_UP => Some(Ato::Encaixa(Seta::Cima)), VK_DOWN => Some(Ato::Encaixa(Seta::Baixo)), VIRTUAL_KEY(n @ 0x31..=0x39) => Some(Ato::Fixo((n - 0x30) as u8)), _ => None,
     }
 }
@@ -108,13 +108,14 @@ thread_local! { /** As que o Win+D baixou, da frente para tras. */ static BAIXAD
 fn fazer(a: Ato) {
     match a {
         Ato::Pasta => crate::casa::pedir_pasta(""), Ato::Ajustes => crate::casco::abrir("ms-settings:"), Ato::Captura => crate::casa::pedir(crate::casa::Pedido::Snap(crate::Snap::Recorte)),
-        Ato::Busca => iniciar::alternar(false), Ato::Missao => missao::alternar(), Ato::Colar => colar::alternar(), Ato::Central => topo::cair(false), Ato::Avisos => topo::cair(true),
-        Ato::Area => if !descer() { subir(); }, Ato::Descer => { descer(); } Ato::Subir => subir(),
+        Ato::Busca => iniciar::alternar(false), Ato::Missao => missao::alternar(), Ato::Colar => colar::alternar(), Ato::Emojis => super::emojis::alternar(), Ato::Rapido => super::rapido::abrir(), Ato::Central => topo::cair(false), Ato::Avisos => topo::cair(true),
+        Ato::Area => area(), Ato::Descer => { descer(); } Ato::Subir => subir(),
         Ato::Fixo(n) => fixo(n as usize), Ato::Encaixa(s) => encaixe::pedir(Pedido::Seta(s)), Ato::Tela(l) => encaixe::pedir(Pedido::Tela(l)),
         Ato::Andar(n) => alternar::andar(n), Ato::Escolher => alternar::escolher(), Ato::Encerrar => alternar::encerrar(), Ato::Desistir => alternar::fechar(),
         Ato::Som(_) | Ato::Mudo | Ato::Toca(_) => {}
     }
 }
+pub fn area() { if !descer() { subir(); } }
 /// Falso se nao havia nenhuma a vista.
 fn descer() -> bool {
     let v: Vec<isize> = programas::abertas().into_iter().filter(|n| !programas::minimizada(*n)).collect();
@@ -164,6 +165,7 @@ mod testes {
         let f = |k, m| qual(k, m);
         assert_eq!([f(VK_LEFT, WIN), f(VK_UP, WIN), f(VK_RIGHT, Junto { shift: true, ..WIN }), f(VK_LEFT, NADA), f(VK_LEFT, Junto { ctrl: true, ..WIN })], [Some(Ato::Encaixa(Seta::Esq)), Some(Ato::Encaixa(Seta::Cima)), Some(Ato::Tela(1)), None, None]);
         assert_eq!([f(VK_S, WIN), f(VK_S, Junto { shift: true, ..WIN }), f(VK_1, WIN), f(VK_9, WIN), f(VK_TAB, WIN)], [Some(Ato::Busca), Some(Ato::Captura), Some(Ato::Fixo(1)), Some(Ato::Fixo(9)), Some(Ato::Missao)]);
+        assert_eq!([f(VK_OEM_PERIOD, WIN), f(VK_X, WIN), f(VK_X, Junto { ctrl: true, ..WIN }), f(VK_OEM_PERIOD, NADA)], [Some(Ato::Emojis), Some(Ato::Rapido), None, None]);
         // Os que nao sao nossos: Win+L, Win+R, Win+Ctrl+D, Ctrl+Alt+Tab e o Alt sozinho.
         assert_eq!([f(VK_L, WIN), f(VK_R, WIN), f(VK_D, Junto { ctrl: true, ..WIN }), f(VK_TAB, Junto { ctrl: true, ..ALT }), f(VK_TAB, NADA), f(VK_0, WIN)], [None; 6]);
     }

@@ -79,11 +79,13 @@ fn usar(id: String, antes: isize) {
     });
 }
 /// Cola so se a janela de antes voltou mesmo para a frente.
-fn colar_em(antes: isize) {
+fn colar_em(antes: isize) { voltar_e(antes, || { tecla::mandar(&[(VK_CONTROL, false), (VK_V, false), (VK_V, true), (VK_CONTROL, true)]); }); }
+/// Devolve a frente a janela de antes e so entao faz.
+pub fn voltar_e(antes: isize, f: impl FnOnce() + Send + 'static) {
     if !crate::files::alheias::viva(antes) { return; }
     programas::trazer(antes);
     std::thread::spawn(move || {
-        for _ in 0..12 { std::thread::sleep(Duration::from_millis(30)); if unsafe { GetForegroundWindow().0 as isize } == antes { std::thread::sleep(Duration::from_millis(40)); tecla::mandar(&[(VK_CONTROL, false), (VK_V, false), (VK_V, true), (VK_CONTROL, true)]); return; } }
+        for _ in 0..12 { std::thread::sleep(Duration::from_millis(30)); if unsafe { GetForegroundWindow().0 as isize } == antes { std::thread::sleep(Duration::from_millis(40)); f(); return; } }
     });
 }
 fn ligar_historico() {

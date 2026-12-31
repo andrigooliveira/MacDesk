@@ -67,6 +67,11 @@ pub fn mandar(v: &[(VIRTUAL_KEY, bool)]) -> bool {
     let t: Vec<INPUT> = v.iter().map(|(k, solta)| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: *k, dwFlags: if *solta { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) } | if [VK_LWIN, VK_RWIN, VK_RMENU].contains(k) { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) }, dwExtraInfo: NOSSA, ..Default::default() } } }).collect();
     unsafe { SendInput(&t, size_of::<INPUT>() as i32) as usize == t.len() }
 }
+/// O texto como se fosse digitado, letra por letra.
+pub fn escrever(t: &str) -> bool {
+    let v: Vec<INPUT> = t.encode_utf16().flat_map(|c| [false, true].map(|solta| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wScan: c, dwFlags: if solta { KEYEVENTF_UNICODE | KEYEVENTF_KEYUP } else { KEYEVENTF_UNICODE }, dwExtraInfo: NOSSA, ..Default::default() } } })).collect();
+    unsafe { SendInput(&v, size_of::<INPUT>() as i32) as usize == v.len() }
+}
 /// Como se le: "Ctrl+Alt+Espaço". Vazio quando nao ha.
 pub fn nome(t: &str) -> String {
     let v: Vec<u32> = t.split(',').filter_map(|p| p.trim().parse().ok()).collect();
