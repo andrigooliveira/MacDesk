@@ -1,5 +1,5 @@
 //! O MacFiles: o explorador de arquivos, com as janelas numa linha so dele.
-pub mod acoes; pub mod ajustes; pub mod apertar; pub mod campo; pub mod escolher; pub mod espiar; pub mod figuras; pub mod guia; pub mod icones; pub mod inflar; pub mod janela; pub mod lista; pub mod lugares; pub mod opcoes; pub mod pasta; pub mod solto; pub mod zip;
+pub mod acoes; mod alheias; pub mod dialogos; pub mod explorer; pub mod ligacao; pub mod ajustes; pub mod apertar; pub mod campo; pub mod escolher; pub mod espiar; pub mod figuras; pub mod guia; pub mod icones; pub mod inflar; pub mod janela; pub mod lista; pub mod lugares; pub mod opcoes; pub mod pasta; pub mod solto; pub mod zip;
 use crate::ajustes::TESTE;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
@@ -27,6 +27,12 @@ pub fn entender(c: &str) -> Pedido {
 }
 fn atender(p: Pedido) { if let Pedido::Pasta(c, e) = p { janela::mostrar(&c, e); } }
 
+/// No ensaio, so o que tiver este nome e trocado: uma pasta e o que ha nela, ou um programa.
+pub static ENSAIO: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+fn pode_trocar() -> bool { !TESTE.load(SeqCst) || ENSAIO.get().is_some() }
+fn no_ensaio(c: &str) -> bool { ENSAIO.get().is_none_or(|e| c.to_lowercase().starts_with(&e.to_lowercase())) }
+/// Uma queda: nada de outro programa pode ficar invisivel.
+pub fn socorro() { explorer::socorro(); dialogos::socorro(); }
 struct Anfitria;
 impl Peca for Anfitria { fn pintar(&mut self, _: &Tela, _: f32, _: f32) {} fn evento(&mut self, _: Jan, e: E) -> bool { if let E::Fechar = e { unsafe { PostQuitMessage(0); } return true; } false } }
 /// O laco do modulo. Se ja estiver aberto, so entrega o pedido.
@@ -43,11 +49,13 @@ fn lacar(p: Pedido) {
         let Ok(j) = peca::abrir(Molde { modo: Modo::Nada, oculta: false, titulo: "MacFiles Anfitria".into(), casa: CASA, ..Default::default() }, Anfitria) else { return };
         APOIO.store(j.0, SeqCst);
         figuras::ligar(entregar);
+        explorer::ligar(); dialogos::ligar();
         crate::casa::linha("files", acoes::limpar_passageiros);
         peca::adiar(move || atender(p));
         peca::drenar();
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); peca::drenar(); }
+        explorer::desligar(); dialogos::desligar();
         APOIO.store(0, SeqCst);
         ajustes::guardar();
     }

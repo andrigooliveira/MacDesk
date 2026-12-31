@@ -50,6 +50,8 @@ fn main() {
         ["--files"] | ["--pasta"] => casa::pasta(""),
         ["--pasta", c] => casa::pasta(c),
         ["--teste", "--files", ref resto @ ..] => { teste(); casa::pasta(resto.first().unwrap_or(&"")); }
+        // Troca de verdade as janelas do Explorer ou de um programa, mas so as deste nome.
+        ["--teste", "--files-troca", so] => { teste(); let _ = files::ENSAIO.set(so.into()); casa::pasta(""); }
         ["--ver"] => casa::ver(""),
         ["--ver", c] => casa::ver(c),
         ["--teste", "--ver", c] => { teste(); casa::FORA.store(true, SeqCst); casa::ver(c); }

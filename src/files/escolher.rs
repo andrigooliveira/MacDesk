@@ -9,6 +9,7 @@ use crate::menu;
 use crate::snap::peca::*;
 use crate::tela::*;
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 use windows::Win32::Foundation::*;
@@ -25,10 +26,10 @@ pub struct Escolha {
     pub titulo: String, pub que: Que, pub muitos: bool, pub ok: String,
     /// O nome de cada tipo e os padroes dele, como "*.png". Sem padroes, serve tudo.
     pub filtros: Vec<(String, Vec<String>)>, pub indice: usize, pub inicial: String,
-    pub feito: Option<Fim>, pub filtrou: Option<Box<dyn Fn(usize)>>,
+    pub feito: Option<Fim>, /** No lugar de fechar e responder: a janela pode precisar voltar. */ pub fica: Option<Rc<dyn Fn(Jan, Vec<String>)>>, pub filtrou: Option<Box<dyn Fn(usize)>>,
     /// Fechou sem escolher.
     pub desistiu: Option<Box<dyn FnOnce()>>, pub do_windows: Option<Box<dyn FnOnce()>>,
-    nome: Campo, no_nome: bool, vistos: Vec<Item>, b: Botoes<A>, caixa: Area, dono: isize, pronta: bool, desde: Option<Instant>,
+    pub(super) nome: Campo, pub(super) no_nome: bool, pub(super) vistos: Vec<Item>, pub(super) b: Botoes<A>, pub(super) caixa: Area, pub(super) dono: isize, pub(super) pronta: bool, pub(super) desde: Option<Instant>,
 }
 /// "*.png" e parecidos, sem diferenca de maiusculas.
 fn combina(p: &str, n: &str) -> bool {
@@ -136,7 +137,9 @@ pub fn fazer(j: Jan, a: A) {
             com(j, |w| { let Some(e) = &mut w.escolha else { return }; e.indice = n; if let Some(f) = &e.filtrou { f(n); } let f = e.filtro(); w.guia().filtrar(f); w.mudou(); });
         }
         A::Ok | A::Digitado => match com(j, |n| { let c = n.aqui().caminho.clone(); n.escolha.as_ref().map(|e| e.resposta(&c, a == A::Digitado)) }).flatten() {
-            Some(Resposta::Estes(v)) => { let f = com(j, |n| n.escolha.as_mut().and_then(|e| { e.desistiu = None; e.feito.take() })).flatten(); j.fechar(); if let Some(f) = f { adiar(move || f(v)); } }
+            Some(Resposta::Estes(v)) => {
+                if let Some(f) = com(j, |n| n.escolha.as_ref().and_then(|e| e.fica.clone())).flatten() { return f(j, v); }
+                let f = com(j, |n| n.escolha.as_mut().and_then(|e| { e.desistiu = None; e.feito.take() })).flatten(); j.fechar(); if let Some(f) = f { adiar(move || f(v)); } }
             Some(Resposta::Entrar(c)) => { com(j, |n| { n.ir(&c, None); if let Some(e) = &mut n.escolha { let t = if e.que == Que::Salvar { e.inicial.clone() } else { String::new() }; e.nome.por(&t); } }); }
             _ => bipe(),
         },

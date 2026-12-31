@@ -138,7 +138,7 @@ fn verbo(c: &str, v: &str, extra: &str) {
 }
 fn propriedades(v: Vec<String>) { if v.iter().any(|c| c.len() <= 3) { for c in v { verbo(&c, "properties", ""); } } else { unsafe { crate::info::abrir(v); } } }
 /// "explore" nao passa por quem abre pastas: chega sempre ao Explorer do Windows.
-fn no_windows(c: &str) { if c == COMPUTADOR { verbo("explorer.exe", "open", "shell:MyComputerFolder"); } else { verbo(c, "explore", ""); } }
+fn no_windows(c: &str) { super::explorer::deixar_passar(); if c == COMPUTADOR { verbo("explorer.exe", "open", "shell:MyComputerFolder"); } else { verbo(c, "explore", ""); } }
 fn terminal(c: &str) {
     if std::process::Command::new("wt.exe").args(["-d", c]).spawn().is_ok() { return; }
     use std::os::windows::process::CommandExt;

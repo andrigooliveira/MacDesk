@@ -781,6 +781,8 @@ pub fn fotos(destino: &str, claro: bool, k: f32, pasta: &str) -> windows::core::
     tirar("janela-caminho", 760.0, 460.0, &|n| { modo(Modo::Detalhes)(n); n.editar_caminho(); n.sob = Sob::Vao(1); n.avisar_sem_janela("Um aviso curto."); })?;
     tirar("janela-computador", 1080.0, 520.0, &|n| { modo(Modo::Icones)(n); n.ir(COMPUTADOR, None); })?;
     tirar("janela-busca", 900.0, 460.0, &|n| { modo(Modo::Conteudo)(n); n.busca.por("a"); n.onde = Onde::Busca; n.guia().procurar("a"); })?;
+    tirar("escolher-abrir", 900.0, 580.0, &|n| { let mut e = super::escolher::Escolha { titulo: "Abrir".into(), muitos: true, filtros: vec![("Imagens (*.png;*.jpg)".into(), vec!["*.png".into()]), ("Todos (*.*)".into(), vec![])], do_windows: Some(Box::new(|| {})), ..Default::default() }; e.mudou(&[]); n.escolha = Some(e); modo(Modo::Icones)(n); n.mudou(); })?;
+    tirar("escolher-salvar", 900.0, 580.0, &|n| { n.escolha = Some(super::escolher::Escolha { titulo: "Salvar como".into(), que: super::escolher::Que::Salvar, inicial: "nota.txt".into(), ..Default::default() }); modo(Modo::Detalhes)(n); n.mudou(); })?;
     Ok(())
 }
 impl Janela { fn avisar_sem_janela(&mut self, t: &str) { self.aviso = Some(t.into()); } }

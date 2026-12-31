@@ -45,7 +45,6 @@ impl Lista {
     }
     pub fn escolhidos(&self) -> impl Iterator<Item = &Item> { self.itens.iter().zip(&self.sel).filter(|i| *i.1).map(|i| i.0) }
     pub fn quantos(&self) -> usize { self.sel.iter().filter(|s| **s).count() }
-    pub fn escolhido(&self, i: usize) -> bool { self.sel.get(i) == Some(&true) }
     pub fn focado(&self) -> Option<&Item> { self.itens.get(self.foco?) }
     pub fn todos(&mut self, sim: bool) { if self.varios || !sim { self.sel.fill(sim); } }
     pub fn escolher(&mut self, i: usize, mostra: bool) { if i >= self.itens.len() { return; } self.sel.fill(false); self.sel[i] = true; (self.foco, self.ancora) = (Some(i), i); if mostra { self.trazer(i); } }
@@ -334,7 +333,7 @@ mod testes {
         let (x, y) = p(&l, 5); l.apertar(x, y, false, false, true); l.soltar(false, true);
         assert_eq!(l.quantos(), 4);
         let (x, y) = p(&l, 3); l.apertar(x, y, false, true, false); l.soltar(true, false);
-        assert_eq!((l.quantos(), l.escolhido(3)), (3, false));
+        assert_eq!((l.quantos(), l.sel[3]), (3, false));
         // Arrastar um dos escolhidos leva todos; clicar nele deixa so ele.
         let (x, y) = p(&l, 4); l.apertar(x, y, false, false, false);
         assert_eq!((l.mover(x + 9.0, y), l.quantos()), (Diz::Arrastar, 3));

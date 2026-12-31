@@ -190,6 +190,7 @@ fn caiu(porque: &str) {
     // Uma vez so, mesmo que duas linhas quebrem juntas.
     static JA: AtomicBool = AtomicBool::new(false);
     if JA.swap(true, SeqCst) { return; }
+    files::socorro();
     let quem = std::thread::current().name().filter(|n| ["area", "view"].contains(n) || MODULOS.contains(n)).unwrap_or("outra").to_string();
     let _ = std::fs::create_dir_all(Ajustes::pasta());
     let antes = std::fs::read_to_string(quedas()).unwrap_or_default();
