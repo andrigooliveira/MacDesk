@@ -140,7 +140,7 @@ pub fn agora() -> u64 { let t = unsafe { windows::Win32::System::SystemInformati
 /// Na hora daqui, com o horario de verao da epoca.
 fn aqui(t: u64) -> Option<SYSTEMTIME> { unsafe { let (mut u, mut l) = (SYSTEMTIME::default(), SYSTEMTIME::default()); FileTimeToSystemTime(&FILETIME { dwLowDateTime: t as u32, dwHighDateTime: (t >> 32) as u32 }, &mut u).ok()?; SystemTimeToTzSpecificLocalTime(None, &u, &mut l).ok()?; Some(l) } }
 /// Dias desde 1/1/1970, pelo calendario.
-fn dias(a: i64, m: i64, d: i64) -> i64 { let a = if m <= 2 { a - 1 } else { a }; let e = a.div_euclid(400); let n = a - e * 400; let q = (153 * ((m + 9) % 12) + 2) / 5 + d - 1; e * 146097 + n * 365 + n / 4 - n / 100 + q - 719468 }
+pub fn dias(a: i64, m: i64, d: i64) -> i64 { let a = if m <= 2 { a - 1 } else { a }; let e = a.div_euclid(400); let n = a - e * 400; let q = (153 * ((m + 9) % 12) + 2) / 5 + d - 1; e * 146097 + n * 365 + n / 4 - n / 100 + q - 719468 }
 fn mes_de(dia: i64) -> (i64, i64) { let z = dia + 719468; let e = z.div_euclid(146097); let q = z - e * 146097; let n = (q - q / 1460 + q / 36524 - q / 146096) / 365; let r = q - (365 * n + n / 4 - n / 100); let p = (5 * r + 2) / 153; let m = if p < 10 { p + 3 } else { p - 9 }; (n + e * 400 + (m <= 2) as i64, m) }
 fn dia_de(t: u64) -> i64 { aqui(t).map_or(i64::MIN / 2, |s| dias(s.wYear as i64, s.wMonth as i64, s.wDay as i64)) }
 fn da_data(dia: i64, hoje: i64) -> (i32, String) {

@@ -212,7 +212,7 @@ thread_local! { static JANELA: Cell<isize> = const { Cell::new(0) }; static GANC
 /// De fora da barra: chega nela com o estado livre.
 fn com(f: impl FnOnce(&mut Topo, Jan) + 'static) { let j = Jan(JANELA.get()); if j.viva() { RECADOS.with_borrow_mut(|r| r.push(Box::new(f))); j.avisar(RECADO); } }
 /// No ensaio nao mexe no lugar das janelas nem na bandeja de quem esta usando o computador.
-fn de_verdade() -> bool { !crate::ajustes::TESTE.load(std::sync::atomic::Ordering::SeqCst) || std::env::var_os("MACDESK_BARRA").is_some() }
+pub fn de_verdade() -> bool { !crate::ajustes::TESTE.load(std::sync::atomic::Ordering::SeqCst) || std::env::var_os("MACDESK_BARRA").is_some() }
 
 pub fn abrir() -> Option<Jan> {
     let mon = super::dock::principal()?;
@@ -240,6 +240,8 @@ pub fn chegou_som(s: Option<(f32, bool)>) { com(move |t, j| { t.c.e.som = s; j.r
 pub fn chegou_musica(m: Option<Musica>) { com(move |t, j| { t.c.e.musica = m; t.bater(j); j.redesenhar(); }); }
 pub fn chegou_sinal(a: Aviso) { com(move |t, j| { let levado = t.c.leva.map(|l| t.c.sinais[l.0].chave.clone()); if bandeja::aplicar(&mut t.c.sinais, a, bandeja::dono) { t.reaver(levado); j.redesenhar(); } }); }
 pub fn fechou_painel() { com(|t, j| { t.c.aberto = None; t.espiando = false; j.redesenhar(); }); }
+/// Bloquear, repouso, reiniciar, desligar e finalizar a sessao, nesta ordem.
+pub fn energia(n: usize) { com(move |t, _| t.fazer([Op::Bloquear, Op::Dormir, Op::Desligar("Reiniciar o computador agora?", "/r /t 0"), Op::Desligar("Desligar o computador agora?", "/s /t 0"), Op::Desligar("Finalizar a sessão agora?", "/l")][n])); }
 pub fn dispensar() { com(|t, _| t.dispensada = true); }
 /// So a quem nao disse o formato do clique; muitos nunca dizem.
 pub fn perguntar_aos_incertos() { com(|t, _| for s in t.c.sinais.iter().filter(|s| s.versao == 0) { bandeja::pedir_a(s.janela); }); }
@@ -506,8 +508,7 @@ impl Topo {
             Q::Som => self.painel(Qual::Som, q, true, j),
             Q::Central => self.painel(Qual::Central, q, true, j),
             Q::Relogio => self.painel(Qual::Avisos, q, true, j),
-            // Enquanto a nossa busca nao existe, abre a do Windows.
-            Q::Busca => peca::adiar(|| super::com_win(VK_S)),
+            Q::Busca => peca::adiar(|| super::iniciar::clicar(false)),
         }
     }
 }

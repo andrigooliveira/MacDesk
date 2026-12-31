@@ -236,6 +236,8 @@ thread_local! { static RECADOS: std::cell::RefCell<Vec<Recado>> = const { std::c
 const RECADO: usize = 7;
 /// De fora da dock: chega nela com o estado livre.
 fn com(f: impl FnOnce(&mut Dock, Jan) + 'static) { let j = Jan(JANELA.get()); if j.viva() { RECADOS.with_borrow_mut(|r| r.push(Box::new(f))); j.avisar(RECADO); } }
+/// Poe um programa no fim dos fixados.
+pub fn fixar(chave: String, nome: String) { com(|d, j| { let mut v = d.fixados(); if v.iter().any(|f| f.chave.eq_ignore_ascii_case(&chave)) { return; } v.push(Fixo { chave, nome }); ajustes::por_fixos(&v); montar(&mut d.f, &v); vestir(&d.f, d.mon.k, false); d.ler_e_andar(j); }); }
 /// Os ajustes mudaram.
 pub fn acertar() { com(|d, j| { d.f.m = Medidas::ler(); let v = d.fixados(); montar(&mut d.f, &v); d.situar(j); vestir(&d.f, d.mon.k, true); d.andar(j); }); }
 
@@ -323,7 +325,7 @@ impl Dock {
     fn abrir_um(&mut self, i: usize, j: Jan) { let c = &mut self.f.v[i]; let k = c.chave.clone(); if ajustes::sim("Bounce") && !c.especial() { c.pulando = Some(Instant::now()); j.tempo(DESISTIR, 8000); self.andar(j); } peca::adiar(move || programas::abrir(&k)); }
     fn ativar(&mut self, i: usize, j: Jan) {
         let c = &self.f.v[i];
-        if c.chave == INICIAR { return peca::adiar(super::tecla_iniciar); }
+        if c.chave == INICIAR { return peca::adiar(|| super::iniciar::clicar(true)); }
         if c.pasta { let (k, n, m, b) = (c.chave.clone(), c.nome.clone(), self.mon, (self.mon.area.bottom - self.mon.area.top) as f32 / self.mon.k - self.acima()); let x = self.centro(i); return peca::adiar(move || pilha::abrir(k, n, m, x, b)); }
         if c.especial() || c.janelas.is_empty() { return self.abrir_um(i, j); }
         // Sem outra janela para assumir, o Windows segue dando a minimizada como a que esta em uso.
@@ -354,7 +356,7 @@ impl Dock {
         if self.guardada { self.chamada = self.tocou; } else if c.y < topo || c.y >= m.bottom || c.x < m.left || c.x >= m.right { self.chamada = false; }
         let quer = if self.guardada { self.chamada } else { quente || self.chamada };
         self.tocou = false;
-        let some = cobre && !quer && !self.menu && self.preso.is_none() && previas::dona().is_none() && pilha::aberta().is_none();
+        let some = cobre && !quer && !self.menu && self.preso.is_none() && previas::dona().is_none() && pilha::aberta().is_none() && !(ajustes::sim("ShowWithStart") && super::iniciar::aberto());
         if !some { self.recolher = None; } else if self.recolher.is_none() { self.recolher = Some(self.conferida); }
         let some = some && (self.guardada || self.recolher.is_some_and(|q| q.elapsed().as_millis() as f32 >= ajustes::num("HideDelay")));
         self.cheia = ajustes::sim("HideInFullscreen") && programas::tela_cheia(m, &self.abertas);

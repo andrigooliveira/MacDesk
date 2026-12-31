@@ -113,7 +113,7 @@ pub fn abrir_no_view(c: &str) { VER.lock().unwrap().push_back(c.into()); let (a,
 /// O Executar, se a area de trabalho estiver ligada para mostra-lo.
 pub fn pedir_executar() -> bool { let c = CASA.load(SeqCst); if c == 0 || !janela::aberta() { return false; } let (a, b) = Pedido::Area(janela::Pedido::Executar).numeros(); unsafe { PostMessageW(Some(HWND(c as *mut _)), PEDIR, a, b).is_ok() } }
 /// De dentro: a janela de um modulo, pelo nome que ela tem na dock.
-pub fn mostrar_modulo(m: &str) { match m { "MacTask" => pedir_task(), "MacTV" => pedir_tv(tv::janela::Pedido::Mostrar), "MacView" => abrir_no_view(""), _ => {} } }
+pub fn mostrar_modulo(m: &str) { match m { "MacTask" => pedir_task(), "MacTV" => pedir_tv(tv::janela::Pedido::Mostrar), "MacView" => abrir_no_view(""), "MacSnap" => { let (a, b) = Pedido::Snap(crate::Snap::Mostrar).numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } } _ => {} } }
 /// Por enquanto so no ensaio: o MacBar separado segue sendo o da pessoa.
 pub fn bar() { abrir(Pedido::Bar, None); }
 pub fn pedir_task() { let (a, b) = Pedido::Task(Task::Mostrar).numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }

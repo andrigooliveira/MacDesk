@@ -205,7 +205,7 @@ fn na_soma(d: &mut Dados, s: &Soma, fim: bool) {
     d.resumo = format!("{} · {}{mais}", d.resumo.split(" · ").next().unwrap_or(""), curto(s.bytes));
 }
 
-fn do_registro(chave: &str, nome: &str) -> Option<String> {
+pub fn do_registro(chave: &str, nome: &str) -> Option<String> {
     let (mut b, mut n) = ([0u16; 256], 512u32);
     unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, &HSTRING::from(chave), &HSTRING::from(nome), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_ok().then(|| de_largo(&b).trim().to_string()) }
 }

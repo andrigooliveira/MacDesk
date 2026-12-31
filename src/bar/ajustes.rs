@@ -20,6 +20,9 @@ const DE_FABRICA: &[(&str, &str, f64, f64)] = &[
     ("HideBar", "false", 0.0, 0.0), ("ShowSeconds", "false", 0.0, 0.0), ("ShowMediaTitle", "true", 0.0, 0.0), ("ShowTray", "true", 0.0, 0.0), ("ShowSearch", "true", 0.0, 0.0), ("ShowBluetooth", "true", 0.0, 0.0), ("ShowControlCenter", "true", 0.0, 0.0), ("TrayExpanded", "true", 0.0, 0.0),
     ("BarHeight", "28", 22.0, 48.0), ("BarScale", "1", 0.8, 1.6), ("BarSpacing", "8", 2.0, 20.0), ("BarEnds", "8", 0.0, 80.0), ("BarColor", "Auto", 0.0, 0.0), ("BarOpacity", "0.55", 0.0, 1.0), ("BarLine", "false", 0.0, 0.0), ("BarInk", "Auto", 0.0, 0.0),
     ("BarSystem", "true", 0.0, 0.0), ("BarAppName", "true", 0.0, 0.0), ("BarWindowMenu", "true", 0.0, 0.0), ("BarNetwork", "true", 0.0, 0.0), ("BarVolume", "true", 0.0, 0.0), ("BarBattery", "true", 0.0, 0.0), ("BarMedia", "true", 0.0, 0.0),
+    ("ShowWithStart", "true", 0.0, 0.0), ("SearchHotkey", "3,32", 0.0, 0.0), ("OwnStart", "true", 0.0, 0.0), ("StartPlace", "Center", 0.0, 0.0), ("StartPage", "Pinned", 0.0, 0.0), ("StartList", "Grid", 0.0, 0.0), ("StartFade", "Fast", 0.0, 0.0),
+    ("StartColumns", "6", 4.0, 10.0), ("StartHeight", "432", 240.0, 900.0), ("StartIcon", "48", 28.0, 80.0), ("StartSpacing", "56", 24.0, 90.0), ("StartNames", "true", 0.0, 0.0), ("StartText", "12", 10.0, 16.0), ("StartColor", "Auto", 0.0, 0.0), ("StartOpacity", "0.97", 0.4, 1.0), ("StartCorner", "18", 0.0, 36.0),
+    ("StartRecents", "true", 0.0, 0.0), ("StartRecentCount", "6", 2.0, 12.0), ("StartAccount", "true", 0.0, 0.0), ("StartHome", "true", 0.0, 0.0), ("StartDocuments", "false", 0.0, 0.0), ("StartDownloads", "true", 0.0, 0.0), ("StartGear", "true", 0.0, 0.0), ("StartPower", "true", 0.0, 0.0),
     ("MediaHover", "true", 0.0, 0.0), ("ShowScenes", "true", 0.0, 0.0), ("MediaChars", "15", 10.0, 80.0), ("BarDate", "Full", 0.0, 0.0), ("Clock12", "false", 0.0, 0.0),
 ];
 fn padrao(n: &str) -> J { match DE_FABRICA.iter().find(|p| p.0 == n).map_or("", |p| p.1) { "true" => J::Sim(true), "false" => J::Sim(false), t => t.parse().map_or_else(|_| J::Txt(t.into()), J::Num) } }
@@ -55,8 +58,11 @@ pub fn com_forca(c: u32, f: f32) -> Tinta { tinta(c & 0xFFFFFF | ((f.clamp(0.0, 
 /// Um programa fixado na dock.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Fixo { pub chave: String, pub nome: String }
-pub fn fixos() -> Vec<Fixo> { let Some(J::Lista(v)) = ler("dock.json") else { return vec![] }; v.iter().filter_map(|j| Some(Fixo { chave: j.em("Key")?.txt()?.into(), nome: j.em("Name").and_then(|n| n.txt()).unwrap_or("").into() })).collect() }
-pub fn por_fixos(v: &[Fixo]) { gravar("dock.json", &J::Lista(v.iter().map(|f| J::Obj(vec![("Key".into(), J::Txt(f.chave.clone())), ("Name".into(), J::Txt(f.nome.clone()))])).collect())); }
+pub fn fixos() -> Vec<Fixo> { fixos_de("dock.json").unwrap_or_default() }
+/// Nada quando o arquivo ainda nao existe.
+pub fn fixos_de(arquivo: &str) -> Option<Vec<Fixo>> { let Some(J::Lista(v)) = ler(arquivo) else { return None }; Some(v.iter().filter_map(|j| Some(Fixo { chave: j.em("Key")?.txt()?.into(), nome: j.em("Name").and_then(|n| n.txt()).unwrap_or("").into() })).collect()) }
+pub fn por_fixos(v: &[Fixo]) { por_fixos_em("dock.json", v); }
+pub fn por_fixos_em(arquivo: &str, v: &[Fixo]) { gravar(arquivo, &J::Lista(v.iter().map(|f| J::Obj(vec![("Key".into(), J::Txt(f.chave.clone())), ("Name".into(), J::Txt(f.nome.clone()))])).collect())); }
 /// As pastas na ponta da dock, com o que mais houver de cada uma.
 pub fn pastas() -> Vec<J> { match ler("pastas.json") { Some(J::Lista(v)) => v.into_iter().filter(|j| j.em("Path").and_then(|p| p.txt()).is_some_and(|p| !p.is_empty())).collect(), _ => vec![] } }
 pub fn por_pastas(v: Vec<J>) { gravar("pastas.json", &J::Lista(v)); }
