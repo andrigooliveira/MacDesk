@@ -141,28 +141,31 @@ fn abrir(inicio: bool) {
     j.pintar_ja();
     j.mostrar(true);
 }
-/// O nome e a foto da conta, que o proprio Windows guarda.
-fn conta() -> (String, Option<Arc<Icone>>) {
+/// O numero da conta no Windows.
+pub fn sid() -> Option<String> {
     use windows::Win32::Security::{Authorization::ConvertSidToStringSidW, GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser};
     use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    unsafe {
+        let mut t = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut t).ok()?;
+        let (mut b, mut n) = ([0u64; 32], 0);
+        let r = GetTokenInformation(t, TokenUser, Some(b.as_mut_ptr() as *mut _), 256, &mut n);
+        let _ = CloseHandle(t);
+        r.ok()?;
+        let mut p = windows::core::PWSTR::null();
+        ConvertSidToStringSidW((*(b.as_ptr() as *const TOKEN_USER)).User.Sid, &mut p).ok()?;
+        let s = p.to_string().ok();
+        LocalFree(Some(HLOCAL(p.0 as *mut _)));
+        s
+    }
+}
+/// O nome e a foto da conta, que o proprio Windows guarda.
+fn conta() -> (String, Option<Arc<Icone>>) {
     windows_core::link!("secur32.dll" "system" fn GetUserNameExW(formato: i32, nome: *mut u16, n: *mut u32) -> u8);
     let (mut b, mut n) = ([0u16; 256], 256u32);
     let nome = if unsafe { GetUserNameExW(3, b.as_mut_ptr(), &mut n) } != 0 { crate::ajustes::de_largo(&b) } else { String::new() };
     let nome = if nome.trim().is_empty() { std::env::var("USERNAME").unwrap_or_default() } else { nome };
-    let sid = (|| -> windows::core::Result<String> { unsafe {
-        let mut t = HANDLE::default();
-        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut t)?;
-        let (mut b, mut n) = ([0u64; 32], 0);
-        let r = GetTokenInformation(t, TokenUser, Some(b.as_mut_ptr() as *mut _), 256, &mut n);
-        let _ = CloseHandle(t);
-        r?;
-        let mut p = windows::core::PWSTR::null();
-        ConvertSidToStringSidW((*(b.as_ptr() as *const TOKEN_USER)).User.Sid, &mut p)?;
-        let s = p.to_string().unwrap_or_default();
-        LocalFree(Some(HLOCAL(p.0 as *mut _)));
-        Ok(s)
-    } })();
-    let foto = sid.ok().and_then(|s| crate::info::do_registro(&format!("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AccountPicture\\Users\\{s}"), "Image96")).and_then(|a| std::fs::read(a).ok()).and_then(|b| icones::da_imagem(&b, 96));
+    let foto = sid().and_then(|s| crate::info::do_registro(&format!("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AccountPicture\\Users\\{s}"), "Image96")).and_then(|a| std::fs::read(a).ok()).and_then(|b| icones::da_imagem(&b, 96));
     (nome, foto)
 }
 

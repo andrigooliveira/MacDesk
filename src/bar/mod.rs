@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod alternar; pub mod atalhos; pub mod avisos; pub mod baixar; pub mod bandeja; pub mod banner; pub mod busca; pub mod colar; pub mod copia; pub mod desenhos; pub mod dock; mod encaixe; pub mod estado; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod opcoes; pub mod original; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod trocar; pub mod vidro;
+pub mod ajustes; pub mod alternar; pub mod atalhos; pub mod avisos; pub mod baixar; pub mod bandeja; pub mod banner; pub mod busca; pub mod colar; pub mod copia; pub mod desenhos; pub mod dock; mod encaixe; pub mod estado; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod lixeira; pub mod microfone; pub mod missao; pub mod nomes; pub mod opcoes; pub mod original; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod trocar; pub mod vidro;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -74,6 +74,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     trocar::fotos(destino, k, tom)?;
     alternar::fotos(destino, k, tom)?;
     colar::fotos(destino, k, tom)?;
+    lixeira::fotos(destino, k, tom)?;
     banner::fotos(destino, k, tom)?;
     previas::fotos(destino, k, tom, icones::ler(&programas::explorer(), "MacFiles", 96))
 }

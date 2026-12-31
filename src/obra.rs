@@ -13,7 +13,7 @@ use windows::Win32::UI::Shell::*;
 use windows::core::{HRESULT, HSTRING, PCWSTR, Ref, Result, implement};
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Obra { Copiar(String), Mover(String), Lixeira, Apagar, Renomear(String), Esvaziar, Desfazer(Feito) }
+pub enum Obra { Copiar(String), Mover(String), Lixeira, Apagar, Renomear(String), Esvaziar, /** Coisas que ja estao na Lixeira, pelo nome antigo de cada uma. */ DeVez(Vec<String>), Desfazer(Feito) }
 /// O que foi feito, para desfazer: cada um com o caminho de antes e o de depois.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct Feito { pub como: Como, pub pares: Vec<(String, String)> }
@@ -32,6 +32,7 @@ pub enum Pergunta {
     /// O que esta la, o que chega, se sao duas pastas, se da para trocar e se ha outros depois deste.
     Existe { la: String, chega: String, pastas: bool, troca: bool, outros: bool },
     ApagarDeVez { quais: Vec<String> },
+    TirarDaLixeira { quais: Vec<String> },
     /// Grande demais, ou de um disco sem Lixeira.
     SemLixeira { qual: String },
     Falhas(Vec<Falha>),
@@ -322,6 +323,16 @@ pub fn executar(obra: Obra, caminhos: Vec<String>, v: &Elo, perguntar: &mut dyn 
             }
         }
         Obra::Esvaziar => { if perguntar(Pergunta::ApagarDeVez { quais: vec![LIXEIRA.into()] }).0 == Resposta::Sim && !crate::ajustes::TESTE.load(std::sync::atomic::Ordering::SeqCst) { let _ = unsafe { SHEmptyRecycleBinW(None, None, SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI) }; } return None; }
+        Obra::DeVez(nomes) => {
+            if perguntar(Pergunta::TirarDaLixeira { quais: nomes.clone() }).0 != Resposta::Sim { return None; }
+            let mut faltam: Vec<(String, String)> = caminhos.into_iter().zip(nomes).collect();
+            loop {
+                let mut f = vec![];
+                faltam.retain(|(c, n)| { if cancelou(v) { return false; } v.lock().unwrap().nome = n.clone(); match crate::bar::lixeira::apagar_de_vez(c) { Ok(()) => false, Err(motivo) => { f.push(Falha { de: n.clone(), motivo, passo: None }); true } } });
+                if f.is_empty() || perguntar(Pergunta::Falhas(f)).0 != Resposta::Sim { break; }
+            }
+            return None;
+        }
         Obra::Desfazer(f) => {
             let falhas = desfazer(&f, v);
             if !falhas.is_empty() { perguntar(Pergunta::Falhas(falhas)); }

@@ -69,7 +69,7 @@ pub unsafe fn comecar(obra: Obra, caminhos: Vec<String>, limpar: bool) -> isize 
         let Ok(h) = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_LAYERED, classe, w!("MacDesk"), WS_POPUP | WS_SYSMENU, x, y, l, 10, None, None, Some(eu.into()), None) else { return 0 };
         let (icone, titulo) = titulo(&obra, &caminhos);
         let elo = Elo::default();
-        let v = Vista { tela, claro: tema_claro(), icone, titulo, apaga: matches!(obra, Obra::Lixeira | Obra::Apagar), elo: elo.clone(), conversa: None, sobre: None };
+        let v = Vista { tela, claro: tema_claro(), icone, titulo, apaga: matches!(obra, Obra::Lixeira | Obra::Apagar | Obra::DeVez(_)), elo: elo.clone(), conversa: None, sobre: None };
         SetWindowLongPtrW(h, GWLP_USERDATA, Box::into_raw(Box::new(Janela { h: h.0 as isize, v, k, alto: 0, resposta: None, limpar })) as isize);
         ATIVAS.fetch_add(1, SeqCst);
         SetTimer(Some(h), MOSTRAR, 500, None);
@@ -108,6 +108,7 @@ fn titulo(o: &Obra, c: &[String]) -> (&'static str, String) {
         Obra::Apagar => (LIXO_VAZIO, format!("Apagando {quem}")),
         Obra::Renomear(_) => (LAPIS, format!("Renomeando {quem}")),
         Obra::Esvaziar => (LIXO_CHEIO, "Esvaziando a Lixeira".into()),
+        Obra::DeVez(n) => (LIXO_VAZIO, format!("Apagando {}", if let [um] = &n[..] { aspas(um) } else { quantos(n.len() as u64, "item", "itens") })),
         Obra::Desfazer(f) => (DESFAZER, format!("Desfazendo {}", f.como.nome())),
     }
 }
@@ -144,11 +145,12 @@ impl Conversa {
             Pergunta::Existe { la, troca: true, .. } => (format!("Já existe {} aqui", aspas(la)), "Substituir apaga de vez o que já está aqui.".into(), vec![("Pular", Pular), ("Substituir", Trocar), ("Manter os dois", Dois)]),
             Pergunta::Existe { la, .. } => (format!("Já existe {} aqui", aspas(la)), "Um é pasta e o outro é arquivo: só dá para manter os dois.".into(), vec![("Pular", Pular), ("Manter os dois", Dois)]),
             Pergunta::ApagarDeVez { quais } => (if quais[0] == LIXEIRA { "Esvaziar a Lixeira?".into() } else if let [um] = &quais[..] { format!("Apagar {} de vez?", aspas(um)) } else { format!("Apagar {} itens de vez?", quais.len()) }, format!("{}Não vai para a Lixeira e não dá para desfazer.", self.conta).replace(if quais[0] == LIXEIRA { "Não vai para a Lixeira e não" } else { "\0" }, "Não"), vec![("Cancelar", Cancelar), (if quais[0] == LIXEIRA { "Esvaziar" } else { "Apagar" }, Sim)]),
+            Pergunta::TirarDaLixeira { quais } => (if let [um] = &quais[..] { format!("Apagar {} de vez?", aspas(um)) } else { format!("Apagar {} itens de vez?", quais.len()) }, "Sai da Lixeira e não dá para desfazer.".into(), vec![("Cancelar", Cancelar), ("Apagar de vez", Sim)]),
             Pergunta::SemLixeira { qual } => (format!("{} não cabe na Lixeira", aspas(qual)), "Se continuar, ele é apagado de vez, sem volta.".into(), vec![("Cancelar", Cancelar), ("Apagar de vez", Sim), ("Pular este", Pular)]),
             Pergunta::Falhas(f) => { let mut b = vec![("Fechar", Cancelar)]; if apaga || f.iter().any(|f| f.de_novo()) { b.push(("Tentar de novo", Sim)); } (format!("Não deu certo com {}", quantos(f.len() as u64, "item", "itens")), String::new(), b) }
         }
     }
-    fn perigo(&self, r: Resposta) -> bool { matches!((&self.p, r), (Pergunta::ApagarDeVez { .. } | Pergunta::SemLixeira { .. }, Resposta::Sim)) }
+    fn perigo(&self, r: Resposta) -> bool { matches!((&self.p, r), (Pergunta::ApagarDeVez { .. } | Pergunta::TirarDaLixeira { .. } | Pergunta::SemLixeira { .. }, Resposta::Sim)) }
 }
 fn tempo(s: f32) -> String { if s < 8.0 { "falta pouco".into() } else if s < 55.0 { format!("faltam uns {} segundos", ((s / 5.0).ceil() * 5.0) as u32) } else if s < 5400.0 { let m = (s / 60.0).round().max(1.0) as u32; format!("falta{} {m} minuto{}", if m == 1 { "" } else { "m uns" }, if m == 1 { "" } else { "s" }) } else { format!("faltam umas {} horas", (s / 3600.0).round().max(2.0) as u32) } }
 

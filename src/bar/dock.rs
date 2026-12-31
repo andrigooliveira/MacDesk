@@ -525,7 +525,7 @@ impl Dock {
             Op::Configurar => crate::casco::abrir("ms-settings:"),
             Op::Terminal => crate::casco::abrir("wt.exe"),
             Op::Executar => { crate::casa::pedir_executar(); }
-            Op::Esvaziar => crate::casco::em_outra_linha(|| unsafe { let _ = windows::Win32::UI::Shell::SHEmptyRecycleBinW(None, None, 0); }),
+            Op::Esvaziar => peca::adiar(|| unsafe { crate::andamento::comecar(crate::obra::Obra::Esvaziar, vec![], false); }),
         }
     }
     fn ler_e_andar(&mut self, j: Jan) { self.ler(j); self.andar(j); }

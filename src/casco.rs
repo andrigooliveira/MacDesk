@@ -175,6 +175,7 @@ pub fn em_outra_linha(f: impl FnOnce() + Send + 'static) { std::thread::spawn(mo
 pub fn abrir(caminho: &str) {
     // As Configuracoes do Windows que ja temos abrem aqui.
     if let Some(p) = crate::config::de_endereco(caminho) { if crate::casa::pedir_config(p) { return; } }
+    if (caminho.eq_ignore_ascii_case(LIXEIRA) || caminho.eq_ignore_ascii_case("shell:RecycleBinFolder")) && crate::bar::lixeira::pedir() { return; }
     abrir_no_windows(caminho);
 }
 pub fn abrir_no_windows(caminho: &str) {
@@ -199,6 +200,9 @@ pub fn vigiar_lixeira(h: HWND, mensagem: u32) {
         SHChangeNotifyRegister(h, SHCNRF_ShellLevel | SHCNRF_NewDelivery, SHCNE_ALLEVENTS.0 as i32, mensagem, 1, &SHChangeNotifyEntry { pidl: p, fRecursive: true.into() });
         CoTaskMemFree(Some(p as *const _));
     }
+    // Aqueles avisos vem do Explorer. No disco do Windows, direto da pasta; nos outros nao, para nao prender um disco de tirar.
+    let disco = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    vigiar(h, mensagem, crate::bar::lixeira::cestos().iter().map(|c| c.display().to_string()).filter(|c| c.to_uppercase().starts_with(&disco.to_uppercase())).collect());
 }
 
 // ---- Icones e miniaturas, fora da tela ----
