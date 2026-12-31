@@ -201,16 +201,29 @@ pub fn e_pasta(c: &str) -> Option<String> {
 pub fn precisa(c: &str) -> bool { let c = c.to_ascii_lowercase(); c.starts_with("ms-") || c.starts_with("shell:appsfolder") && c.contains('!') }
 /// Faz o pedido, que diz se deu certo. Se ele parar ou falhar por falta do Explorer, traz o Explorer de volta e insiste.
 /// Nem todos precisam dele, e por isso ele so volta depois de uma primeira tentativa.
-pub fn com_socorro<T>(c: &str, f: impl FnMut() -> windows::core::Result<T>) -> windows::core::Result<T> { let mut f = f; if !so() || !precisa(c) { f() } else { insistir(f, abrir_explorer) } }
-fn insistir<T>(mut f: impl FnMut() -> windows::core::Result<T>, abrir: fn() -> bool) -> windows::core::Result<T> {
+/// O pedido feito enquanto ele abre pode dar certo e se perder: sem janela nova, pede outra vez.
+pub fn com_socorro<T>(c: &str, f: impl FnMut() -> windows::core::Result<T>) -> windows::core::Result<T> {
+    let mut f = f;
+    if !so() || !precisa(c) { return f(); }
+    let antes = janelas();
+    insistir(f, abrir_explorer, || esperar(Duration::from_millis(2500), || janelas().iter().any(|n| !antes.contains(n))))
+}
+/// As dos programas da pessoa: nem as nossas, nem as do Explorer.
+fn janelas() -> Vec<isize> { crate::bar::programas::abertas().into_iter().filter(|n| !crate::bar::programas::minimizada(*n) && !crate::files::alheias::programa(*n).is_some_and(|p| p == "explorer" || p == "macdesk")).collect() }
+fn insistir<T>(mut f: impl FnMut() -> windows::core::Result<T>, abrir: fn() -> bool, apareceu: impl Fn() -> bool) -> windows::core::Result<T> {
     let (pronto, espera) = std::sync::mpsc::channel::<()>();
-    std::thread::spawn(move || if parou(&espera, Duration::from_millis(1500)) { abrir(); });
+    let chamou = std::sync::Arc::new(AtomicBool::new(false));
+    let c = chamou.clone();
+    let ajuda = std::thread::spawn(move || if parou(&espera, Duration::from_millis(1500)) { c.store(true, SeqCst); abrir(); });
     let mut r = f();
     let _ = pronto.send(());
+    let _ = ajuda.join();
     if r.is_err() && abrir() {
+        chamou.store(true, SeqCst);
         // A barra aparece antes de o resto dele estar pronto.
         for _ in 0..10 { std::thread::sleep(Duration::from_millis(400)); r = f(); if r.is_ok() { break; } }
     }
+    if chamou.load(SeqCst) { for _ in 0..3 { if r.is_err() || apareceu() { break; } r = f(); } }
     r
 }
 fn parou(e: &std::sync::mpsc::Receiver<()>, ate: Duration) -> bool { matches!(e.recv_timeout(ate), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) }
@@ -274,12 +287,18 @@ mod testes {
         fn abre() -> bool { ABRIU.fetch_add(1, SeqCst); true }
         let falha = || windows::core::Error::from(E_FAIL);
         // De primeira: o Explorer fica fechado.
-        assert!(insistir(|| Ok(()), abre).is_ok() && ABRIU.load(SeqCst) == 0);
+        assert!(insistir(|| Ok(()), abre, || true).is_ok() && ABRIU.load(SeqCst) == 0);
         let mut n = 0;
-        assert!(insistir(|| { n += 1; if n < 3 { Err(falha()) } else { Ok(()) } }, abre).is_ok() && ABRIU.load(SeqCst) == 1 && n == 3);
+        assert!(insistir(|| { n += 1; if n < 3 { Err(falha()) } else { Ok(()) } }, abre, || true).is_ok() && ABRIU.load(SeqCst) == 1 && n == 3);
         // Parado, ate ele voltar.
-        assert!(insistir(|| { while ABRIU.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(20)); } Ok(()) }, abre).is_ok());
-        assert!(insistir(|| Err::<(), _>(falha()), || false).is_err());
+        assert!(insistir(|| { while ABRIU.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(20)); } Ok(()) }, abre, || true).is_ok());
+        assert!(insistir(|| Err::<(), _>(falha()), || false, || true).is_err());
+        // O primeiro pedido se perdeu com o Explorer ainda abrindo; o segundo mostrou a janela.
+        let (mut n, vezes) = (0, std::cell::Cell::new(0));
+        assert!(insistir(|| { n += 1; if n == 1 { Err(falha()) } else { Ok(()) } }, abre, || { vezes.set(vezes.get() + 1); vezes.get() == 2 }).is_ok() && n == 3);
+        // Sem precisar do Explorer, nunca pede duas vezes.
+        let mut n = 0;
+        assert!(insistir(|| { n += 1; Ok(()) }, abre, || false).is_ok() && n == 1);
     }
     #[test] fn quando_fechar_sozinho() {
         let s = Duration::from_secs;
