@@ -303,8 +303,11 @@ impl Peca for Pano {
         let ponto = |s: &Sessao, x: f32, y: f32| { let (w, h) = s.medida(i); let k = s.veus[i].mon.k; ((x * k).round().clamp(0.0, w), (y * k).round().clamp(0.0, h)) };
         let (_, shift, alt_) = teclas();
         if matches!(e, E::Placa) { (self.foto, self.fosco) = (None, None); return true; }
-        let mut s = self.s.borrow_mut();
-        if s.fim.is_none() && !matches!(e, E::Placa) { return true; }
+        // A pessoa foi para outro programa: sem o teclado, Esc nao funcionaria e o veu ficaria preso.
+        // Vem antes da sessao: o Windows avisa do foco no meio de um clique em outro veu, com ela em uso.
+        if matches!(e, E::Foco(false)) { j.tempo(1, 60); return true; }
+        let Ok(mut s) = self.s.try_borrow_mut() else { return false };
+        if s.fim.is_none() { return true; }
         match e {
             E::Move(x, y) => {
                 let com = s.barra && i == s.principal && s.alca.is_none();
@@ -329,8 +332,6 @@ impl Peca for Pano {
             E::Saiu => { s.bot.sair(); if s.alca.is_none() { s.mouse = None; } s.redesenhar(); }
             E::Tecla(t) => return s.tecla(i, t, shift),
             E::Solta(VK_SPACE) => s.espaco = false,
-            // A pessoa foi para outro programa: sem o teclado, Esc nao funcionaria e o veu ficaria preso.
-            E::Foco(false) => j.tempo(1, 60),
             E::Tempo(1) => { j.parar(1); if !s.menu && !nossa_na_frente() { s.acabar(None); } }
             E::Fechar => s.acabar(None),
             _ => return false,
@@ -338,12 +339,12 @@ impl Peca for Pano {
         true
     }
     fn cursor(&self) -> PCWSTR {
-        let s = self.s.borrow();
+        let Ok(s) = self.s.try_borrow() else { return IDC_CROSS };
         if s.na_barra() { return IDC_ARROW; }
         if !s.pega.de_area() { return IDC_HAND; }
         s.mouse.and_then(|(i, x, y)| s.alca.filter(|a| *a < 9).or_else(|| s.alca_em(i, x, y))).map_or(IDC_CROSS, ponteiro_da_alca)
     }
-    fn dica(&self) -> Option<(String, Area)> { let s = self.s.borrow(); if s.menu { None } else { s.bot.dica() } }
+    fn dica(&self) -> Option<(String, Area)> { let s = self.s.try_borrow().ok()?; if s.menu { None } else { s.bot.dica() } }
 }
 fn nossa_na_frente() -> bool { unsafe { GetWindowThreadProcessId(GetForegroundWindow(), None) == GetCurrentThreadId() } }
 
@@ -370,10 +371,9 @@ fn opcoes(s: Rc<RefCell<Sessao>>) {
         Some(n @ 30..=32) => { s.borrow_mut().acabar(None); adiar(move || super::opcoes::abrir([1, 5, 0][n - 30])); }
         _ => {}
     }
-    let mut s = s.borrow_mut();
-    s.menu = false;
-    if let Some(v) = s.veus.get(s.principal).filter(|_| s.fim.is_some()) { v.jan.mostrar(true); }
-    s.redesenhar();
+    let dono = { let mut s = s.borrow_mut(); s.menu = false; s.redesenhar(); s.veus.get(s.principal).filter(|_| s.fim.is_some()).map(|v| v.jan) };
+    // Com a sessao solta: dar o foco avisa a janela na hora.
+    if let Some(j) = dono { j.mostrar(true); }
 }
 
 /// Abre um veu em cada monitor. `fim` recebe a escolha, ou nada se a pessoa desistiu.
@@ -399,7 +399,8 @@ fn abrir_em(telas: Vec<(Monitor, Rc<Imagem>)>, janelas: Vec<Aberta>, pega: Pega,
         j.pintar_ja();
         j.cloaca(false);
     }
-    s.borrow().veus[principal].jan.mostrar(true);
+    let j = s.borrow().veus[principal].jan;
+    j.mostrar(true);
     Some(s)
 }
 

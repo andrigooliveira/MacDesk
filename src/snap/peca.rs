@@ -127,7 +127,8 @@ pub fn abrir(m: Molde, p: impl Peca + 'static) -> Result<Jan> {
         let k = if m.comum { GetDpiForWindow(h) as f32 / 96.0 } else { m.k };
         let c = Caixa { peca: RefCell::new(Box::new(p)), modo: m.modo, tela: if m.modo == Modo::Camada { Some(Tela::nova(true)?) } else { None }, placa: RefCell::new(None), k: Cell::new(k), forca: Cell::new(255), molde: (m.comum, m.minimo, m.fixa), pedido: Cell::new(false), dentro: Cell::new(false), dica: RefCell::new(None), casa: m.casa };
         SetWindowLongPtrW(h, GWLP_USERDATA, Rc::into_raw(Rc::new(c)) as isize);
-        if m.oculta { let _ = SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE); }
+        // No ensaio, da para ver como ficou.
+        if m.oculta && !(crate::ajustes::TESTE.load(SeqCst) && std::env::var_os("MACDESK_VER").is_some()) { let _ = SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE); }
         if m.comum {
             let c = windows::core::BOOL::from(!(m.casa.claro)());
             let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &c as *const _ as *const _, 4);

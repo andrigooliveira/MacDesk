@@ -83,7 +83,7 @@ impl Editor {
         let Some(d) = (if refaz { self.futuro.pop() } else { self.passado.pop() }) else { return };
         let agora = std::mem::replace(&mut self.doc, d);
         if refaz { self.passado.push(agora) } else { self.futuro.push(agora) }
-        (self.sel, self.serie, self.sujo, self.copiou) = (None, "", true, false);
+        (self.sel, self.serie, self.sujo, self.copiou) = (None, "", !self.passado.is_empty(), false);
     }
 
     // ---- O que a barra muda ----
@@ -508,7 +508,7 @@ mod testes {
         e.voltar(false);
         assert_eq!(e.doc.marcas[0].pontos[0], (50.0, 50.0));
         e.voltar(false);
-        assert!(e.doc.marcas.is_empty());
+        assert!(e.doc.marcas.is_empty() && !e.sujo);
         e.voltar(true);
         assert_eq!(e.doc.marcas.len(), 1);
     }

@@ -17,8 +17,8 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 | 1 ✓ | Base comum e MacTV | Rust | 2.300 |
 | 2 ✓ | MacTask | Rust | 3.700 |
 | 3 ✓ | MacView | .NET | 4.600 |
-| 4 (escrito, falta instalar) | MacSnap | .NET | 7.900 |
-| 5 (escrito, falta instalar) | MacFiles | .NET | 8.300 |
+| 4 ✓ | MacSnap | .NET | 7.900 |
+| 5 ✓ | MacFiles | .NET | 8.300 |
 | 6 (começado: dock) | MacBar | .NET | 17.400 |
 
 As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fica por último por ser o maior e o que mais aparece, mas as peças novas do shell (Alt+Tab, avisos) já nascem aqui.
@@ -29,12 +29,16 @@ As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fic
 - Miniatura, avisos, tela inicial e rolagem ao vivo.
 - Idiomas, só depois de validar em português.
 
-### Falta na etapa 5
+### Etapas 4 e 5: instaladas em 31/12/2026
 
-- Nada foi testado com a janela aberta: arrastar, soltar, menus, Espiar com vídeo, janela de Abrir e Salvar.
-- Troca das janelas do Explorer e dos programas: ensaiar com `--teste --files-troca <pasta ou programa>`, que só mexe no que tiver esse nome.
-- Ligar "Abrir pastas e discos" muda o registro da pessoa: só com o ok dela.
-- Entrar em `casa::trazer()` só na hora de instalar.
+Ensaiado com mouse e teclado de verdade: véu nos dois monitores, área, miniatura, editor, tela inicial e ajustes do MacSnap; criar, renomear, copiar, desfazer, apagar, arrastar, guias, busca, menu, troca do Explorer e da janela de Abrir no MacFiles. Quem chama pelos apps antigos cai aqui (`snap/app.rs` e `files/canal.rs`).
+
+Ainda sem teste ao vivo:
+
+- MacSnap: atalhos, cópia para a área de transferência (o ensaio não mexe nela), rolagem, gravação, texto da tela.
+- MacFiles: Win+E, "mostrar na pasta" de outros programas, janela de Salvar, Espiar com vídeo, cópias que pedem administrador.
+- O MacBar separado ainda não sabe que as janelas de pasta agora são do MacDesk: na dock elas podem aparecer com o nome e o ícone dele.
+- "Abrir pastas e discos" direto, pelo registro, segue desligado: só com o ok da pessoa.
 
 ### Etapa 6, por partes
 

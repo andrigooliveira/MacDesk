@@ -59,7 +59,7 @@ const MODULOS: [&str; 4] = ["tv", "task", "snap", "files"];
 /// Quem tinha o app separado abrindo com o Windows continua com ele, agora aqui.
 fn trazer() {
     if TESTE.load(SeqCst) { return; }
-    for (modulo, app) in [("tv", "MacTV"), ("task", "MacTask"), ("snap", "MacSnap")] { let abria = task::inicio::abre_junto(app); if ajustes::tirar_do_inicio(app) && abria { ligar(modulo, true); } }
+    for (modulo, app) in [("tv", "MacTV"), ("task", "MacTask"), ("snap", "MacSnap"), ("files", "MacFiles")] { let abria = task::inicio::abre_junto(app); if ajustes::tirar_do_inicio(app) && abria { ligar(modulo, true); } }
 }
 
 // ---- A casa ----
