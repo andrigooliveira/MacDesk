@@ -81,7 +81,7 @@ O MacTask como administrador abre em um processo à parte, só ele: o resto não
 
 Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de um minuto com o Explorer fechado. `MacDesk.exe --sem-explorer` o fecha, `--com-explorer` ou Ctrl+Alt+B o traz de volta. Nos testes, um guarda de fora que sobrou de outra rodada reabriu o Explorer: conferir se não há nenhum antes de medir.
 
-- [x] Rede de segurança: o vigia reabre o Explorer se o MacDesk cair ou travar (travar: não provado ao vivo), e um atalho o traz de volta. Encerrado pelo Gerenciador, o vigia ia junto por ser filho; agora ele não tem pai e é reaberto se sumir. Repetir o teste inteiro pelo Gerenciador com o Explorer fechado.
+- [x] Rede de segurança: o vigia reabre o Explorer se o MacDesk cair ou travar (travar: não provado ao vivo), e um atalho o traz de volta. Encerrado pelo Gerenciador, o vigia ia junto por ser filho; agora ele não tem pai e é reaberto se sumir. Provado pelo dono em 31/12/2026: o Explorer voltou sozinho.
 - [x] Área sem o `Progman`: as janelas seguem no lugar. Abrir o MacDesk já sem o Explorer ainda não foi provado.
 - [x] Chrome pela dock e Word pelo Iniciar abrem com o Explorer fechado (testado pelo dono).
 - [x] Lugar reservado da barra e da dock, também para outros programas, e anúncios da bandeja aceitos.
