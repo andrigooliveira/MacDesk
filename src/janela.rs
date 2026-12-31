@@ -154,6 +154,13 @@ impl Estado {
         self.dispor(true);
         if let Some(c) = self.nascendo.take() { if self.item(&c).is_some() { self.escolher([c.clone()].into(), Some(c)); self.nomear(); } else { self.nascendo = Some(c); } }
     }
+    /// Uma barra abriu, fechou ou mudou de tamanho: a grade inteira anda.
+    fn livres(&mut self, v: Vec<Monitor>) {
+        for (m, j) in v.into_iter().zip(&mut self.janelas) { j.mon = m; }
+        self.dispor(false);
+        // O lugar antigo ja nao se sabe: a medida mudou junto.
+        self.sujar_tudo();
+    }
     fn malhas(&self) -> Vec<Malha> { self.janelas.iter().map(|j| Malha { id: j.mon.id.clone(), cols: j.cols, lins: j.lins, principal: j.mon.principal }).collect() }
     /// O widget do MacTV: icone novo nao nasce embaixo dele.
     fn widget(&self) -> Option<RECT> {
@@ -661,8 +668,7 @@ unsafe fn refazer() {
         let iguais = v.len() == e.janelas.len() && v.iter().zip(&e.janelas).all(|(m, j)| j.h != 0 && IsWindow(Some(alca(j.h))).as_bool() && Monitor { livre: m.livre, ..j.mon.clone() } == *m);
         if iguais {
             if v.iter().zip(&e.janelas).all(|(m, j)| j.mon == *m) { return; }
-            for (m, j) in v.into_iter().zip(&mut e.janelas) { j.mon = m; }
-            e.dispor(true);
+            e.livres(v);
             return;
         }
         if e.nomeando.is_some() { e.nomeou(false); }
@@ -1011,6 +1017,29 @@ mod testes {
         let mut m = MSG::default();
         while t.elapsed() < Duration::from_millis(ms) { unsafe { while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() { DispatchMessageW(&m); } } if pronto() { return true; } std::thread::sleep(Duration::from_millis(20)); }
         false
+    }
+    /// A barra que abre depois da area empurra os icones: nada pode sobrar onde eles estavam.
+    #[test] fn barra_que_abre_nao_deixa_resto() {
+        unsafe {
+            let eu = GetModuleHandleW(None).unwrap();
+            let h = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("STATIC"), w!(""), WS_POPUP, -20000, -20000, 1000, 800, None, None, Some(eu.into()), None).unwrap();
+            let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+            let mut e = Estado::novo(Ajustes::default(), vec![], vec![]);
+            let tudo = RECT { left: 0, top: 0, right: 1000, bottom: 800 };
+            let m = Monitor { id: "m".into(), area: tudo, livre: tudo, k: 1.0, principal: true };
+            e.janelas.push(Janela::nova(h.0 as isize, m.clone(), None, tudo).unwrap());
+            e.itens = vec![Item { nome: "a".into(), inteiro: "a".into(), caminho: "a".into(), chave: "a".into(), ext: String::new(), tipo: Tipo::Outros, tamanho: 0, quando: 0, oculto: false, nuvem: false, enfeitada: false }];
+            e.aj.lugares.insert("a".into(), crate::ajustes::Guardado { monitor: "m".into(), col: 0, lin: 0 });
+            e.dispor(false);
+            let velho = e.quadro(&e.vistos[0]);
+            let _ = ValidateRect(Some(h), None);
+            e.livres(vec![Monitor { livre: RECT { top: 28, ..tudo }, ..m }]);
+            assert!(e.quadro(&e.vistos[0]).y > velho.y);
+            let mut r = RECT::default();
+            let _ = GetUpdateRect(h, Some(&mut r), false);
+            let _ = DestroyWindow(h);
+            assert!(r.top as f32 <= velho.y && r.bottom as f32 >= velho.y + velho.h && r.left as f32 <= velho.x, "sobrou resto: {r:?}, antes em {}", velho.y);
+        }
     }
     /// Um so teste: o estado da janela e um so.
     #[test] fn soltar_renomear_e_criar() {
