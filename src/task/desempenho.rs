@@ -235,6 +235,8 @@ impl Medidor {
         m
     }
 
+    /// So processador e RAM, para a dica perto do relogio: com a janela escondida o resto nao aparece, e custa quase todo o trabalho.
+    pub fn leve(&mut self, tot: &Totais) { self.cpu(tot); self.memoria(tot); }
     pub fn medir(&mut self, tot: &Totais) -> Vec<Recurso> {
         let passou = self.antes.elapsed().as_secs_f64().max(0.001);
         self.antes = Instant::now();

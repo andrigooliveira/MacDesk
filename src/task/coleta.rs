@@ -32,10 +32,11 @@ impl Coletor {
     }
     pub fn abrir_medidor(&mut self) { let mut m = Medidor::novo(); m.abrir_gpu(); self.m = Some(m); self.v = Vram::nova(); }
     pub fn medir(&mut self, so_desempenho: bool) {
+        if so_desempenho { if let Some(m) = &mut self.m { m.leve(&self.tot); self.foto.gerais = m.gerais; } return; }
         let gpu = self.m.as_mut().map(|m| m.gpu_por_processo()).unwrap_or_default();
-        if !so_desempenho { self.tot = self.l.medir(&gpu); if let Some(v) = &mut self.v { let v = v.ler(); for p in &mut self.l.lista { p.vram = v.get(&p.pid).copied().unwrap_or(0); } } self.foto.procs.clone_from(&self.l.lista); }
+        self.tot = self.l.medir(&gpu); if let Some(v) = &mut self.v { let v = v.ler(); for p in &mut self.l.lista { p.vram = v.get(&p.pid).copied().unwrap_or(0); } }
+        self.foto.procs.clone_from(&self.l.lista);
         if let Some(m) = &mut self.m { self.foto.recursos = m.medir(&self.tot); self.foto.gerais = m.gerais; }
-        if so_desempenho { return; }
         let pagina = PAGINA.load(Relaxed);
         self.foto.servicos = (pagina == 5).then(|| servicos::listar(&mut self.grupos));
         if pagina == 2 && self.inicio.is_none() { self.inicio = Some(Arc::new(inicio::listar())); }

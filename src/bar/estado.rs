@@ -121,7 +121,7 @@ pub fn ligar() {
             if inteira && n % 3 == 0 { e.rede = rede(); e.bateria = bateria(); e.musica = musica(); }
             if n > 0 && !troca { if let Some(x) = antes.som.zip(e.som).and_then(|(a, b)| do_volume(a, b)) { avisar(x); } }
             if let Some(x) = antes.bateria.zip(e.bateria).and_then(|(a, b)| da_carga(a, b)).filter(|_| n > 0) { avisar(x); }
-            if inteira && n % 3 == 1 {
+            if inteira && n % 6 == 1 {
                 let v = ajustes::sim("IslandNotices").then(super::redes::ligados);
                 if let (Some(a), Some(b)) = (&aparelhos, &v) { dos_aparelhos(a, Vec::clone(b)); }
                 aparelhos = v;
@@ -164,5 +164,24 @@ mod testes {
         assert_eq!(da_bateria(&p(255, 50, 1)), None);
         assert_eq!(da_bateria(&p(8, 63, 1)), Some((63, true)));
         assert_eq!(da_bateria(&p(0, 40, 0)), Some((40, false)));
+    }
+}
+#[cfg(test)]
+mod gasto {
+    use super::*;
+    fn agora() -> f64 { use windows::Win32::System::Threading::*; let mut t = [windows::Win32::Foundation::FILETIME::default(); 4]; let [a, b, k, u] = &mut t; unsafe { let _ = GetProcessTimes(GetCurrentProcess(), a, b, k, u); } let n = |f: &windows::Win32::Foundation::FILETIME| (f.dwLowDateTime as u64 | (f.dwHighDateTime as u64) << 32) as f64 / 1e4; n(&t[2]) + n(&t[3]) }
+    /// Milissegundos de processador por chamada de cada leitura que se repete com o programa parado.
+    #[test] #[ignore] fn das_leituras() {
+        unsafe { let _ = CoInitializeEx(None, COINIT_MULTITHREADED); }
+        let v = |nome: &str, n: u32, f: &mut dyn FnMut()| { f(); f(); let a = agora(); let t = std::time::Instant::now(); for _ in 0..n { f(); } println!("{nome:<14} {:>7.2} ms de processador {:>7.2} ms no total", (agora() - a) / n as f64, t.elapsed().as_secs_f64() * 1000.0 / n as f64); };
+        v("som geral", 240, &mut || { som::geral(); }); v("som atual", 240, &mut || { let _ = crate::tv::som::atual(); });
+        v("rede", 80, &mut || { rede(); }); v("bateria", 80, &mut || { bateria(); }); v("musica", 80, &mut || { musica(); });
+        v("bluetooth", 48, &mut || { super::super::redes::ligados(); }); v("microfone", 80, &mut || { super::super::microfone::quem(None); }); v("avisos", 48, &mut || { super::super::avisos::resumo(); });
+        use super::super::{dock, faixa, programas};
+        let area = dock::principal().unwrap().area; let ab = programas::abertas(); println!("{} janelas", ab.len());
+        v("abertas", 400, &mut || { programas::abertas(); }); v("tela cheia", 400, &mut || { programas::tela_cheia(area, &ab); }); v("quadros", 400, &mut || { for n in &ab { programas::quadro(*n); } }); v("faixa", 200, &mut || { faixa::em_uso(area); });
+        v("principal", 400, &mut || { dock::principal(); }); v("lixeira", 60, &mut || { crate::casco::lixeira_cheia(); }); v("titulos", 200, &mut || { for n in &ab { programas::titulo(*n); programas::identidade(*n); } });
+        let mut m = crate::task::desempenho::Medidor::novo(); m.abrir_gpu(); let t = crate::task::processos::Totais { processos: 0, threads: 0, handles: 0, comprimida: 0 };
+        v("task gpu", 80, &mut || { m.gpu_por_processo(); }); v("task medir", 80, &mut || { m.medir(&t); });
     }
 }

@@ -29,6 +29,8 @@ pub enum E { Move(f32, f32), Desce(f32, f32, bool), Sobe(f32, f32), Direito(f32,
 pub enum Zona { Dentro, Titulo, Maximizar }
 pub trait Peca {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32);
+    /// So o pedaco pedido em `redesenhar_so`.
+    fn pintar_so(&mut self, d: &Tela, w: f32, h: f32) { self.pintar(d, w, h); }
     /// Verdadeiro quando a peca cuidou do que veio.
     fn evento(&mut self, _j: Jan, _e: E) -> bool { false }
     fn cursor(&self) -> PCWSTR { IDC_ARROW }
@@ -48,7 +50,7 @@ pub struct Molde { pub titulo: String, pub onde: RECT, pub k: f32, pub modo: Mod
     pub oculta: bool, pub minimo: (f32, f32), pub fixa: bool, pub casa: Casa }
 impl Default for Molde { fn default() -> Self { Molde { titulo: "MacSnap".into(), onde: RECT::default(), k: 1.0, modo: Modo::Camada, comum: false, foco: false, passa: false, oculta: true, minimo: (0.0, 0.0), fixa: false, casa: DO_SNAP } } }
 
-struct Caixa { peca: RefCell<Box<dyn Peca>>, modo: Modo, tela: Option<Tela>, placa: RefCell<Option<Placa>>, k: Cell<f32>, forca: Cell<u8>, molde: (bool, (f32, f32), bool), pedido: Cell<bool>, dentro: Cell<bool>, dica: RefCell<Option<(String, Area)>>, casa: Casa }
+struct Caixa { peca: RefCell<Box<dyn Peca>>, modo: Modo, tela: Option<Tela>, placa: RefCell<Option<Placa>>, k: Cell<f32>, forca: Cell<u8>, molde: (bool, (f32, f32), bool), pedido: Cell<bool>, so: Cell<Option<RECT>>, dentro: Cell<bool>, dica: RefCell<Option<(String, Area)>>, casa: Casa }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Jan(pub isize);
 const PINTAR: u32 = WM_APP + 40; const LINHA: u32 = WM_APP + 41; pub const BANDEJA: u32 = WM_APP + 42;
@@ -88,7 +90,9 @@ impl Jan {
     fn caixa(self) -> Option<Rc<Caixa>> { unsafe { let p = GetWindowLongPtrW(self.h(), GWLP_USERDATA) as *const Caixa; if p.is_null() { return None; } Rc::increment_strong_count(p); Some(Rc::from_raw(p)) } }
     pub fn viva(self) -> bool { self.0 != 0 && unsafe { IsWindow(Some(self.h())).as_bool() } }
     pub fn k(self) -> f32 { self.caixa().map_or(1.0, |c| c.k.get()) }
-    pub fn redesenhar(self) { if let Some(c) = self.caixa() { if !c.pedido.replace(true) { unsafe { if c.modo == Modo::Placa { let _ = InvalidateRect(Some(self.h()), None, false); } else { let _ = PostMessageW(Some(self.h()), PINTAR, WPARAM(0), LPARAM(0)); } } } } }
+    pub fn redesenhar(self) { if let Some(c) = self.caixa() { c.so.set(None); if !c.pedido.replace(true) { unsafe { if c.modo == Modo::Placa { let _ = InvalidateRect(Some(self.h()), None, false); } else { let _ = PostMessageW(Some(self.h()), PINTAR, WPARAM(0), LPARAM(0)); } } } } }
+    /// So este pedaco, em pontos de tela da janela. Se ja ha um desenho inteiro pedido, ele basta. Vale nas janelas em camada.
+    pub fn redesenhar_so(self, r: RECT) { if let Some(c) = self.caixa() { if c.modo == Modo::Camada && !c.pedido.get() { self.redesenhar(); c.so.set(Some(r)); } } }
     pub fn fechar(self) { adiar(move || unsafe { if self.viva() { let _ = DestroyWindow(self.h()); } }); }
     pub fn tempo(self, id: usize, ms: u32) { unsafe { SetTimer(Some(self.h()), id, ms, None); } }
     pub fn parar(self, id: usize) { unsafe { let _ = KillTimer(Some(self.h()), id); } }
@@ -128,7 +132,7 @@ pub fn abrir(m: Molde, p: impl Peca + 'static) -> Result<Jan> {
         let t = largo(&m.titulo);
         let h = CreateWindowExW(ex, if m.comum { PCWSTR(classe.as_ptr()) } else { w!("MacDesk.Snap") }, PCWSTR(t.as_ptr()), estilo, m.onde.left, m.onde.top, larg(m.onde), alt(m.onde), None, None, Some(eu.into()), None)?;
         let k = if m.comum { GetDpiForWindow(h) as f32 / 96.0 } else { m.k };
-        let c = Caixa { peca: RefCell::new(Box::new(p)), modo: m.modo, tela: if m.modo == Modo::Camada { Some(Tela::nova(true)?) } else { None }, placa: RefCell::new(None), k: Cell::new(k), forca: Cell::new(255), molde: (m.comum, m.minimo, m.fixa), pedido: Cell::new(false), dentro: Cell::new(false), dica: RefCell::new(None), casa: m.casa };
+        let c = Caixa { peca: RefCell::new(Box::new(p)), modo: m.modo, tela: if m.modo == Modo::Camada { Some(Tela::nova(true)?) } else { None }, placa: RefCell::new(None), k: Cell::new(k), forca: Cell::new(255), molde: (m.comum, m.minimo, m.fixa), pedido: Cell::new(false), so: Cell::new(None), dentro: Cell::new(false), dica: RefCell::new(None), casa: m.casa };
         SetWindowLongPtrW(h, GWLP_USERDATA, Rc::into_raw(Rc::new(c)) as isize);
         // No ensaio, da para ver como ficou.
         if m.oculta && !(crate::ajustes::TESTE.load(SeqCst) && std::env::var_os("MACDESK_VER").is_some()) { let _ = SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE); }
@@ -145,6 +149,7 @@ pub fn painel_em(m: &Monitor, w: f32, h: f32, f: impl FnOnce(RECT, i32, i32) -> 
 
 fn pintar(j: Jan, c: &Caixa) {
     c.pedido.set(false);
+    let so = c.so.take();
     let mut r = RECT::default();
     unsafe { let _ = GetClientRect(j.h(), &mut r); }
     let (w, h, k) = (r.right.max(1), r.bottom.max(1), c.k.get());
@@ -153,7 +158,7 @@ fn pintar(j: Jan, c: &Caixa) {
     PINTANDO.set(j.0);
     match c.modo {
         Modo::Nada => {}
-        Modo::Camada => if let Some(t) = &c.tela { let q = j.lugar(); entregar(j, t, larg(q).max(1), alt(q).max(1), k, c.forca.get(), || p.pintar(t, larg(q) as f32 / k, alt(q) as f32 / k)); },
+        Modo::Camada => if let Some(t) = &c.tela { let q = j.lugar(); entregar(j, t, larg(q).max(1), alt(q).max(1), k, c.forca.get(), so, || { let (w, h) = (larg(q) as f32 / k, alt(q) as f32 / k); if so.is_some() { p.pintar_so(t, w, h) } else { p.pintar(t, w, h) } }); },
         Modo::Placa => {
             let mut g = c.placa.borrow_mut();
             // Na segunda vez a placa e outra: o que foi guardado nela nao serve mais.
@@ -168,14 +173,15 @@ fn pintar(j: Jan, c: &Caixa) {
     PINTANDO.set(0);
     USOS.set(USOS.get() - 1);
 }
-fn entregar(j: Jan, tela: &Tela, w: i32, a: i32, k: f32, forca: u8, f: impl FnOnce()) {
+fn entregar(j: Jan, tela: &Tela, w: i32, a: i32, k: f32, forca: u8, so: Option<RECT>, f: impl FnOnce()) {
     unsafe {
         let dc = CreateCompatibleDC(None);
         if let Some((bmp, _)) = quadro(dc, w, a) {
             let antes = SelectObject(dc, bmp.into());
-            let _ = tela.pintar(dc, w, a, k, tinta(0), f);
+            let _ = match &so { Some(r) => tela.pintar_em(dc, r, k, tinta(0), f), None => tela.pintar(dc, w, a, k, tinta(0), f) };
             let _ = GdiFlush();
-            let _ = UpdateLayeredWindow(j.h(), None, None, Some(&SIZE { cx: w, cy: a }), Some(dc), Some(&POINT::default()), COLORREF(0), Some(&BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: forca, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() }), ULW_ALPHA);
+            let (t, p, b) = (SIZE { cx: w, cy: a }, POINT::default(), BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: forca, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() });
+            let _ = UpdateLayeredWindowIndirect(j.h(), &UPDATELAYEREDWINDOWINFO { cbSize: size_of::<UPDATELAYEREDWINDOWINFO>() as u32, psize: &t, hdcSrc: dc, pptSrc: &p, pblend: &b, dwFlags: ULW_ALPHA, prcDirty: so.as_ref().map_or(std::ptr::null(), |r| r), ..Default::default() });
             SelectObject(dc, antes);
             let _ = DeleteObject(bmp.into());
         }

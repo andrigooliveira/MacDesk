@@ -804,7 +804,7 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
             PEDIDO => match w.0 { 0 => ligar(e), 2 => desligar(e), 3 => crate::executar::abrir(), _ => {} },
             IMAGEM => { let c = Box::from_raw(l.0 as *mut Chegada); e.chegou(*c); }
             MUDOU => { SetTimer(Some(h), if w.0 < e.pastas.len() { RELER } else { PAPEL }, if w.0 < e.pastas.len() { 120 } else { 700 }, None); }
-            LIXO => { let c = casco::lixeira_cheia(); if c != e.cheia { e.cheia = c; e.sujar_este(&LIXEIRA.to_lowercase()); } }
+            LIXO => { casco::LIXEIRA_MUDOU.fetch_add(1, SeqCst); let c = casco::lixeira_cheia(); if c != e.cheia { e.cheia = c; e.sujar_este(&LIXEIRA.to_lowercase()); } }
             DESCEU => { SetTimer(Some(h), DESCER, 40, None); }
             NOMEAR => if e.caixa == l.0 { e.nomeou(w.0 == 1); },
             WM_TIMER => match w.0 {

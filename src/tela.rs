@@ -69,6 +69,18 @@ impl Tela {
             self.rt.EndDraw(None, None)
         }
     }
+    /// O mesmo desenho, mas so o que cai em `r`, em pontos de tela.
+    pub fn pintar_em(&self, dc: HDC, r: &RECT, escala: f32, fundo: Tinta, f: impl FnOnce()) -> Result<()> {
+        unsafe {
+            self.prender(dc, r)?;
+            self.rt.BeginDraw();
+            self.rt.SetTransform(&(Matrix3x2::scale(escala, escala) * Matrix3x2::translation(-r.left as f32, -r.top as f32)));
+            self.rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+            self.rt.Clear(Some(&fundo));
+            f();
+            self.rt.EndDraw(None, None)
+        }
+    }
     pub fn cor(&self, c: Tinta) -> &ID2D1SolidColorBrush { unsafe { self.pincel.SetColor(&c); } &self.pincel }
     pub fn cheio(&self, a: Area, raio: f32, c: Tinta) { unsafe { self.rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: a.d2d(), radiusX: raio, radiusY: raio }, self.cor(c)); } }
     pub fn contorno(&self, a: Area, raio: f32, c: Tinta, grossura: f32) {

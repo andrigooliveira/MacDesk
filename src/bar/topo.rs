@@ -72,7 +72,7 @@ fn hora() -> String { relogio(&unsafe { GetLocalTime() }, &ajustes::txt("BarDate
 // ---- O desenho ----
 
 /// Tudo o que o desenho consulta, sem nenhuma janela por perto: serve tambem para as fotos.
-struct Cena { m: Medidas, e: Estado, nome: String, hora: String, sinais: Vec<Sinal>, estante: Estante, fonte: Option<Arc<Icone>>, /** Os botoes da ilha: 0 guardados, 1 a vista. */ abre: f32, barras: [f32; 4],
+struct Cena { m: Medidas, e: Estado, nome: String, hora: String, sinais: Vec<Sinal>, estante: Estante, fonte: Option<Arc<Icone>>, /** Os botoes da ilha: 0 guardados, 1 a vista. */ abre: f32, barras: [f32; 4], /** Onde estao as barrinhas, quando da para mexer so nelas. */ so_barras: Option<Area>,
     aberto: Option<Q>, /** O icone sendo arrastado e onde esta o centro dele. */ leva: Option<(usize, f32)>, /** Quanto cada icone ainda esta fora do lugar. */ fora: HashMap<String, f32>,
     /** O lugar de cada coisa, na medida da fileira. */ v: Vec<(Area, Q)>, fim_bandeja: f32, /** O lado esquerdo e a faixa de menus do programa. */ junta: bool,
     aviso: Option<Nota>, mic: Option<Quem>, /** Qual rosto a ilha mostra, e quanto dele ja surgiu. */ rosto: Rosto, surge: f32 }
@@ -81,7 +81,7 @@ enum Rosto { Nenhum, Musica, Parada, Aviso }
 impl Cena {
     fn nova() -> Cena {
         let estante = Estante { ordem: ajustes::lista("TrayOrder"), ficam: ajustes::lista("TrayKept") };
-        Cena { m: Medidas::ler(), e: Estado::default(), nome: "MacFiles".into(), hora: hora(), sinais: vec![], estante, fonte: None, abre: 0.0, barras: [3.0; 4], aberto: None, leva: None, fora: HashMap::new(), v: vec![], fim_bandeja: 0.0, junta: false, aviso: None, mic: None, rosto: Rosto::Nenhum, surge: 1.0 }
+        Cena { m: Medidas::ler(), e: Estado::default(), nome: "MacFiles".into(), hora: hora(), sinais: vec![], estante, fonte: None, abre: 0.0, barras: [3.0; 4], so_barras: None, aberto: None, leva: None, fora: HashMap::new(), v: vec![], fim_bandeja: 0.0, junta: false, aviso: None, mic: None, rosto: Rosto::Nenhum, surge: 1.0 }
     }
     fn onde(&self, q: Q) -> Option<Area> { self.v.iter().find(|x| x.1 == q).map(|x| x.0) }
     fn em(&self, x: f32, y: f32) -> Option<Q> { self.v.iter().rev().find(|c| c.0.tem(x, y)).map(|c| c.1) }
@@ -180,6 +180,7 @@ impl Cena {
     /// Sempre no meio da tela. Quando falta espaco, o nome perde letras; sem lugar nem para os botoes, ela some.
     fn ilha(&mut self, d: &Tela, w: f32, h: f32, de: f32, ate: f32, claro: bool) {
         let rosto = self.qual();
+        self.so_barras = None;
         if rosto == Rosto::Nenhum { return; }
         let centro = w / 2.0;
         let Some(nome) = cabe(2.0 * (centro - de).min(ate - centro), ajustes::num("MediaChars")) else { return };
@@ -187,7 +188,7 @@ impl Cena {
         let (l, a) = (ILHA_ICONE + nome + ILHA_BOTOES, (h - 4.0).max(20.0));
         let c = area(centro - l / 2.0, (h - a) / 2.0, l, a);
         // Fundo proprio: nao usa a cor escolhida para a barra.
-        d.cheio(c, a / 2.0, tinta(if claro { 0xFFE1E1E6 } else { 0xFF000000 }));
+        d.cheio(c, a / 2.0, da_ilha(claro));
         self.v.push((c, Q::Ilha));
         d.cortar(c, || match rosto { Rosto::Musica => self.musica(d, c, h, nome, claro), Rosto::Parada => self.parada(d, c, h, claro), _ => if let Some(n) = &self.aviso { rosto_de(d, c, h, self.surge, claro, (n.simbolo, None, cor(n.cor, claro)), &n.texto, (&n.lado, 1.0), n.nivel); } });
     }
@@ -209,8 +210,9 @@ impl Cena {
         let canto = ILHA_BARRAS + extra + (ILHA_BOTOES - ILHA_BARRAS - extra) * abre;
         if nome >= 30.0 { d.texto(&m.titulo, area(c.x + 32.0, 0.0, l - 32.0 - canto, h), 12.0, true, Lado::Esq, texto); }
         let forca = |f: f32| Tinta { a: texto.a * f, ..texto };
+        if abre == 0.0 && f >= 1.0 { self.so_barras = Some(area(c.x + l - 26.0, h / 2.0 - 6.0, 16.0, 12.0)); }
         if abre < 1.0 {
-            for (n, b) in self.barras.iter().enumerate() { d.cheio(area(c.x + l - 25.0 + n as f32 * 4.0, h / 2.0 - b / 2.0, 2.0, *b), 1.0, forca(1.0 - abre)); }
+            self.barrinhas(d, c.x + l - 25.0, h, forca(1.0 - abre));
             let q = cor(Cor::Laranja, claro); let q = |f: f32| Tinta { a: texto.a * (1.0 - abre) * f, ..q };
             if let Some((t, p)) = &tempo { d.texto(t, area(c.x + l - 25.0 - lt, 0.0, lt - 6.0, h), 11.5, true, Lado::Dir, q(if *p { 0.5 } else { 1.0 })); }
             if self.mic.is_some() { d.bola(c.x + l - 25.0 - lt - 10.0, h / 2.0, 3.0, q(1.0)); }
@@ -220,6 +222,12 @@ impl Cena {
             d.simbolo(s, b, 12.0, forca(abre));
             if abre >= 0.5 { self.v.push((b, Q::Toca(q))); }
         } }
+    }
+    fn barrinhas(&self, d: &Tela, x: f32, h: f32, t: Tinta) { for (n, b) in self.barras.iter().enumerate() { d.cheio(area(x + n as f32 * 4.0, h / 2.0 - b / 2.0, 2.0, *b), 1.0, t); } }
+    /// Dez vezes por segundo com musica: so as barrinhas, por cima do fundo liso da ilha.
+    fn mexer_barras(&self, d: &Tela) {
+        let (Some(a), claro) = (self.so_barras, ajustes::claro()) else { return };
+        d.em(0.0, 0.0, self.m.tam, || { d.cheio(a.folga(2.0), 0.0, da_ilha(claro)); self.barrinhas(d, a.x + 1.0, self.m.alto / self.m.tam, cor(Cor::Texto, claro)); });
     }
     /// O timer ou, sem ele, quem usa o microfone.
     fn parada(&mut self, d: &Tela, c: Area, h: f32, claro: bool) {
@@ -238,6 +246,7 @@ impl Cena {
         } }
     }
 }
+fn da_ilha(claro: bool) -> Tinta { tinta(if claro { 0xFFE1E1E6 } else { 0xFF000000 }) }
 fn cor(c: Cor, claro: bool) -> Tinta { let (a, b) = match c { Cor::Texto => (0xFFFFFFFF, 0xFF1D1D1F), Cor::Laranja => (0xFFFF9F0A, 0xFFA84800), Cor::Vermelho => (0xFFFF453A, 0xFFC9000F), Cor::Verde => (0xFF30D158, 0xFF1D7A36) }; tinta(if claro { b } else { a }) }
 /// Icone a esquerda, texto ou um nivel no meio e algo a direita: um texto apagado ou, quando e um simbolo, na cor do icone.
 fn rosto_de(d: &Tela, c: Area, h: f32, f: f32, claro: bool, (simbolo, figura, tom): (&str, Option<&Icone>, Tinta), texto: &str, (lado, fl): (&str, f32), nivel: Option<f32>) {
@@ -263,7 +272,7 @@ pub fn do_som(v: f32, mudo: bool) -> &'static str { if mudo { "\u{E74F}" } else 
 
 const SEGUNDO: usize = 1; const CHEIA: usize = 2; const TOPO: usize = 3; const QUADRO: usize = 4; const LER: usize = 5; const BATIDA: usize = 6; const RECADO: usize = 7; const PAIRA: usize = 8; const CONTA: usize = 9; const NOTA: usize = 10;
 struct Topo { c: Cena, mon: Monitor, mouse: (f32, f32), /** A janela do programa em uso; 0 na area de trabalho. */ ativa: isize, chave: String, nomes: HashMap<String, String>,
-    /** 0 recolhida, 1 inteira. */ revela: f32, quer: bool, tocou: Option<Instant>, saiu: Option<Instant>, cheia: bool, reservada: Option<Instant>, avisos: u32, refeita: u32, quando: Instant, mexendo: bool, menu: bool,
+    /** 0 recolhida, 1 inteira. */ revela: f32, quer: bool, tocou: Option<Instant>, saiu: Option<Instant>, /** A janela da frente e o lugar dela, e ha quantas olhadas nada muda. */ frente: (isize, RECT), olhadas: u32, cheia: bool, reservada: Option<Instant>, avisos: u32, refeita: u32, quando: Instant, mexendo: bool, menu: bool,
     /** Com o botao apertado sobre um icone da bandeja: qual, onde apertou, a distancia ao centro e o clique. */ preso: Option<(String, f32, f32, u32)>, arrasta: bool, sobre_ilha: bool, batida: usize, nivel: f32, medidor: Option<IAudioMeterInformation>, tique: u32,
     /** Desde quando o mouse esta parado na ilha, e desde quando saiu dela e do painel. */ sobre_desde: Option<Instant>, fora_desde: Option<Instant>, /** Fechado por um clique: so volta a abrir depois que o mouse sair. */ dispensada: bool, espiando: bool, /** Recolhida, a barra desce para avisar que o tempo acabou. */ chama: Option<Instant>,
     /** O programa com faixa de menus em uso, e se a barra soltou o lugar por ele. */ app: isize, solta: bool, faixa: Option<RECT>, recusou: bool, refeitos: u32, espera: Option<Instant>, coberta: Option<Instant>, borrada: Option<(bool, bool)> }
@@ -279,7 +288,7 @@ pub fn abrir() -> Option<Jan> {
     let c = Cena::nova();
     let onde = lugar(&mon, c.m.alto);
     let (avisos, refeita) = unsafe { (RegisterWindowMessageW(w!("MacDesk.BarraDoTopo")), RegisterWindowMessageW(w!("TaskbarCreated"))) };
-    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0, sobre_desde: None, fora_desde: None, dispensada: false, espiando: false, chama: None, app: 0, solta: false, faixa: None, recusou: false, refeitos: 0, espera: None, coberta: None, borrada: None };
+    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, frente: (0, RECT::default()), olhadas: 0, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0, sobre_desde: None, fora_desde: None, dispensada: false, espiando: false, chama: None, app: 0, solta: false, faixa: None, recusou: false, refeitos: 0, espera: None, coberta: None, borrada: None };
     let j = peca::abrir(Molde { titulo: "MacBar".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, t).ok()?;
     JANELA.set(j.0);
     GANCHO.set(unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(visto), 0, 0, WINEVENT_OUTOFCONTEXT).0 as isize });
@@ -448,6 +457,12 @@ impl Topo {
         solta
     }
     fn ver_cheia(&mut self, j: Jan) {
+        // Olhar todas as janelas custa: com a mesma na frente e no mesmo lugar, basta de vez em quando.
+        let n = unsafe { GetForegroundWindow().0 as isize };
+        let frente = (n, programas::quadro(n));
+        self.olhadas = if frente == self.frente { self.olhadas + 1 } else { 0 };
+        self.frente = frente;
+        if self.app == 0 && self.olhadas % 4 != 0 { return; }
         // As janelas ainda estao se ajustando: decide na proxima vez.
         if self.ver_faixa(j) { return; }
         self.borrar(j);
@@ -495,9 +510,11 @@ impl Topo {
         self.batida += 1;
         let antes = self.c.barras;
         for (i, b) in self.c.barras.iter_mut().enumerate() { *b = (3.0 + 8.0 * PASSOS[(self.batida / 2 + i * 3) % 8] * self.nivel).round(); }
-        if self.c.barras != antes { j.redesenhar(); }
+        if self.c.barras != antes { match self.c.so_barras.filter(|_| self.revela >= 1.0) { Some(a) => j.redesenhar_so(self.pedaco(a)), None => j.redesenhar() } }
         if !toca { self.bater(j); }
     }
+    /// Em pontos de tela da janela, arredondado para fora.
+    fn pedaco(&self, a: Area) -> RECT { let k = self.c.m.tam * self.mon.k; RECT { left: (a.x * k).floor() as i32, top: (a.y * k).floor() as i32, right: ((a.x + a.w) * k).ceil() as i32, bottom: ((a.y + a.h) * k).ceil() as i32 } }
     fn segundo(&mut self, j: Jan) {
         self.tique += 1;
         let h = hora();
@@ -629,6 +646,7 @@ impl Topo {
 }
 impl Peca for Topo {
     fn pintar(&mut self, d: &Tela, w: f32, _: f32) { let y = -(1.0 - self.revela) * self.c.m.alto; if self.revela > 0.0 { d.em(0.0, y, 1.0, || self.c.pintar(d, w)); } }
+    fn pintar_so(&mut self, d: &Tela, _: f32, _: f32) { self.c.mexer_barras(d); }
     fn evento(&mut self, j: Jan, e: E) -> bool {
         let tam = self.c.m.tam;
         match e {
@@ -748,5 +766,40 @@ mod testes {
         let m = Monitor { h: 0, area: RECT { left: 0, top: 0, right: 1920, bottom: 1080 }, livre: RECT::default(), k: 1.25 };
         let r = lugar(&m, 28.0);
         assert!((r.top, r.bottom, r.right) == (0, 35, 1920) && tem(r, 5, 34) && !tem(r, 5, 35));
+    }
+}
+
+#[cfg(test)]
+mod testes_do_pedaco {
+    use super::*;
+    use windows::Win32::Graphics::Gdi::*;
+    /// Mexer so nas barrinhas deixa a barra igual a desenhar tudo de novo, em qualquer escala.
+    #[test] fn so_as_barrinhas() {
+        for k in [1.0f32, 1.25, 1.5] { unsafe {
+            let mut c = Cena::nova();
+            c.hora = "qui. 31 21:07".into();
+            c.e.musica = Some(Musica { titulo: "Uma musica de nome comprido".into(), artista: String::new(), toca: true, fonte: String::new() });
+            let d = Tela::nova(true).unwrap();
+            let (w, h) = ((1280.0 * k) as i32, (c.m.alto * k) as i32);
+            let dc = CreateCompatibleDC(None);
+            let (bmp, p) = crate::tela::quadro(dc, w, h).unwrap();
+            SelectObject(dc, bmp.into());
+            let ler = || { let _ = GdiFlush(); std::slice::from_raw_parts(p, (w * h * 4) as usize).to_vec() };
+            c.barras = [11.0, 4.0, 9.0, 6.0];
+            d.pintar(dc, w, h, k, tinta(0), || c.pintar(&d, w as f32 / k)).unwrap();
+            let velha = ler();
+            c.barras = [3.0, 11.0, 5.0, 10.0];
+            let a = c.so_barras.expect("sem lugar para as barrinhas");
+            let e = c.m.tam * k;
+            let r = RECT { left: (a.x * e).floor() as i32, top: (a.y * e).floor() as i32, right: ((a.x + a.w) * e).ceil() as i32, bottom: ((a.y + a.h) * e).ceil() as i32 };
+            d.pintar_em(dc, &r, k, tinta(0), || c.mexer_barras(&d)).unwrap();
+            let so = ler();
+            d.pintar(dc, w, h, k, tinta(0), || c.pintar(&d, w as f32 / k)).unwrap();
+            let toda = ler();
+            assert!(velha != toda);
+            let longe = so.iter().zip(&toda).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+            assert!(longe <= 2, "escala {k}: difere em {longe}");
+            let _ = DeleteDC(dc); let _ = DeleteObject(bmp.into());
+        } }
     }
 }

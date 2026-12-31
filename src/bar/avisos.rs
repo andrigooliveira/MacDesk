@@ -29,6 +29,12 @@ pub fn ler(sabidos: &[Aviso]) -> Option<Vec<Aviso>> {
     for a in v.iter_mut().filter(|a| !a.app.is_empty()) { a.icone = match lidos.iter().find(|l| l.0 == a.app) { Some(l) => l.1.clone(), None => { let i = icones::ler(&a.app, &a.nome, 64); lidos.push((a.app.clone(), i.clone())); i } }; }
     Some(v)
 }
+type Marca = [(u64, std::time::SystemTime); 2];
+fn marca() -> Option<Marca> {
+    let p = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Microsoft\\Windows\\Notifications");
+    let um = |n: &str| { let m = std::fs::metadata(p.join(n)).ok()?; Some((m.len(), m.modified().ok()?)) };
+    Some([um("wpndatabase.db")?, um("wpndatabase.db-wal")?])
+}
 /// So de quem e e quando chegou: o programa, o nome dele e a hora. Vazio sem permissao, que e pedida uma vez.
 pub fn resumo() -> Vec<(String, String, i64)> {
     static PEDIU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -41,7 +47,14 @@ pub fn resumo() -> Vec<(String, String, i64)> {
         let um = |n: UserNotification| -> Result<(String, String, i64)> { let i = n.AppInfo()?; Ok((i.AppUserModelId()?.to_string(), i.DisplayInfo()?.DisplayName()?.to_string(), n.CreationTime()?.UniversalTime)) };
         Ok(l.GetNotificationsAsync(NotificationKinds::Toast)?.join()?.into_iter().filter_map(|n| um(n).ok()).collect())
     };
-    ler().unwrap_or_default()
+    // Perguntar custa dezenas de milissegundos. O Windows anota cada aviso neste arquivo: igual a antes, nada chegou nem saiu. De minuto em minuto pergunta de qualquer jeito.
+    type Lido = (Option<Marca>, std::time::Instant, Vec<(String, String, i64)>);
+    static LIDO: std::sync::Mutex<Option<Lido>> = std::sync::Mutex::new(None);
+    let m = marca();
+    if let Some(l) = LIDO.lock().unwrap_or_else(|e| e.into_inner()).as_ref().filter(|l| m.is_some() && l.0 == m && l.1.elapsed().as_secs() < 60) { return l.2.clone(); }
+    let v = ler().unwrap_or_default();
+    *LIDO.lock().unwrap_or_else(|e| e.into_inner()) = Some((m, std::time::Instant::now(), v.clone()));
+    v
 }
 /// Tira da central do Windows tambem. Sempre um por um: limpar tudo de uma vez falha em programas de fora da loja.
 pub fn tirar(ids: &[u32]) { if let Ok(l) = UserNotificationListener::Current() { for i in ids { let _ = l.RemoveNotification(*i); } } }

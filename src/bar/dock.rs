@@ -186,7 +186,7 @@ fn iniciar(d: &Tela, a: Area) {
 // ---- A janela ----
 
 const QUADRO: usize = 1; const BORDA: usize = 2; const LER: usize = 3; const LIXO: usize = 4; const NUMEROS: usize = 5; const DESISTIR: usize = 6; const PREVIA: usize = 8;
-struct Dock { f: Fila, mon: Monitor, mouse: (f32, f32), sobre: bool, forca: f32, mexendo: bool, quando: Instant, desce: f32, de: f32, desde: Instant, guardada: bool, chamada: bool, tocou: bool, recolher: Option<Instant>, conferida: Instant, menu: bool,
+struct Dock { f: Fila, mon: Monitor, mouse: (f32, f32), sobre: bool, forca: f32, mexendo: bool, quando: Instant, desce: f32, de: f32, desde: Instant, guardada: bool, chamada: bool, tocou: bool, recolher: Option<Instant>, conferida: Instant, /** Onde o mouse estava na ultima conferida. */ parou: (i32, i32), /** De quanto em quanto tempo olha o mouse. */ ritmo: u32, /** Os avisos da Lixeira ja atendidos. */ lixo: u32, voltas: u32, menu: bool,
     preso: Option<(String, (f32, f32))>, pegada: f32, arrasta: bool, abertas: Vec<isize>, cheia: bool, dica: Option<usize>, /** Clicado: so volta a mostrar a previa depois que o mouse sair dele. */ mudo: Option<usize>, sobre_desde: Instant, longe: Option<Instant>, fechou: Option<String>, fosco: Option<vidro::Fosco>, /** O Windows nao aceitou o desfoque. */ sem_fosco: bool,
     /** A do monitor principal; as outras mostram so as janelas do monitor delas. */ mestra: bool, reservada: bool, refeita: u32 }
 // Todas as docks, com a principal na frente.
@@ -226,7 +226,7 @@ fn abrir_em(mon: Monitor, mestra: bool) -> Option<Jan> {
     montar(&mut f, &ajustes::fixos());
     let onde = lugar(&mon, &f.m);
     let q = Instant::now();
-    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None, mudo: None, sobre_desde: q, longe: None, fechou: None, fosco: None, sem_fosco: false, mestra, reservada: false, refeita: unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) } };
+    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, parou: (i32::MIN, 0), ritmo: 60, lixo: 0, voltas: 0, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None, mudo: None, sobre_desde: q, longe: None, fechou: None, fosco: None, sem_fosco: false, mestra, reservada: false, refeita: unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) } };
     let j = peca::abrir(Molde { titulo: "MacBar Dock".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, d).ok()?;
     DOCKS.with_borrow_mut(|d| if mestra { d.insert(0, (j.0, mon.area)) } else { d.push((j.0, mon.area)) });
     com_em(j, |d, j| d.reservar(j));
@@ -412,7 +412,13 @@ impl Dock {
         let (c, m, k) = (mouse(), self.mon.area, self.mon.k);
         let borda = c.x >= m.left && c.x < m.right && c.y >= m.bottom - 4 && c.y < m.bottom;
         self.tocou |= self.guardada && borda;
-        if self.conferida.elapsed().as_millis() < if self.tocou { 50 } else { 120 } { return; }
+        // Longe da borda de baixo nao ha toque rapido para perder.
+        let ritmo = if !self.guardada { 60 } else if borda || c.x >= m.left && c.x < m.right && (m.bottom - 500..m.bottom).contains(&c.y) { 15 } else { 45 };
+        if ritmo != self.ritmo { self.ritmo = ritmo; j.tempo(BORDA, ritmo); }
+        // Com o mouse parado, so outra janela pode mudar algo aqui.
+        let quieto = (c.x, c.y) == self.parou && !self.tocou && (self.guardada || self.recolher.is_none());
+        if self.conferida.elapsed().as_millis() < if self.tocou { 50 } else if quieto { 400 } else { 120 } { return; }
+        self.parou = (c.x, c.y);
         self.conferida = Instant::now();
         let (q, tam) = (&self.f.m, self.f.m.tam);
         let p = self.f.prateleira(self.w());
@@ -435,8 +441,6 @@ impl Dock {
     fn guardar(&mut self, sim: bool, j: Jan) {
         if sim == self.guardada { return; }
         self.guardada = sim; self.de = self.desce; self.desde = Instant::now();
-        // A vista, nao ha toque na borda para perder.
-        j.tempo(BORDA, if sim { 15 } else { 60 });
         // Outro programa pode ter passado por cima enquanto ela estava escondida.
         if !sim { unsafe { let _ = SetWindowPos(j.h(), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE); } }
         self.andar(j);
@@ -542,7 +546,7 @@ impl Peca for Dock {
             E::Tempo(BORDA) => self.vigiar(j),
             E::Tempo(LER) => { j.parar(LER); self.ler(j); vestir(j, &self.f, self.mon.k, false); }
             E::Tempo(LIXO) => { self.embacar(j); if self.mestra { peca::adiar(sincronizar); }
-                if self.mestra && principal().is_some_and(|m| m.area != self.mon.area || m.k != self.mon.k) { self.situar(j); vestir(j, &self.f, self.mon.k, true); } if let Some(c) = self.f.v.iter_mut().find(|c| c.chave == LIXEIRA) { let cheia = Some(crate::casco::lixeira_cheia()); if c.cheia != cheia { c.cheia = cheia; c.icone = None; vestir(j, &self.f, self.mon.k, false); } } }
+                if self.mestra && principal().is_some_and(|m| m.area != self.mon.area || m.k != self.mon.k) { self.situar(j); vestir(j, &self.f, self.mon.k, true); } let agora = crate::casco::LIXEIRA_MUDOU.load(std::sync::atomic::Ordering::SeqCst); self.voltas += 1; let pergunta = agora == 0 || agora != self.lixo || self.voltas % 12 == 0; self.lixo = agora; if let Some(c) = self.f.v.iter_mut().find(|c| c.chave == LIXEIRA && (pergunta || c.cheia.is_none())) { let cheia = Some(crate::casco::lixeira_cheia()); if c.cheia != cheia { c.cheia = cheia; c.icone = None; vestir(j, &self.f, self.mon.k, false); } } }
             E::Tempo(NUMEROS) => self.numeros(j),
             E::Tempo(PREVIA) => self.previas(j),
             E::Tempo(DESISTIR) => { j.parar(DESISTIR); for c in &mut self.f.v { c.pulando = None; } j.redesenhar(); }

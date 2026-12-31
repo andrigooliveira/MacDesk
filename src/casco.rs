@@ -181,11 +181,14 @@ pub fn abrir(caminho: &str) {
     });
 }
 pub fn lixeira_cheia() -> bool { unsafe { let mut i = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() }; SHQueryRecycleBinW(None, &mut i).is_ok() && i.i64NumItems > 0 } }
+/// Quantas vezes o Windows avisou que a Lixeira mudou. Perguntar a ela custa milissegundos. Fica em 0 sem ninguem escutando.
+pub static LIXEIRA_MUDOU: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 /// Um aviso quando a Lixeira enche ou esvazia.
 pub fn vigiar_lixeira(h: HWND, mensagem: u32) {
     unsafe {
         let mut p = std::ptr::null_mut();
         if SHParseDisplayName(&HSTRING::from(LIXEIRA), None, &mut p, 0, None).is_err() { return; }
+        LIXEIRA_MUDOU.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         SHChangeNotifyRegister(h, SHCNRF_ShellLevel | SHCNRF_NewDelivery, SHCNE_ALLEVENTS.0 as i32, mensagem, 1, &SHChangeNotifyEntry { pidl: p, fRecursive: true.into() });
         CoTaskMemFree(Some(p as *const _));
     }

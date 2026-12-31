@@ -52,6 +52,7 @@ Ainda sem teste ao vivo:
 - [x] Barra: vidro e desfoque, menus juntos aos do programa (`faixa.rs`). O aviso de versão nova fica para quando houver o programa único.
 - [x] Menu Iniciar e busca (`iniciar.rs`, `busca.rs`, `tecla.rs`): fixados que se arrastam, todos os aplicativos, arquivos recentes, contas, ajustes, arquivos pelo índice do Windows e a web. Vistos só em foto. Falta provar ao vivo: a tecla Windows sozinha, Ctrl+Esc e o atalho da busca (só ligam fora do ensaio), abrir, arrastar, os menus, o foco e a energia.
 - [x] RAM: papel de parede em arquivo temporário mapeado (o Windows guarda e solta), área pintada em faixas de 256 linhas e memória livre devolvida quando o programa sossega (`casa.rs`, `aliviar`). No PC, logo depois de aberto: 92 MB antes, 58 MB depois. Falta medir a versão instalada depois de usar Iniciar, busca e prévias.
+- [x] Processador parado: MacTask escondido mede só processador e RAM, avisos só relidos quando o arquivo do Windows muda, barrinhas do som sem redesenhar a barra, Lixeira por aviso, menos conferências com o mouse parado. De 144 para 41 milhões de ciclos por segundo. O teste ignorado `das_leituras` (`estado.rs`) mede cada consulta.
 - [x] Mission Control (`missao.rs`): botão direito da dock e Win+F3. Só o arranjo e o desenho da frente foram conferidos; as miniaturas ao vivo, o voo, o foco entre monitores e o atalho ainda não.
 - [x] Timer e pomodoro pela busca, com a contagem na ilha e no painel dela (`timer.rs`). Falta ouvir o som do fim.
 - [x] Ajustes (dez seções, com busca), troca de ícones (coleção, imagem própria, SVG) e cópia em arquivo `.macbar`. Falta: vidro nos menus, aviso de versão nova (fica para a atualização única).
@@ -75,3 +76,18 @@ O MacTask como administrador abre em um processo à parte, só ele: o resto não
 
 - Nome do programa único.
 - O que fazer com os apps já publicados separados.
+
+## Para o Explorer poder ficar fechado
+
+Levantado no código em 31/12/2026; nada disto foi provado com o Explorer fechado.
+
+- [ ] Rede de segurança: o vigia reabre o Explorer se o MacDesk cair, e um atalho o traz de volta.
+- [ ] Área sem o `Progman`: hoje `refazer` (`janela.rs`) espera por ele para sempre.
+- [ ] Lugar reservado da barra e da dock sem o `SHAppBarMessage`, que o Explorer atende; responder também aos pedidos de outros programas (`bandeja.rs` só repassa).
+- [ ] Programas que abrem com o Windows: chaves `Run` e pasta Inicializar (`task/inicio.rs` já os lista e sabe quais estão desligados).
+- [ ] Avisos próprios na tela.
+- [ ] Atalhos: Win+E, Win+D, Win+R, Win+V, Win+Shift+S, Alt+Tab, encaixe de janelas, teclas de volume.
+- [ ] Configurações do Windows e aplicativos da loja: dependem de peças do Explorer. Provar quais abrem; para os outros, telas próprias ou o Explorer só enquanto usar.
+- [ ] Painel de Controle, Lixeira e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.
+- [ ] Genie de abrir e voltar (serviço do Explorer) e avisos de mudança em pastas e na Lixeira.
+- [ ] Por último: entrar no lugar do Explorer ao ligar o PC, só nesta conta (`Winlogon\Shell` do usuário).
