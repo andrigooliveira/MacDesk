@@ -33,6 +33,20 @@ pub fn escutar(quem: std::sync::mpsc::Sender<()>) -> Option<Escuta> { let a = ap
 pub fn por_geral(v: f32) { if let Ok(a) = aparelho() { unsafe { let _ = a.SetMasterVolumeLevelScalar(v.clamp(0.0, 1.0), std::ptr::null()); if v > 0.0 { let _ = a.SetMute(false, std::ptr::null()); } } } }
 pub fn mudo_geral() { if let Ok(a) = aparelho() { unsafe { let m = a.GetMute().is_ok_and(|m| m.as_bool()); let _ = a.SetMute(!m, std::ptr::null()); } } }
 pub fn saidas() -> Vec<Saida> { let a = crate::tv::som::atual(); crate::tv::som::saidas().into_iter().map(|(id, nome)| Saida { atual: a.as_ref() == Some(&id), id, nome }).collect() }
+/// Os microfones ligados.
+pub fn entradas() -> Vec<Saida> {
+    (|| -> Result<Vec<Saida>> { unsafe {
+        let e = enumerador()?;
+        let id = |d: &IMMDevice| -> Result<String> { let p = d.GetId()?; let s = p.to_string().unwrap_or_default(); CoTaskMemFree(Some(p.0 as *const _)); Ok(s) };
+        let atual = e.GetDefaultAudioEndpoint(eCapture, eMultimedia).and_then(|d| id(&d)).unwrap_or_default();
+        let c = e.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)?;
+        Ok((0..c.GetCount()?).filter_map(|i| { let d = c.Item(i).ok()?; let id = id(&d).ok()?; Some(Saida { atual: id == atual, nome: d.OpenPropertyStore(STGM_READ).ok()?.GetValue(&windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName).ok()?.to_string(), id }) }).collect())
+    } })().unwrap_or_default()
+}
+fn microfone() -> Result<IAudioEndpointVolume> { unsafe { enumerador()?.GetDefaultAudioEndpoint(eCapture, eMultimedia)?.Activate(CLSCTX_ALL, None) } }
+/// O volume do microfone em uso.
+pub fn entrada() -> Option<(f32, bool)> { let a = microfone().ok()?; unsafe { Some((a.GetMasterVolumeLevelScalar().ok()?, a.GetMute().ok()?.as_bool())) } }
+pub fn por_entrada(v: f32) { if let Ok(a) = microfone() { unsafe { let _ = a.SetMasterVolumeLevelScalar(v.clamp(0.0, 1.0), std::ptr::null()); if v > 0.0 { let _ = a.SetMute(false, std::ptr::null()); } } } }
 pub fn usar(id: &str) { crate::tv::som::usar(id); }
 
 pub fn exe_de(pid: u32) -> String {

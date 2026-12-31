@@ -36,7 +36,7 @@ impl Pedido {
     fn numeros(self) -> (WPARAM, LPARAM) { match self { Pedido::Area(p) => (WPARAM(p as usize), LPARAM(0)), Pedido::Tv(p) => { let (a, b) = p.numero(); (WPARAM(1 << 8 | a), LPARAM(b)) } Pedido::Tudo => (WPARAM(2 << 8), LPARAM(0)), Pedido::Task(q) => (WPARAM(3 << 8 | q as usize), LPARAM(0)), Pedido::Sair => (WPARAM(4 << 8), LPARAM(0)), Pedido::Ver => (WPARAM(5 << 8), LPARAM(0)), Pedido::Files => (WPARAM(7 << 8), LPARAM(0)), Pedido::Bar => (WPARAM(8 << 8), LPARAM(0)), Pedido::Explorer(sim) => (WPARAM(10 << 8 | sim as usize), LPARAM(0)), Pedido::Snap(q) => (WPARAM(6 << 8 | q as usize), LPARAM(0)) } }
     fn de(w: WPARAM, l: LPARAM) -> Option<Pedido> {
         use janela::Pedido::*;
-        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (7, _) => Some(Pedido::Files), (8, _) => Some(Pedido::Bar), (10, n) => Some(Pedido::Explorer(n == 1)), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
+        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar, Configurar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (7, _) => Some(Pedido::Files), (8, _) => Some(Pedido::Bar), (10, n) => Some(Pedido::Explorer(n == 1)), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
     }
 }
 
@@ -86,7 +86,7 @@ pub fn abrir(p: Pedido, ensaio: Ensaio) {
         }
         if matches!(p, Pedido::Sair | Pedido::Explorer(_)) { return; }
         // Desligar e executar nao abrem nada.
-        if let Pedido::Area(q @ (janela::Pedido::Desligar | janela::Pedido::Executar)) = p { let _ = janela::abrir(q, None); return; }
+        if let Pedido::Area(q @ (janela::Pedido::Desligar | janela::Pedido::Executar | janela::Pedido::Configurar)) = p { let _ = janela::abrir(q, None); return; }
         let Ok(eu) = GetModuleHandleW(None) else { return };
         let _ = ENSAIO.set(ensaio);
         RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(mensagens), hInstance: eu.into(), lpszClassName: classe(), ..Default::default() });
@@ -120,6 +120,14 @@ pub fn pasta_de_dentro(c: &str) { PASTA.lock().unwrap().push_back(c.into()); let
 pub fn abrir_no_view(c: &str) { VER.lock().unwrap().push_back(c.into()); let (a, b) = Pedido::Ver.numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
 /// O Executar, se a area de trabalho estiver ligada para mostra-lo.
 pub fn pedir_executar() -> bool { let c = CASA.load(SeqCst); if c == 0 || !janela::aberta() { return false; } let (a, b) = Pedido::Area(janela::Pedido::Executar).numeros(); unsafe { PostMessageW(Some(HWND(c as *mut _)), PEDIR, a, b).is_ok() } }
+/// As Configuracoes, se a area de trabalho estiver ligada para mostra-las. Nada: a pagina de antes.
+pub fn pedir_config(p: Option<crate::config::Pagina>) -> bool {
+    if CASA.load(SeqCst) == 0 || !janela::aberta() { return false; }
+    if let Some(p) = p { *PAGINA.lock().unwrap() = p; }
+    pedir(Pedido::Area(janela::Pedido::Configurar));
+    true
+}
+pub static PAGINA: std::sync::Mutex<crate::config::Pagina> = std::sync::Mutex::new(crate::config::Pagina::Rede);
 /// De dentro: a janela de um modulo, pelo nome que ela tem na dock.
 pub fn mostrar_modulo(m: &str) { match m { "MacTask" => pedir_task(), "MacTV" => pedir_tv(tv::janela::Pedido::Mostrar), "MacView" => abrir_no_view(""), "MacSnap" => { let (a, b) = Pedido::Snap(crate::Snap::Mostrar).numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } } _ => {} } }
 /// De dentro: qualquer pedido, sem esperar por ele.
@@ -267,7 +275,7 @@ mod testes {
     use super::*;
     #[test] fn pedidos_vao_e_voltam() {
         use tv::janela::Pedido as T;
-        for p in [Pedido::Area(janela::Pedido::Ligar), Pedido::Area(janela::Pedido::Iniciar), Pedido::Area(janela::Pedido::Desligar), Pedido::Area(janela::Pedido::Executar), Pedido::Tv(T::Mostrar), Pedido::Tv(T::Ir(7)), Pedido::Tv(T::Cenarios), Pedido::Tv(T::Widget), Pedido::Task(Task::Mostrar), Pedido::Task(Task::Fundo), Pedido::Task(Task::Fora), Pedido::Snap(snap::app::Pedido::Recorte), Pedido::Snap(snap::app::Pedido::Ajustes), Pedido::Tudo, Pedido::Sair, Pedido::Ver, Pedido::Files, Pedido::Explorer(true), Pedido::Explorer(false)] { let (w, l) = p.numeros(); assert_eq!(Pedido::de(w, l), Some(p)); }
+        for p in [Pedido::Area(janela::Pedido::Ligar), Pedido::Area(janela::Pedido::Iniciar), Pedido::Area(janela::Pedido::Desligar), Pedido::Area(janela::Pedido::Executar), Pedido::Area(janela::Pedido::Configurar), Pedido::Tv(T::Mostrar), Pedido::Tv(T::Ir(7)), Pedido::Tv(T::Cenarios), Pedido::Tv(T::Widget), Pedido::Task(Task::Mostrar), Pedido::Task(Task::Fundo), Pedido::Task(Task::Fora), Pedido::Snap(snap::app::Pedido::Recorte), Pedido::Snap(snap::app::Pedido::Ajustes), Pedido::Tudo, Pedido::Sair, Pedido::Ver, Pedido::Files, Pedido::Explorer(true), Pedido::Explorer(false)] { let (w, l) = p.numeros(); assert_eq!(Pedido::de(w, l), Some(p)); }
         assert_eq!(Pedido::de(WPARAM(9 << 8), LPARAM(0)), None);
     }
     #[test] fn so_as_quedas_de_agora() {

@@ -67,7 +67,7 @@ pub const DESFAZER: &str = "O~2.8|M8.4,4.6L4,9L8.4,13.4M4.4,9H14.5A5,5 0 0 1 14.
 
 static ESTADO: AtomicIsize = AtomicIsize::new(0);
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pedido { Ligar, Iniciar, Desligar, Executar }
+pub enum Pedido { Ligar, Iniciar, Desligar, Executar, Configurar }
 
 /// O que esta debaixo do mouse enquanto se arrasta: a chave e o caminho de um item, ou o fundo.
 #[derive(Clone, PartialEq)]
@@ -619,8 +619,8 @@ unsafe fn fazer(h: HWND, f: Fazer, p: POINT) {
             Fazer::Executar => crate::executar::abrir(),
             Fazer::VerNoView => if let Some(c) = caminhos.first() { crate::casa::ver(c); },
             Fazer::Tarefas => crate::casa::pedir_task(),
-            Fazer::Papel => ajustar::abrir(ajustar::Pagina::Papel),
-            Fazer::Telas => ajustar::abrir(ajustar::Pagina::Telas),
+            Fazer::Papel => ajustar::abrir(crate::config::Pagina::Papel),
+            Fazer::Telas => ajustar::abrir(crate::config::Pagina::Telas),
             Fazer::Widget => crate::casa::pedir_tv(if crate::tv::janela::aberto() { crate::tv::janela::Pedido::Widget } else { crate::tv::janela::Pedido::Cenarios }),
             Fazer::Reler => e.reler(),
             Fazer::Voltar => desligar(e),
@@ -698,7 +698,7 @@ pub fn abrir(pedido: Pedido, ensaio: Option<(String, Vec<RECT>)>) -> windows::co
         let mut e = Box::new(Estado::novo(aj, ensaio.as_ref().map_or_else(casco::pastas, |x| vec![x.0.clone()]), ensaio.as_ref().map_or(vec![], |x| x.1.clone())));
         match pedido {
             Pedido::Desligar => { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::algum()); return Ok(()); }
-            Pedido::Executar => return Ok(()),
+            Pedido::Executar | Pedido::Configurar => return Ok(()),
             Pedido::Iniciar if !e.aj.ligada && ensaio.is_none() => return Ok(()),
             Pedido::Ligar => ligar(&mut e),
             _ => {}
@@ -801,7 +801,7 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
         let Some(e) = da() else { return DefWindowProcW(h, m, w, l) };
         let parar = |t: usize| { let _ = KillTimer(Some(h), t); };
         match m {
-            PEDIDO => match w.0 { 0 => ligar(e), 2 => desligar(e), 3 => crate::executar::abrir(), _ => {} },
+            PEDIDO => match w.0 { 0 => ligar(e), 2 => desligar(e), 3 => crate::executar::abrir(), 4 => ajustar::abrir(*crate::casa::PAGINA.lock().unwrap()), _ => {} },
             IMAGEM => { let c = Box::from_raw(l.0 as *mut Chegada); e.chegou(*c); }
             MUDOU => { SetTimer(Some(h), if w.0 < e.pastas.len() { RELER } else { PAPEL }, if w.0 < e.pastas.len() { 120 } else { 700 }, None); }
             LIXO => { casco::LIXEIRA_MUDOU.fetch_add(1, SeqCst); let c = casco::lixeira_cheia(); if c != e.cheia { e.cheia = c; e.sujar_este(&LIXEIRA.to_lowercase()); } }
@@ -988,7 +988,7 @@ pub fn fotos(pasta: &str, destino: &str, telas: Vec<RECT>) -> windows::core::Res
         Ok(())
     };
     menu(itens_do_menu(&e, ler_de_fora(HWND::default(), &[], pasta).as_ref()), "fundo", tema_claro())?;
-    for claro in [false, true] { ajustar::foto(&format!("{destino}/ajustes-papel-{claro}.bmp"), ajustar::Pagina::Papel, claro)?; ajustar::foto(&format!("{destino}/ajustes-telas-{claro}.bmp"), ajustar::Pagina::Telas, claro)?; }
+    for claro in [false, true] { for (p, ..) in crate::config::PAGINAS { ajustar::foto(&format!("{destino}/ajustes-{}-{claro}.bmp", format!("{p:?}").to_lowercase()), p, claro)?; } }
     menu(vec![menu::Item { inativo: true, ..item(TELA, "Manter a tela assim?", false, Fazer::Nada) }, risco(), menu::Item { ponta: "Enter".into(), ..item("", "Manter", false, Fazer::Sim) }, menu::Item { ponta: "15 s".into(), ..item("", "Voltar como estava", false, Fazer::Nada) }], "manter", false)?;
     for (n, (q, erro)) in [("", ""), ("ser", ""), (r"%SystemRoot%\Sys", ""), ("fotoxop", "Não achei “fotoxop”. Confira se o nome está certo.")].into_iter().enumerate() { crate::executar::foto(&format!("{destino}/executar-{n}.bmp"), q, erro, n == 1)?; }
     if let [a, b, ..] = &e.itens.iter().filter(|i| i.tipo != Tipo::Pasta && !i.sistema()).map(|i| i.caminho.clone()).collect::<Vec<_>>()[..] { andamento::fotos(destino, a, b)?; }

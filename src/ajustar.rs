@@ -1,12 +1,13 @@
-//! A janela de ajustes: o papel de parede, com galeria, e as telas, com o mapa dos monitores.
+//! As Configuracoes: o papel de parede, com galeria, as telas, com o mapa dos monitores, e as paginas em lista de `config.rs`.
 use crate::ajustes::{TESTE, tema_claro};
 use crate::casco;
-use crate::janela::{self, FIGURA, Fazer, PASTA, TELA, em_paginas, provar};
+use crate::config::{self, Fim, PAGINAS, Pagina};
+use crate::janela::{self, Fazer, PASTA, em_paginas, provar};
 use crate::menu::{self, HALO, entregar_desenho, item, moldura};
 use crate::papel::{self, Monitor};
 use crate::tela::*;
 use crate::telas::{self, Ajuste, Caixa, Muda};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::os::windows::fs::MetadataExt;
 use std::path::Path;
@@ -32,17 +33,18 @@ const COLUNAS: usize = 4;
 const VAO: f32 = 12.0;
 const IMAGEM: u32 = WM_APP + 1;
 const FAZER: u32 = WM_APP + 2;
+const CHEGOU: u32 = WM_APP + 3;
+const ICONE: u32 = WM_APP + 4;
+const VIVA: usize = 2;
 const RELER: usize = 1;
 const BRANCO: Tinta = tinta(0xFFFFFFFF);
 const CORES: [u32; 8] = [0x000000, 0x2B2B2E, 0xFFFFFF, 0x1E3A5F, 0x0A64C8, 0x0E7C7B, 0x5B3A9E, 0x8A2438];
 const TEMPOS: [(u32, &str); 7] = [(0, "Desligado"), (60_000, "A cada minuto"), (600_000, "A cada 10 minutos"), (1_800_000, "A cada 30 minutos"), (3_600_000, "A cada hora"), (21_600_000, "A cada 6 horas"), (86_400_000, "Uma vez por dia")];
 const GIROS: [&str; 4] = ["Paisagem", "Retrato", "Paisagem invertida", "Retrato invertido"];
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pagina { Papel, Telas }
 #[derive(Clone, PartialEq, Debug)]
-enum Toque { Fechar, Pag(Pagina), Alvo(Option<usize>), Encaixe, Cor(usize), Tempo, Embaralhar, Subir, Ir(String), Pasta(usize), Imagem(usize), Monitor(usize), Resolucao, Frequencia, Escala, Giro, Principal, Identificar, Cenarios }
-impl Toque { fn abre_lista(&self) -> bool { matches!(self, Toque::Encaixe | Toque::Tempo | Toque::Resolucao | Toque::Frequencia | Toque::Escala | Toque::Giro) } }
+enum Toque { Fechar, Pag(Pagina), Alvo(Option<usize>), Encaixe, Cor(usize), Tempo, Embaralhar, Subir, Ir(String), Pasta(usize), Imagem(usize), Monitor(usize), Resolucao, Frequencia, Escala, Giro, Principal, Identificar, Cenarios, Cfg(config::Ordem) }
+impl Toque { fn abre_lista(&self) -> bool { matches!(self, Toque::Encaixe | Toque::Tempo | Toque::Resolucao | Toque::Frequencia | Toque::Escala | Toque::Giro) || matches!(self, Toque::Cfg(o) if o.abre_lista()) } }
 struct Arrasto { n: usize, de: (f32, f32), agora: (i32, i32), k: f32 }
 
 struct Painel {
@@ -51,6 +53,7 @@ struct Painel {
     pasta: String, pastas: Vec<String>, imagens: Vec<String>, rola: f32,
     figs: HashMap<String, Option<ID2D1Bitmap>>, pedidas: RefCell<HashSet<String>>, oficina: Option<Sender<casco::Pedido>>,
     telas: Vec<telas::Tela>, qual: usize, arrasto: Option<Arrasto>,
+    d: config::Dados, desce: f32, alto: Cell<f32>, lendo: Option<Pagina>, barra: Option<(config::Ordem, Area)>, retratos: RefCell<HashMap<usize, Option<ID2D1Bitmap>>>, ultimo: Option<f32>,
 }
 static PAINEL: AtomicIsize = AtomicIsize::new(0);
 fn alca(h: isize) -> HWND { HWND(h as *mut _) }
@@ -69,7 +72,7 @@ fn no_mapa(v: &[Caixa], q: Area) -> (Vec<Area>, f32) {
 
 impl Painel {
     fn novo(h: isize, k: f32, pag: Pagina) -> windows::core::Result<Painel> {
-        let mut p = Painel { h, tela: Tela::nova(true)?, claro: tema_claro(), k, pag, sobre: None, nota: String::new(), fonte: papel::fonte(), mons: vec![], papeis: vec![], medidas: HashMap::new(), modo: 0, cor: 0, tempo: 0, embaralha: false, alvo: None, pasta: String::new(), pastas: vec![], imagens: vec![], rola: 0.0, figs: HashMap::new(), pedidas: Default::default(), oficina: None, telas: vec![], qual: 0, arrasto: None };
+        let mut p = Painel { h, tela: Tela::nova(true)?, claro: tema_claro(), k, pag, sobre: None, nota: String::new(), fonte: papel::fonte(), mons: vec![], papeis: vec![], medidas: HashMap::new(), modo: 0, cor: 0, tempo: 0, embaralha: false, alvo: None, pasta: String::new(), pastas: vec![], imagens: vec![], rola: 0.0, figs: HashMap::new(), pedidas: Default::default(), oficina: None, telas: vec![], qual: 0, arrasto: None, d: Default::default(), desce: 0.0, alto: Cell::new(0.0), lendo: None, barra: None, retratos: Default::default(), ultimo: None };
         p.reler();
         // Comeca na pasta da imagem em uso.
         let daqui = p.papeis.iter().filter_map(|c| Path::new(c).parent()).find(|c| c.is_dir()).map(|c| c.display().to_string());
@@ -131,14 +134,14 @@ impl Painel {
         if pinta {
             moldura(d, LARGO + HALO * 2.0, ALTO + HALO * 2.0, self.claro);
             d.cortar(area(HALO, HALO, LATERAL, ALTO), || d.cheio(area(HALO + 1.0, HALO + 1.0, LATERAL + 20.0, ALTO - 2.0), 11.0, tinta(if self.claro { 0x0C000000 } else { 0x0AFFFFFF })));
-            d.texto("Ajustes", area(HALO + 22.0, HALO + 22.0, LATERAL - 40.0, 26.0), 16.0, true, Lado::Esq, t.texto);
+            d.texto("Configurações", area(HALO + 22.0, HALO + 22.0, LATERAL - 40.0, 26.0), 16.0, true, Lado::Esq, t.texto);
         }
-        for (i, (p, texto, icone)) in [(Pagina::Papel, "Papel de parede", FIGURA), (Pagina::Telas, "Telas", TELA)].into_iter().enumerate() {
+        for (i, (p, texto, simbolo, cores)) in PAGINAS.into_iter().enumerate() {
             let a = area(HALO + 12.0, HALO + 64.0 + i as f32 * 40.0, LATERAL - 24.0, 36.0);
             if pinta {
                 let aqui = self.pag == p;
                 if aqui { d.cheio(a, 9.0, t.destaque); } else if em(&Toque::Pag(p)) { d.cheio(a, 9.0, t.sobre); }
-                d.colorido(icone, area(a.x + 10.0, a.y + 8.0, 20.0, 20.0));
+                d.azulejo(area(a.x + 9.0, a.y + 7.0, 22.0, 22.0), cores, simbolo);
                 d.texto(texto, area(a.x + 40.0, a.y, a.w - 48.0, a.h), 13.0, false, Lado::Esq, if aqui { BRANCO } else { t.texto });
             }
             r.push((a, Toque::Pag(p)));
@@ -149,10 +152,11 @@ impl Painel {
             let e = em(&Toque::Fechar);
             if e { d.cheio(f, 14.0, tinta(0xFFC42B1C)); }
             d.simbolo("\u{E8BB}", f, 10.0, if e { BRANCO } else { t.fraco });
-            d.texto(if self.pag == Pagina::Papel { "Papel de parede" } else { "Telas" }, area(x, y + 20.0, 300.0, 30.0), 20.0, true, Lado::Esq, t.texto);
+            d.texto(self.pag.nome(), area(x, y + 20.0, 300.0, 30.0), 20.0, true, Lado::Esq, t.texto);
             if !self.nota.is_empty() { d.texto(&self.nota, area(x + 200.0, y + 20.0, w - 250.0, 30.0), 12.0, false, Lado::Dir, tinta(if self.claro { 0xFFC42B1C } else { 0xFFFF8A80 })); }
         }
         r.push((f, Toque::Fechar));
+        if self.pag.em_lista() { self.em_lista(pinta, &mut r); return r; }
         // Uma linha de cartao: nome a esquerda e o valor, com a seta de quem abre uma lista.
         let linha = |r: &mut Vec<(Area, Toque)>, a: Area, i: usize, nome: &str, valor: &str, q: Option<Toque>| {
             if pinta {
@@ -296,6 +300,128 @@ impl Painel {
         botao(&mut r, area(x + 198.0, y, 170.0, 32.0), "Cenários de telas…", false, Toque::Cenarios);
         r
     }
+    /// Onde rolam as paginas em lista.
+    fn vista(&self) -> Area { let topo = if self.pag == Pagina::Apps { 106.0 } else { 62.0 }; area(HALO + LATERAL + 24.0, HALO + topo, LARGO - LATERAL - 48.0, ALTO - topo - 14.0) }
+    fn descer(&mut self, d: f32) { self.desce = (self.desce + d).clamp(0.0, (self.alto.get() - self.vista().h).max(0.0)); }
+    /// Uma pagina de `config.rs`: cartoes com linhas.
+    fn em_lista(&self, pinta: bool, r: &mut Vec<(Area, Toque)>) {
+        let (d, t, g) = (&self.tela, tema(self.claro), self.vista());
+        let em = |q: &config::Ordem| matches!(&self.sobre, Some(Toque::Cfg(o)) if o == q);
+        let cartao = tinta(if self.claro { 0xB0FFFFFF } else { 0x12FFFFFF });
+        let trilho = tinta(if self.claro { 0x30000000 } else { 0x40FFFFFF });
+        if self.pag == Pagina::Apps && pinta {
+            let a = area(g.x, HALO + 62.0, g.w, 32.0);
+            d.cheio(a, 9.0, cartao);
+            d.simbolo("\u{E721}", area(a.x + 8.0, a.y, 18.0, a.h), 12.0, t.fraco);
+            d.texto(&if self.d.filtro.is_empty() { "Digite para procurar".to_string() } else { format!("{}|", self.d.filtro) }, area(a.x + 32.0, a.y, a.w - 180.0, a.h), LETRA, false, Lado::Esq, if self.d.filtro.is_empty() { t.fraco } else { t.texto });
+            if !self.d.apps.is_empty() { d.texto(&match config::filtrados(&self.d).len() { 1 => "1 aplicativo".into(), n => format!("{n} aplicativos") }, area(a.x + a.w - 150.0, a.y, 138.0, a.h), 11.5, false, Lado::Dir, t.fraco); }
+        }
+        // O mesmo botao em centenas de linhas: mede uma vez so.
+        let mut medido = (String::new(), 0.0);
+        let mut corpo = || {
+            let mut y = g.y + 2.0 - self.desce;
+            for b in config::montar(self.pag, &self.d) {
+                if !b.titulo.is_empty() { if pinta { d.texto(&b.titulo, area(g.x + 2.0, y, g.w, 24.0), 13.0, true, Lado::Esq, t.texto); } y += 28.0; }
+                let alta = |l: &config::Linha| if l.nota.is_empty() { LINHA } else { 50.0 };
+                if !b.linhas.is_empty() && pinta { d.cheio(area(g.x, y, g.w, b.linhas.iter().map(alta).sum()), 10.0, cartao); }
+                for (i, l) in b.linhas.iter().enumerate() {
+                    let a = area(g.x, y, g.w, alta(l));
+                    y += a.h;
+                    let pega = match (&l.fim, &l.ordem) {
+                        // So o botao responde: a linha inteira desinstalaria sem querer.
+                        (Fim::Botao(n), Some(_)) => { if medido.0 != *n { medido = (n.to_string(), d.medida(n, LETRA, false).ceil() + 26.0); } let w = medido.1; area(a.x + a.w - w - 10.0, a.y + (a.h - 26.0) / 2.0, w, 26.0) }
+                        (Fim::Senha, Some(_)) => area(a.x + a.w - 96.0, a.y + 6.0, 86.0, 26.0),
+                        (Fim::Barra(..), Some(_)) => area(a.x + a.w * 0.42, a.y, a.w * 0.58 - 62.0, a.h),
+                        _ => a,
+                    };
+                    let do_simbolo = area(a.x + 6.0, a.y + (a.h - 30.0) / 2.0, 30.0, 30.0);
+                    if let Some(o) = &l.do_simbolo { r.push((do_simbolo, Toque::Cfg(o.clone()))); }
+                    if let Some(o) = &l.ordem { r.push((pega, Toque::Cfg(o.clone()))); }
+                    // Fora da vista nada se desenha: sao centenas de aplicativos.
+                    if !pinta || a.y + a.h < g.y || a.y > g.y + g.h { continue; }
+                    let e = l.ordem.as_ref().is_some_and(em);
+                    if e && pega.w == a.w { d.cheio(a, 10.0, t.sobre); } else if i > 0 { d.linha(a.x + 12.0, a.y, a.w - 24.0, t.sobre); }
+                    let mut tx = a.x + 14.0;
+                    if l.do_simbolo.as_ref().is_some_and(em) { d.cheio(do_simbolo, 8.0, t.sobre); }
+                    if let Some(f) = l.figura.as_ref().filter(|_| !matches!(l.fim, Fim::Barra(_, true))) {
+                        let mut v = self.retratos.borrow_mut();
+                        if let Some(b) = v.entry(f.id).or_insert_with(|| d.imagem(f.w, f.h, &(f.pontos)())) { d.por(b, area(a.x + 11.0, a.y + (a.h - 22.0) / 2.0, 22.0, 22.0), 1.0); }
+                        tx = a.x + 44.0;
+                    } else if !l.simbolo.is_empty() { d.simbolo(l.simbolo, area(a.x + 11.0, a.y, 22.0, a.h), 15.0, t.texto); tx = a.x + 44.0; }
+                    let fim = match &l.fim { Fim::Barra(..) | Fim::Botao(_) => pega.x - 12.0, Fim::Valor(v) | Fim::Lista(v) => a.x + a.w - (d.medida(v, LETRA, false).ceil() + 44.0).min(a.w * 0.72), _ => a.x + a.w - 60.0 };
+                    let (ny, nh) = if l.nota.is_empty() { (a.y, a.h) } else { (a.y + 7.0, 19.0) };
+                    d.texto(&l.nome, area(tx, ny, (fim - tx).max(20.0), nh), LETRA, false, Lado::Esq, t.texto);
+                    if !l.nota.is_empty() { d.texto(&l.nota, area(tx, a.y + 26.0, (fim - tx).max(20.0), 16.0), 11.0, false, Lado::Esq, t.fraco); }
+                    let dir = a.x + a.w;
+                    match &l.fim {
+                        Fim::Nada => {}
+                        Fim::Valor(v) => d.texto(v, area(fim, a.y, dir - fim - 14.0, a.h), LETRA, false, Lado::Dir, t.fraco),
+                        Fim::Lista(v) => { d.simbolo("\u{E70D}", area(dir - 24.0, a.y, 12.0, a.h), 8.0, t.fraco); d.texto(v, area(fim, a.y, dir - fim - 32.0, a.h), LETRA, false, Lado::Dir, t.fraco); }
+                        Fim::Fora => d.simbolo("\u{E8A7}", area(dir - 30.0, a.y, 16.0, a.h), 11.0, t.fraco),
+                        Fim::Marca(sim) => if *sim { d.simbolo("\u{E73E}", area(dir - 32.0, a.y, 18.0, a.h), 13.0, t.destaque); },
+                        Fim::Chave(sim) => { let p = area(dir - 48.0, a.y + (a.h - 20.0) / 2.0, 36.0, 20.0); d.cheio(p, 10.0, if *sim { t.destaque } else { trilho }); d.bola(p.x + if *sim { 26.0 } else { 10.0 }, p.y + 10.0, 8.0, BRANCO); }
+                        Fim::Botao(n) => { d.cheio(pega, 8.0, t.sobre); if e { d.cheio(pega, 8.0, t.sobre); } d.texto(n, pega, LETRA, false, Lado::Meio, t.texto); }
+                        Fim::Senha => {
+                            let c = area(tx, a.y + 6.0, pega.x - tx - 10.0, 26.0);
+                            d.contorno(c, 7.0, t.destaque, 1.5);
+                            let n = self.d.senha.as_ref().map_or(0, |s| s.1.chars().count());
+                            d.texto(&if n == 0 { "Digite a senha da rede".to_string() } else { format!("{}|", "•".repeat(n)) }, area(c.x + 10.0, c.y, c.w - 20.0, c.h), LETRA, false, Lado::Esq, if n == 0 { t.fraco } else { t.texto });
+                            d.cheio(pega, 8.0, t.destaque);
+                            d.texto("Conectar", pega, LETRA, false, Lado::Meio, BRANCO);
+                        }
+                        Fim::Barra(v, mudo) => {
+                            let (m, w) = (pega.y + pega.h / 2.0, pega.w - 16.0);
+                            let v = v.clamp(0.0, 1.0);
+                            d.cheio(area(pega.x + 8.0, m - 2.0, w, 4.0), 2.0, trilho);
+                            d.cheio(area(pega.x + 8.0, m - 2.0, w * v, 4.0), 2.0, if *mudo { t.fraco } else { t.destaque });
+                            d.bola(pega.x + 8.0 + w * v, m, if e { 9.0 } else { 8.0 }, tinta(0x30000000));
+                            d.bola(pega.x + 8.0 + w * v, m, if e { 8.0 } else { 7.0 }, BRANCO);
+                            d.texto(&if *mudo { "Mudo".to_string() } else { format!("{:.0}%", v * 100.0) }, area(dir - 56.0, a.y, 44.0, a.h), 11.5, false, Lado::Dir, t.fraco);
+                        }
+                    }
+                }
+                if !b.nota.is_empty() { for n in d.quebrar(&b.nota, g.w - 8.0, 11.5) { if pinta { d.texto(&n, area(g.x + 2.0, y + 6.0, g.w - 4.0, 18.0), 11.5, false, Lado::Esq, t.fraco); } y += 18.0; } y += 6.0; }
+                y += 14.0;
+            }
+            self.alto.set(y + self.desce - g.y);
+        };
+        if pinta { d.cortar(area(g.x - 4.0, g.y, g.w + 8.0, g.h), &mut corpo); } else { corpo(); }
+        let total = self.alto.get();
+        if pinta && total > g.h { let h = (g.h * g.h / total).max(30.0); d.cheio(area(g.x + g.w + 8.0, g.y + (g.h - h) * self.desce / (total - g.h), 5.0, h), 2.5, tinta(if self.claro { 0x40000000 } else { 0x50FFFFFF })); }
+    }
+    /// Le a pagina em outra linha; a resposta chega por mensagem.
+    fn ler(&mut self) {
+        if self.h == 0 || !self.pag.em_lista() || self.pag == Pagina::Windows || self.lendo.is_some() { return; }
+        let (h, p) = (self.h, self.pag);
+        self.lendo = Some(p);
+        casco::em_outra_linha(move || {
+            if p == Pagina::Rede { crate::bar::redes::procurar(); }
+            mandar(h, CHEGOU, Box::new((p, config::ler(p))));
+        });
+    }
+    fn ir_para(&mut self, x: Pagina) { if self.pag != x { self.pag = x; self.desce = 0.0; self.d.senha = None; self.d.filtro.clear(); self.nota.clear(); } self.sobre = None; self.ler(); }
+    /// Faz fora daqui e le de novo no fim.
+    fn mandar_fazer(&mut self, f: config::Chegada2) {
+        let (h, p) = (self.h, self.pag);
+        if h == 0 || TESTE.load(SeqCst) { return; }
+        casco::em_outra_linha(move || { let r = f(); mandar(h, FEITO, Box::new(r)); mandar(h, CHEGOU, Box::new((p, config::ler(p)))); });
+    }
+    fn por_barra(&mut self, x: f32) {
+        let Some((o, a)) = self.barra.clone() else { return };
+        // Sem som novo a cada ponto: de 1 em 1%.
+        let v = (((x - a.x - 8.0) / (a.w - 16.0)).clamp(0.0, 1.0) * 100.0).round() / 100.0;
+        if let Some(f) = config::arrastar(&o, v, &mut self.d) { if !TESTE.load(SeqCst) && self.ultimo != Some(v) { self.ultimo = Some(v); casco::em_outra_linha(f); } }
+    }
+    /// Os icones dos aplicativos chegam aos poucos.
+    fn pedir_icones(&self) {
+        let (h, v) = (self.h, self.d.apps.iter().map(|a| a.chave.clone()).filter(|c| !self.d.icones.contains_key(c)).collect::<Vec<_>>());
+        if h == 0 || v.is_empty() { return; }
+        casco::em_outra_linha(move || for lote in v.chunks(12) {
+            if PAINEL.load(SeqCst) == 0 { return; }
+            let achados: Vec<_> = lote.iter().filter_map(|c| Some((c.clone(), config::icone(c)?))).collect();
+            mandar(h, ICONE, Box::new(achados));
+        });
+    }
     /// O papel deste monitor em miniatura, encaixado como na tela de verdade.
     fn previa(&self, n: usize, a: Area, k: f32, todos: RECT) {
         let d = &self.tela;
@@ -315,12 +441,15 @@ impl Painel {
     }
     fn achar(&self, l: LPARAM) -> (Option<Toque>, (f32, f32)) {
         let p = ((l.0 as i16) as f32 / self.k, ((l.0 >> 16) as i16) as f32 / self.k);
-        (self.montar(false).into_iter().find(|a| a.0.tem(p.0, p.1)).map(|a| a.1), p)
+        // O que rolou para fora da vista nao responde.
+        let v = self.vista();
+        (self.montar(false).into_iter().find(|a| a.0.tem(p.0, p.1) && (!matches!(a.1, Toque::Cfg(_)) || v.tem(p.0, p.1))).map(|a| a.1), p)
     }
     /// As opcoes de uma linha que abre lista.
     fn lista(&self, q: &Toque) -> Vec<menu::Item> {
         let i = |texto: String, marcado, n| item("", texto, marcado, Fazer::Escolha(n));
         match q {
+            Toque::Cfg(o) => { let (v, atual) = config::lista(o, &self.d); v.into_iter().enumerate().map(|(n, t)| i(t, atual == Some(n), n)).collect() }
             Toque::Encaixe => papel::MODOS.iter().enumerate().map(|(n, m)| i(m.1.into(), n == self.modo, n)).collect(),
             Toque::Tempo => TEMPOS.iter().enumerate().map(|(n, m)| i(m.1.into(), m.0 == self.tempo, n)).collect(),
             _ => {
@@ -348,7 +477,7 @@ impl Painel {
 /// Abre nesta pagina, ou traz para ela a que ja estava aberta.
 pub unsafe fn abrir(pag: Pagina) {
     unsafe {
-        if let Some(p) = dele() { p.pag = pag; p.sobre = None; pintar(p, None); let _ = SetForegroundWindow(alca(p.h)); return; }
+        if let Some(p) = dele() { p.ir_para(pag); pintar(p, None); let _ = ShowWindow(alca(p.h), SW_SHOW); let _ = SetForegroundWindow(alca(p.h)); return; }
         let Ok(eu) = GetModuleHandleW(None) else { return };
         let classe = if TESTE.load(SeqCst) { w!("MacDesk.Ajustes.Teste") } else { w!("MacDesk.Ajustes") };
         RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), lpszClassName: classe, ..Default::default() });
@@ -362,10 +491,12 @@ pub unsafe fn abrir(pag: Pagina) {
         let k = cabe(dx as f32 / 96.0, i.rcWork);
         let (w, h) = medida(k);
         let onde = POINT { x: i.rcWork.left + (i.rcWork.right - i.rcWork.left - w) / 2, y: i.rcWork.top + (i.rcWork.bottom - i.rcWork.top - h) / 2 };
-        let Ok(j) = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_LAYERED, classe, w!("Ajustes da área de trabalho"), WS_POPUP | WS_SYSMENU, onde.x, onde.y, w, h, None, None, Some(eu.into()), None) else { return };
+        let Ok(j) = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_LAYERED, classe, w!("Configurações"), WS_POPUP | WS_SYSMENU, onde.x, onde.y, w, h, None, None, Some(eu.into()), None) else { return };
         let Ok(mut p) = Painel::novo(j.0 as isize, k, pag) else { let _ = DestroyWindow(j); return };
         p.oficina = Some(casco::oficina(j, IMAGEM));
         PAINEL.store(Box::into_raw(Box::new(p)) as isize, SeqCst);
+        if let Some(p) = dele() { p.ler(); }
+        SetTimer(Some(j), VIVA, 2500, None);
         if let Some(p) = dele() { pintar(p, Some(onde)); }
         let _ = ShowWindow(j, SW_SHOW);
         let _ = SetForegroundWindow(j);
@@ -388,6 +519,27 @@ unsafe fn ajeitar(p: &mut Painel) {
     }
 }
 
+const FEITO: u32 = WM_APP + 5;
+fn mandar<T: Send>(h: isize, m: u32, o: Box<T>) { let p = Box::into_raw(o); unsafe { if PostMessageW(Some(alca(h)), m, WPARAM(0), LPARAM(p as isize)).is_err() { drop(Box::from_raw(p)); } } }
+unsafe fn cumprir(o: config::Ordem) {
+    unsafe {
+        let Some(p) = dele() else { return };
+        match &o {
+            config::Ordem::DoWindows(q) => { casco::abrir_no_windows(&format!("ms-settings:{q}")); return; }
+            config::Ordem::Copiar => { crate::task::acoes::copiar(alca(p.h), &config::informacoes(&p.d)); p.nota = "Copiado.".into(); }
+            config::Ordem::Desinstalar(c) => {
+                let Some(nome) = p.d.apps.iter().find(|a| a.chave == *c).map(|a| a.nome.clone()) else { return };
+                // Nenhuma resposta vem marcada: um Enter distraido nao remove nada.
+                let v = vec![menu::Item { inativo: true, ..item(crate::janela::LIXO_CHEIO, format!("Desinstalar {nome}?"), false, Fazer::Nada) }, menu::risco(), item("", "Desinstalar", false, Fazer::Sim), item("", "Cancelar", false, Fazer::Nada)];
+                if !matches!(menu::escolher(v), Fazer::Sim) { return; }
+                let Some(p) = dele() else { return };
+                if let Some(f) = config::tocar(o, &mut p.d) { p.mandar_fazer(f); }
+            }
+            _ => { if let Some(f) = config::tocar(o, &mut p.d) { p.mandar_fazer(f); } }
+        }
+        if let Some(p) = dele() { pintar(p, None); }
+    }
+}
 /// Listas e perguntas rodam as mensagens por dentro: o painel nao pode estar em uso enquanto isso, e pode ter fechado depois.
 unsafe fn tocar(q: Toque) {
     unsafe {
@@ -402,6 +554,7 @@ unsafe fn tocar(q: Toque) {
             let _ = SetForegroundWindow(h);
             let Fazer::Escolha(n) = r else { return };
             match q {
+                Toque::Cfg(o) => if let Some(f) = config::escolher(&o, n, &mut p.d) { p.mandar_fazer(f); },
                 Toque::Encaixe => { p.modo = n; p.no_papel(|d| papel::trocar_modo(d, papel::MODOS[n].0)); }
                 Toque::Tempo => { p.tempo = TEMPOS[n].0; let (tempo, emb, pasta, agora) = (p.tempo, p.embaralha, p.pasta.clone(), p.mons.iter().map(|m| m.id.clone()).zip(p.papeis.clone()).collect::<Vec<_>>());
                     if tempo > 0 && p.imagens.len() < 2 && p.pastas.is_empty() { p.reler_papel(); p.nota = "Escolha antes uma pasta com imagens.".into(); }
@@ -418,7 +571,8 @@ unsafe fn tocar(q: Toque) {
         }
         match q {
             Toque::Fechar => { let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0)); return; }
-            Toque::Pag(x) => p.pag = x,
+            Toque::Pag(x) => p.ir_para(x),
+            Toque::Cfg(o) => return cumprir(o),
             Toque::Alvo(x) => p.alvo = if p.alvo == x { None } else { x },
             Toque::Cor(i) => { p.cor = CORES[i]; p.no_papel(|d| papel::por_cor(d, CORES[i])); }
             Toque::Embaralhar => { p.embaralha = !p.embaralha; let (t, e) = (p.tempo, p.embaralha); p.no_papel(|d| papel::ajustar_rodizio(d, t, e)); }
@@ -467,14 +621,46 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
         match m {
             IMAGEM => { let c = Box::from_raw(l.0 as *mut casco::Chegada); let b = if c.w > 0 { p.tela.imagem(c.w, c.h, &c.pontos) } else { None }; p.figs.insert(c.chave, b); pintar(p, None); }
             FAZER => if w.0 == 1 { soltar() },
+            CHEGOU => {
+                let (q, f) = *Box::from_raw(l.0 as *mut (Pagina, config::Chegada));
+                if p.lendo == Some(q) { p.lendo = None; }
+                // Enquanto a pessoa arrasta uma barra, vale o que ela esta fazendo.
+                if p.barra.is_none() {
+                    f(&mut p.d);
+                    if !p.d.lidas.contains(&q) { p.d.lidas.push(q); }
+                    p.d.mexendo = None;
+                    if q == Pagina::Apps { p.pedir_icones(); }
+                    if q == p.pag { p.descer(0.0); pintar(p, None); }
+                }
+                // Trocou de pagina no meio da leitura.
+                if q != p.pag && !p.d.lidas.contains(&p.pag) { p.ler(); }
+            }
+            FEITO => { p.nota = *Box::from_raw(l.0 as *mut String); p.d.ligando.clear(); pintar(p, None); }
+            ICONE => { p.d.icones.extend(*Box::from_raw(l.0 as *mut Vec<(String, std::sync::Arc<crate::task::icones::Icone>)>)); if p.pag == Pagina::Apps { pintar(p, None); } }
+            WM_TIMER if w.0 == VIVA => if p.pag.viva() && p.barra.is_none() && !IsIconic(h).as_bool() { p.ler(); },
+            WM_CHAR => {
+                let c = char::from_u32(w.0 as u32).unwrap_or('\0');
+                let campo = if let Some(s) = &mut p.d.senha { &mut s.1 } else if p.pag == Pagina::Apps { &mut p.d.filtro } else { return LRESULT(0) };
+                if c == '\u{8}' { campo.pop(); } else if !c.is_control() && campo.chars().count() < 63 { campo.push(c); } else { return LRESULT(0); }
+                p.desce = if p.d.senha.is_some() { p.desce } else { 0.0 };
+                pintar(p, None);
+            }
             WM_MOUSEMOVE => {
                 let (q, onde) = p.achar(l);
+                if p.barra.is_some() { p.por_barra(onde.0); pintar(p, None); return LRESULT(0); }
                 if let Some(a) = &mut p.arrasto { if let Some(t) = p.telas.get(a.n) { a.agora = (t.x + ((onde.0 - a.de.0) / a.k) as i32, t.y + ((onde.1 - a.de.1) / a.k) as i32); pintar(p, None); } return LRESULT(0); }
                 if q != p.sobre { p.sobre = q; pintar(p, None); }
                 let _ = TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 });
             }
             WM_MOUSELEAVE => if p.arrasto.is_none() && p.sobre.take().is_some() { pintar(p, None); },
             WM_LBUTTONDOWN => match p.achar(l) {
+                (Some(Toque::Cfg(o)), de) if o.barra() => {
+                    let Some(a) = p.montar(false).into_iter().find(|a| a.1 == Toque::Cfg(o.clone())).map(|a| a.0) else { return LRESULT(0) };
+                    p.barra = Some((o, a)); p.ultimo = None;
+                    SetCapture(h);
+                    p.por_barra(de.0);
+                    pintar(p, None);
+                }
                 (Some(Toque::Monitor(n)), de) => {
                     p.qual = n;
                     let k = no_mapa(&p.caixas(), area(0.0, 0.0, LARGO - LATERAL - 48.0 - 120.0, 250.0 - 56.0)).1;
@@ -485,14 +671,25 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                 (None, _) => { let _ = ReleaseCapture(); SendMessageW(h, WM_NCLBUTTONDOWN, Some(WPARAM(HTCAPTION as usize)), Some(LPARAM(0))); }
                 _ => {}
             },
-            WM_LBUTTONUP => if p.arrasto.is_some() { let _ = ReleaseCapture(); let _ = PostMessageW(Some(h), FAZER, WPARAM(1), LPARAM(0)); } else if let (Some(q), _) = p.achar(l) { if !matches!(q, Toque::Monitor(_)) { tocar(q); } },
-            WM_MOUSEWHEEL => if p.pag == Pagina::Papel { p.rolar(-((w.0 >> 16) as i16) as f32 / 120.0 * 90.0); p.sobre = None; pintar(p, None); },
+            WM_CAPTURECHANGED => p.barra = None,
+            WM_LBUTTONUP => if p.barra.is_some() { p.ultimo = None; p.por_barra(p.achar(l).1.0); p.barra = None; let _ = ReleaseCapture(); pintar(p, None); } else if p.arrasto.is_some() { let _ = ReleaseCapture(); let _ = PostMessageW(Some(h), FAZER, WPARAM(1), LPARAM(0)); } else if let (Some(q), _) = p.achar(l) { if !matches!(q, Toque::Monitor(_)) { tocar(q); } },
+            WM_MOUSEWHEEL => if p.pag.em_lista() { p.descer(-((w.0 >> 16) as i16) as f32 / 120.0 * 90.0); p.sobre = None; pintar(p, None); } else if p.pag == Pagina::Papel { p.rolar(-((w.0 >> 16) as i16) as f32 / 120.0 * 90.0); p.sobre = None; pintar(p, None); },
             WM_KEYDOWN => {
                 let atras = GetKeyState(VK_SHIFT.0 as i32) < 0;
                 match VIRTUAL_KEY(w.0 as u16) {
+                    VK_ESCAPE if p.d.senha.take().is_some() || !std::mem::take(&mut p.d.filtro).is_empty() => pintar(p, None),
                     VK_ESCAPE => if p.arrasto.take().is_some() { let _ = ReleaseCapture(); pintar(p, None); } else { tocar(Toque::Fechar); },
                     VK_W if GetKeyState(VK_CONTROL.0 as i32) < 0 => tocar(Toque::Fechar),
+                    VK_RETURN if p.d.senha.is_some() => tocar(Toque::Cfg(config::Ordem::Entrar)),
+                    // O espaco e uma letra para quem digita.
+                    VK_SPACE if p.d.senha.is_some() || p.pag == Pagina::Apps => {}
+                    t @ (VK_LEFT | VK_RIGHT) => if let Some(Toque::Cfg(o)) = p.sobre.clone().filter(|q| matches!(q, Toque::Cfg(o) if o.barra())) {
+                        let v = match &o { config::Ordem::Volume => p.d.geral.map(|g| g.0), config::Ordem::VolumeEntrada => p.d.entrada.map(|g| g.0), config::Ordem::Programa(e) => p.d.programas.iter().find(|x| x.exe == *e).map(|x| x.nivel), _ => None };
+                        if let Some(f) = v.and_then(|v| config::arrastar(&o, (v + if t == VK_LEFT { -0.02 } else { 0.02 }).clamp(0.0, 1.0), &mut p.d)) { if !TESTE.load(SeqCst) { casco::em_outra_linha(f); } pintar(p, None); }
+                    },
                     VK_RETURN | VK_SPACE => if let Some(q) = p.sobre.clone() { if let Toque::Monitor(n) = q { p.qual = n; pintar(p, None); } else { tocar(q); } },
+                    VK_NEXT if p.pag.em_lista() => { p.descer(p.vista().h * 0.9); pintar(p, None); }
+                    VK_PRIOR if p.pag.em_lista() => { p.descer(-p.vista().h * 0.9); pintar(p, None); }
                     VK_NEXT => { p.rolar(p.galeria().h * 0.9); pintar(p, None); }
                     VK_PRIOR => { p.rolar(-p.galeria().h * 0.9); pintar(p, None); }
                     t @ (VK_TAB | VK_DOWN | VK_UP) => {
@@ -505,6 +702,8 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                         let agora = v.iter().position(|a| Some(&a.1) == p.sobre.as_ref());
                         let n = match agora { None if atras => v.len() - 1, None => 0, Some(n) => (n + if atras { v.len() - 1 } else { 1 }) % v.len() };
                         p.sobre = Some(v[n].1.clone());
+                        // A linha escolhida vem para a vista.
+                        if matches!(v[n].1, Toque::Cfg(_)) { let (a, g) = (v[n].0, p.vista()); if a.y < g.y { p.descer(a.y - g.y - 12.0); } else if a.y + a.h > g.y + g.h { p.descer(a.y + a.h - g.y - g.h + 12.0); } }
                         pintar(p, None);
                     }
                     _ => {}
@@ -546,6 +745,7 @@ unsafe fn numero(n: usize, t: &telas::Tela) {
 pub fn foto(arquivo: &str, pag: Pagina, claro: bool) -> windows::core::Result<()> {
     let mut p = Painel::novo(0, 1.0, pag)?;
     p.claro = claro;
+    if pag.em_lista() { config::ler(pag)(&mut p.d); p.d.lidas.push(pag); if pag == Pagina::Apps { for a in p.d.apps.iter().take(14) { if let Some(i) = config::icone(&a.chave) { p.d.icones.insert(a.chave.clone(), i); } } } }
     for c in p.papeis.iter().chain(p.imagens.iter().take(16)).cloned().collect::<HashSet<_>>() { let b = casco::miniatura(&c, 320).and_then(|(w, h, v)| p.tela.imagem(w, h, &v)); p.figs.insert(c, b); }
     let (w, h) = medida(1.4);
     foto_bmp(arquivo, w, h, |dc, a, b| { let _ = p.tela.pintar(dc, a, b, 1.4, tinta(0xFF5B7C99), || { p.montar(true); }); })

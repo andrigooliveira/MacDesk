@@ -1,0 +1,468 @@
+//! O que cada pagina das Configuracoes mostra e muda: rede, Bluetooth, som, aparencia, energia, aplicativos e este computador.
+//! Ler e mudar podem demorar: nunca na linha das janelas. Aqui nada se desenha.
+use crate::ajustes::{largo, numero};
+use crate::bar::{estado, redes, som};
+use crate::task::inicio;
+use std::collections::HashMap;
+use std::sync::Arc;
+use windows::Win32::Foundation::*;
+use windows::Win32::System::Power::*;
+use windows::Win32::System::Registry::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+use windows::core::{GUID, HSTRING, PCWSTR, w};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Pagina { Rede, Dentes, Som, Telas, Papel, Aparencia, Energia, Apps, Inicio, Sobre, Windows }
+use Pagina::*;
+/// Nome, simbolo e cores do azulejo.
+pub const PAGINAS: [(Pagina, &str, &str, (u32, u32)); 11] = [
+    (Rede, "Rede", "\u{E774}", (0xFF3D9BFF, 0xFF0A6FE0)), (Dentes, "Bluetooth", "\u{E702}", (0xFF3D9BFF, 0xFF0A6FE0)), (Som, "Som", "\u{E767}", (0xFFFF6482, 0xFFE8305A)),
+    (Telas, "Telas", "\u{E7F4}", (0xFF5AC8FA, 0xFF1E96D8)), (Papel, "Papel de parede", "\u{E91B}", (0xFF40D0C0, 0xFF16A394)), (Aparencia, "Aparência", "\u{E790}", (0xFF6A6A72, 0xFF3C3C42)),
+    (Energia, "Energia", "\u{E945}", (0xFF4CD964, 0xFF22A83C)), (Apps, "Aplicativos", "\u{E71D}", (0xFFFFA83D, 0xFFEE7F0B)), (Inicio, "Abrir ao ligar", "\u{E7E8}", (0xFFB07CFF, 0xFF7F45DA)),
+    (Sobre, "Este computador", "\u{E977}", (0xFFA2A7B0, 0xFF6F7580)), (Windows, "Mais do Windows", "\u{E713}", (0xFFA2A7B0, 0xFF6F7580)),
+];
+impl Pagina {
+    pub fn nome(self) -> &'static str { PAGINAS.iter().find(|p| p.0 == self).map_or("", |p| p.1) }
+    /// A rede e os aparelhos mudam sozinhos: relidas enquanto a vista.
+    pub fn viva(self) -> bool { matches!(self, Rede | Dentes | Som) }
+    /// As que ja existiam se desenham sozinhas.
+    pub fn em_lista(self) -> bool { !matches!(self, Telas | Papel) }
+}
+/// A nossa pagina para um endereco do Windows. Nada: so ele tem.
+pub fn de_endereco(e: &str) -> Option<Option<Pagina>> {
+    let e = e.strip_prefix("ms-settings:")?.to_ascii_lowercase();
+    Some(Some(match e.as_str() {
+        "" => return Some(None),
+        "network" | "network-status" | "network-wifi" | "network-ethernet" | "network-airplanemode" => Rede,
+        "bluetooth" | "connecteddevices" => Dentes, "sound" | "apps-volume" => Som, "display" => Telas, "personalization-background" => Papel, "colors" | "themes" => Aparencia,
+        "powersleep" => Energia, "appsfeatures" => Apps, "startupapps" => Inicio, "about" => Sobre, _ => return None,
+    }))
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Ordem {
+    SemFio(bool), Aviao(bool), Rede(String), Entrar, SairDaRede, Esquecer(String), Dentes(bool), Fone(GUID, bool),
+    Volume, Mudo, Saida(String), Entrada(String), VolumeEntrada, Programa(String), MudoPrograma(String, bool),
+    Claro(bool), Vidro(bool), Plano, Apagar(bool), Dormir(bool), Desinstalar(String), Junto(usize, bool), DoWindows(&'static str), Copiar,
+}
+impl Ordem {
+    pub fn abre_lista(&self) -> bool { matches!(self, Ordem::Plano | Ordem::Apagar(_) | Ordem::Dormir(_)) }
+    pub fn barra(&self) -> bool { matches!(self, Ordem::Volume | Ordem::VolumeEntrada | Ordem::Programa(_)) }
+}
+#[derive(Clone, PartialEq, Debug)]
+pub enum Fim { Nada, Valor(String), Lista(String), Chave(bool), Marca(bool), Botao(&'static str), Fora, /** De 0 a 1, e se esta mudo. */ Barra(f32, bool), Senha }
+#[derive(Clone)]
+pub struct Figura { pub id: usize, pub w: u32, pub h: u32, pub pontos: Arc<dyn Fn() -> Vec<u8>> }
+#[derive(Clone)]
+pub struct Linha { pub simbolo: &'static str, pub figura: Option<Figura>, pub nome: String, pub nota: String, pub fim: Fim, pub ordem: Option<Ordem>, /** O simbolo tambem se toca. */ pub do_simbolo: Option<Ordem> }
+#[derive(Default)]
+pub struct Bloco { pub titulo: String, pub linhas: Vec<Linha>, pub nota: String }
+
+fn l(simbolo: &'static str, nome: impl Into<String>, fim: Fim, ordem: Option<Ordem>) -> Linha { Linha { simbolo, figura: None, nome: nome.into(), nota: String::new(), fim, ordem, do_simbolo: None } }
+impl Linha { fn com(mut self, nota: impl Into<String>) -> Linha { self.nota = nota.into(); self } }
+fn b(titulo: &str, linhas: Vec<Linha>) -> Bloco { Bloco { titulo: titulo.into(), linhas, nota: String::new() } }
+fn fora(nome: &str, onde: &'static str) -> Linha { l("", nome, Fim::Fora, Some(Ordem::DoWindows(onde))) }
+
+// ---- O que foi lido ----
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct App { pub chave: String, pub nome: String, pub empresa: String, pub versao: String, pub kb: u64, pub como: Como }
+#[derive(Clone, PartialEq, Debug)]
+pub enum Como { Comando(String), Pacote(String) }
+#[derive(Default)]
+pub struct Dados {
+    pub lidas: Vec<Pagina>,
+    pub radios: redes::Radios, pub achou: redes::Achou, pub sinais: Vec<redes::Sinal>, pub cabo: Option<String>, pub ligando: String, pub senha: Option<(String, String)>,
+    pub pareados: Vec<redes::Pareado>, pub mexendo: Option<GUID>,
+    pub geral: Option<(f32, bool)>, pub saidas: Vec<som::Saida>, pub entrada: Option<(f32, bool)>, pub entradas: Vec<som::Saida>, pub programas: Vec<som::Programa>,
+    pub claro: bool, pub vidro: bool,
+    pub planos: Vec<(GUID, String)>, pub plano: GUID, pub tempos: Tempos, pub bateria: Option<(u8, bool)>,
+    pub apps: Vec<App>, pub icones: HashMap<String, Arc<crate::task::icones::Icone>>, pub filtro: String,
+    pub inicio: Vec<inicio::Item>,
+    pub computador: Vec<(String, String)>, pub discos: Vec<(String, u64, u64)>,
+}
+/// Em segundos, na tomada e na bateria. 0: nunca.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct Tempos { pub apagar: [u32; 2], pub dormir: [u32; 2] }
+pub type Chegada = Box<dyn FnOnce(&mut Dados) + Send>;
+
+/// Le uma pagina e devolve como guardar o que leu.
+pub fn ler(p: Pagina) -> Chegada {
+    match p {
+        Rede => { let (r, (a, s)) = (redes::radios(), redes::sinais()); let c = matches!(estado::rede(), estado::Rede::Cabo).then(|| redes::nome_da_rede().unwrap_or_default()); Box::new(move |d| { d.radios = r; d.achou = a; d.sinais = s; d.cabo = c; }) }
+        Dentes => { let (r, v) = (redes::radios(), redes::pareados()); Box::new(move |d| { d.radios = r; d.pareados = v; }) }
+        Som => { let (g, s, e, v) = (som::geral(), som::saidas(), som::entrada(), som::entradas()); let p = som::dos_programas(&[]); Box::new(move |d| { d.geral = g; d.saidas = s; d.entrada = e; d.entradas = v; d.programas = p; }) }
+        Aparencia => { let (c, v) = (crate::ajustes::tema_claro(), numero(TEMA, "EnableTransparency") != Some(0)); Box::new(move |d| { d.claro = c; d.vidro = v; }) }
+        Energia => { let (v, p, t, b) = (planos(), plano(), tempos(), estado::bateria()); Box::new(move |d| { d.planos = v; d.plano = p; d.tempos = t; d.bateria = b; }) }
+        Apps => { let v = apps(); Box::new(move |d| d.apps = v) }
+        Inicio => { let v = inicio::listar(); Box::new(move |d| d.inicio = v) }
+        Sobre => { let (c, v) = (computador(), discos()); Box::new(move |d| { d.computador = c; d.discos = v; }) }
+        _ => Box::new(|_| {}),
+    }
+}
+
+// ---- As paginas ----
+
+const TEMPOS: [u32; 11] = [60, 120, 180, 300, 600, 900, 1800, 2700, 3600, 7200, 0];
+pub fn por_extenso(s: u32) -> String { match s { 0 => "Nunca".into(), 60 => "1 minuto".into(), 3600 => "1 hora".into(), s if s < 60 => format!("{s} segundos"), s if s % 3600 == 0 => format!("{} horas", s / 3600), s => format!("{} minutos", s / 60) } }
+pub fn montar(p: Pagina, d: &Dados) -> Vec<Bloco> {
+    if p != Windows && !d.lidas.contains(&p) { return vec![Bloco { nota: if p == Apps { "Lendo os aplicativos…" } else { "Lendo…" }.into(), ..Default::default() }]; }
+    match p { Rede => da_rede(d), Dentes => dos_dentes(d), Som => do_som(d), Aparencia => da_aparencia(d), Energia => da_energia(d), Apps => dos_apps(d), Inicio => do_inicio(d), Sobre => do_computador(d), Windows => do_windows(), _ => vec![] }
+}
+fn da_rede(d: &Dados) -> Vec<Bloco> {
+    let mut v = vec![];
+    let mut geral = vec![];
+    if let Some(c) = &d.cabo { geral.push(l("\u{E839}", if c.is_empty() { "Cabo de rede" } else { c }, Fim::Valor("Conectado".into()), None).com("Por cabo")); }
+    if let Some(sim) = d.radios.sem_fio { geral.push(l("\u{E701}", "Wi-Fi", Fim::Chave(sim), Some(Ordem::SemFio(!sim)))); }
+    if let Some(sim) = d.radios.aviao { geral.push(l("\u{E709}", "Modo avião", Fim::Chave(sim), Some(Ordem::Aviao(!sim))).com("Desliga o Wi-Fi e o Bluetooth")); }
+    if geral.is_empty() { geral.push(l("\u{EB55}", "Sem conexão", Fim::Nada, None)); }
+    v.push(b("", geral));
+    if d.radios.sem_fio == Some(true) {
+        let mut linhas = vec![];
+        for s in &d.sinais {
+            let nota = if d.ligando == s.nome { "Conectando…" } else if s.ligada { "Conectada" } else if s.conhecida() { "Rede salva" } else if s.segura { "Protegida" } else { "Aberta, sem senha" };
+            let onda = ["\u{E872}", "\u{E873}", "\u{E874}", "\u{E701}"][s.barras() as usize - 1];
+            linhas.push(l(onda, s.nome.clone(), if s.ligada { Fim::Botao("Desconectar") } else { Fim::Botao("Conectar") }, Some(if s.ligada { Ordem::SairDaRede } else { Ordem::Rede(s.nome.clone()) })).com(nota));
+            if d.senha.as_ref().is_some_and(|x| x.0 == s.nome) { linhas.push(l("\u{E72E}", "", Fim::Senha, Some(Ordem::Entrar))); }
+        }
+        let mut q = b("Redes", linhas);
+        q.nota = match d.achou { redes::Achou::Negado => "O Windows só mostra as redes com a localização ligada, em Mais do Windows, Privacidade.", _ if q.linhas.is_empty() => "Procurando redes…", _ => "" }.into();
+        v.push(q);
+        let salvas: Vec<Linha> = d.sinais.iter().filter(|s| s.conhecida()).map(|s| l("", s.nome.clone(), Fim::Botao("Esquecer"), Some(Ordem::Esquecer(s.perfil.clone())))).collect();
+        if !salvas.is_empty() { v.push(b("Redes salvas por perto", salvas)); }
+    }
+    v.push(b("No Windows", vec![fora("VPN", "network-vpn"), fora("Compartilhar a internet", "network-mobilehotspot"), fora("Proxy", "network-proxy"), fora("Endereço IP e DNS", "network-ethernet")]));
+    v
+}
+fn dos_dentes(d: &Dados) -> Vec<Bloco> {
+    let Some(sim) = d.radios.dentes else { return vec![Bloco { nota: "Este computador não tem Bluetooth, ou ele está sem o programa da placa.".into(), ..Default::default() }] };
+    let mut v = vec![b("", vec![l("\u{E702}", "Bluetooth", Fim::Chave(sim), Some(Ordem::Dentes(!sim)))])];
+    if !sim { return v; }
+    let mut q = b("Aparelhos", d.pareados.iter().map(|a| {
+        let de_som = matches!(a.simbolo, "\u{E7F5}" | "\u{E7F6}");
+        let carga = a.bateria.map_or(String::new(), |b| format!(" · bateria {b}%"));
+        let nota = if d.mexendo == Some(a.id) { "Um instante…".into() } else { format!("{}{carga}", if a.ligado { "Conectado" } else { "Desconectado" }) };
+        // So os de som aceitam ordem de ligar: os outros ligam sozinhos ao serem usados.
+        let (fim, o) = if de_som { (Fim::Botao(if a.ligado { "Desconectar" } else { "Conectar" }), Some(Ordem::Fone(a.id, !a.ligado))) } else { (Fim::Nada, None) };
+        l(a.simbolo, a.nome.clone(), fim, o).com(nota)
+    }).collect());
+    if q.linhas.is_empty() { q.nota = "Nenhum aparelho emparelhado.".into(); }
+    v.push(q);
+    v.push(b("No Windows", vec![fora("Adicionar ou remover um aparelho", "bluetooth")]));
+    v
+}
+fn do_som(d: &Dados) -> Vec<Bloco> {
+    let mut v = vec![];
+    let barra = |nome: &str, (n, mudo): (f32, bool), o: Ordem, m: Option<Ordem>, s: &'static str| Linha { do_simbolo: m, ..l(if mudo { "\u{E74F}" } else { s }, nome, Fim::Barra(n, mudo), Some(o)) };
+    let escolhas = |s: &[som::Saida], f: fn(String) -> Ordem| -> Vec<Linha> { s.iter().map(|s| l("", s.nome.clone(), Fim::Marca(s.atual), (!s.atual).then(|| f(s.id.clone())))).collect() };
+    let mut sai: Vec<Linha> = d.geral.map(|g| barra("Volume", g, Ordem::Volume, Some(Ordem::Mudo), "\u{E767}")).into_iter().collect();
+    sai.extend(escolhas(&d.saidas, Ordem::Saida));
+    v.push(Bloco { nota: if d.saidas.is_empty() { "Nenhuma saída de som ligada.".into() } else { String::new() }, ..b("Saída", sai) });
+    let mut entra: Vec<Linha> = d.entrada.map(|g| barra("Volume do microfone", g, Ordem::VolumeEntrada, None, "\u{E720}")).into_iter().collect();
+    entra.extend(escolhas(&d.entradas, Ordem::Entrada));
+    v.push(Bloco { nota: if d.entradas.is_empty() { "Nenhum microfone ligado.".into() } else { String::new() }, ..b("Entrada", entra) });
+    if !d.programas.is_empty() {
+        v.push(b("Programas com som", d.programas.iter().map(|p| {
+            let figura = p.icone.clone().map(|i| Figura { id: i.id, w: i.w, h: i.h, pontos: Arc::new(move || i.pontos.clone()) });
+            Linha { figura, ..barra(&p.nome, (p.nivel, p.mudo), Ordem::Programa(p.exe.clone()), Some(Ordem::MudoPrograma(p.exe.clone(), !p.mudo)), "\u{E767}") }
+        }).collect()));
+    }
+    v.push(b("No Windows", vec![fora("Formato, efeitos e outros ajustes de som", "sound")]));
+    v
+}
+fn da_aparencia(d: &Dados) -> Vec<Bloco> {
+    vec![
+        b("Tema", vec![l("\u{E706}", "Claro", Fim::Marca(d.claro), (!d.claro).then_some(Ordem::Claro(true))), l("\u{E708}", "Escuro", Fim::Marca(!d.claro), d.claro.then_some(Ordem::Claro(false)))]),
+        b("", vec![l("\u{EF20}", "Transparência nas janelas do Windows", Fim::Chave(d.vidro), Some(Ordem::Vidro(!d.vidro)))]),
+        b("No Windows", vec![fora("Cor de destaque", "colors"), fora("Tela de bloqueio", "lockscreen"), fora("Fontes", "fonts"), fora("Luz noturna", "nightlight")]),
+    ]
+}
+fn da_energia(d: &Dados) -> Vec<Bloco> {
+    let mut v = vec![];
+    if let Some((p, tomada)) = d.bateria { v.push(b("", vec![l("\u{E83F}", "Bateria", Fim::Valor(format!("{p}%, na {}", if tomada { "tomada" } else { "bateria" })), None)])); }
+    if !d.planos.is_empty() { v.push(b("", vec![l("\u{E945}", "Plano de energia", Fim::Lista(d.planos.iter().find(|p| p.0 == d.plano).map_or("Outro".into(), |p| p.1.clone())), Some(Ordem::Plano))])); }
+    let par = |titulo: &str, i: usize| b(titulo, vec![l("\u{E7F4}", "Apagar a tela depois de", Fim::Lista(por_extenso(d.tempos.apagar[i])), Some(Ordem::Apagar(i == 1))), l("\u{E708}", "Suspender depois de", Fim::Lista(por_extenso(d.tempos.dormir[i])), Some(Ordem::Dormir(i == 1)))]);
+    v.push(par(if d.bateria.is_some() { "Na tomada" } else { "Sem uso" }, 0));
+    if d.bateria.is_some() { v.push(par("Na bateria", 1)); }
+    v.push(b("No Windows", vec![fora("Economia de energia e outros ajustes", "powersleep")]));
+    v
+}
+fn plano_de_busca(t: &str) -> String { t.to_lowercase().chars().map(|c| match c { 'á' | 'à' | 'â' | 'ã' | 'ä' => 'a', 'é' | 'ê' | 'è' => 'e', 'í' => 'i', 'ó' | 'ô' | 'õ' | 'ö' => 'o', 'ú' | 'ü' => 'u', 'ç' => 'c', c => c }).collect() }
+pub fn filtrados(d: &Dados) -> Vec<&App> { let q = plano_de_busca(d.filtro.trim()); d.apps.iter().filter(|a| q.is_empty() || plano_de_busca(&a.nome).contains(&q) || plano_de_busca(&a.empresa).contains(&q)).collect() }
+fn dos_apps(d: &Dados) -> Vec<Bloco> {
+    let v = filtrados(d);
+    let mut q = b("", v.iter().map(|a| {
+        let nota: Vec<String> = [a.empresa.clone(), a.versao.clone(), if a.kb > 0 { crate::info::curto(a.kb * 1024) } else { String::new() }].into_iter().filter(|t| !t.is_empty()).collect();
+        let figura = d.icones.get(&a.chave).cloned().map(|i| Figura { id: i.id, w: crate::task::icones::LADO as u32, h: crate::task::icones::LADO as u32, pontos: Arc::new(move || i.pontos.clone()) });
+        Linha { figura, ..l("\u{E71D}", a.nome.clone(), Fim::Botao("Desinstalar"), Some(Ordem::Desinstalar(a.chave.clone()))).com(nota.join(" · ")) }
+    }).collect());
+    if v.is_empty() { q.nota = if d.apps.is_empty() { "Nenhum aplicativo encontrado.".into() } else { format!("Nada com “{}”.", d.filtro.trim()) }; }
+    vec![b("", vec![fora("Aplicativos padrão", "defaultapps")]), q]
+}
+fn do_inicio(d: &Dados) -> Vec<Bloco> {
+    let mut q = b("", d.inicio.iter().enumerate().map(|(n, i)| {
+        let figura = i.icone.clone().map(|i| Figura { id: i.id, w: crate::task::icones::LADO as u32, h: crate::task::icones::LADO as u32, pontos: Arc::new(move || i.pontos.clone()) });
+        Linha { figura, ..l("\u{E7E8}", i.nome.clone(), Fim::Chave(i.ligado), Some(Ordem::Junto(n, !i.ligado))).com(if i.empresa.is_empty() { i.origem.to_string() } else { i.empresa.clone() }) }
+    }).collect());
+    q.nota = if q.linhas.is_empty() { "Nada abre junto com o Windows." } else { "O que está ligado abre sozinho quando você entra no Windows." }.into();
+    vec![q]
+}
+fn do_computador(d: &Dados) -> Vec<Bloco> {
+    let gb = |n: u64| crate::info::curto(n);
+    vec![
+        b("", d.computador.iter().map(|(n, v)| l("", n.clone(), Fim::Valor(v.clone()), None)).chain([l("", "Copiar estas informações", Fim::Botao("Copiar"), Some(Ordem::Copiar))]).collect()),
+        b("Discos", d.discos.iter().map(|(n, total, livre)| l("\u{EDA2}", n.clone(), Fim::Valor(format!("{} livres de {}", gb(*livre), gb(*total))), None)).collect()),
+        b("No Windows", vec![fora("Windows Update", "windowsupdate"), fora("Limpar espaço no disco", "storagesense"), fora("Mudar o nome do computador", "about")]),
+    ]
+}
+fn do_windows() -> Vec<Bloco> {
+    let mut v = vec![
+        b("Conta e segurança", vec![fora("Sua conta", "yourinfo"), fora("Senha, PIN e digital", "signinoptions"), fora("Privacidade e permissões", "privacy"), fora("Segurança do Windows", "windowsdefender")]),
+        b("Sistema", vec![fora("Windows Update", "windowsupdate"), fora("Recuperação", "recovery"), fora("Data e hora", "dateandtime"), fora("Idioma e região", "regionlanguage"), fora("Notificações", "notifications"), fora("Modo de jogo", "gaming-gamemode")]),
+        b("Aparelhos", vec![fora("Mouse", "mousetouchpad"), fora("Teclado e digitação", "typing"), fora("Impressoras e scanners", "printers"), fora("Acessibilidade", "easeofaccess")]),
+        b("", vec![fora("Todas as Configurações do Windows", "")]),
+    ];
+    v[0].nota = String::new();
+    v[3].nota = "Estas ainda abrem a janela do Windows.".into();
+    v
+}
+
+// ---- As listas ----
+
+/// O texto de cada opcao e qual esta em uso.
+pub fn lista(o: &Ordem, d: &Dados) -> (Vec<String>, Option<usize>) {
+    let de = |s: u32| (TEMPOS.iter().map(|s| por_extenso(*s)).collect(), TEMPOS.iter().position(|t| *t == s));
+    match o { Ordem::Plano => (d.planos.iter().map(|p| p.1.clone()).collect(), d.planos.iter().position(|p| p.0 == d.plano)), Ordem::Apagar(b) => de(d.tempos.apagar[*b as usize]), Ordem::Dormir(b) => de(d.tempos.dormir[*b as usize]), _ => (vec![], None) }
+}
+/// Muda o desenho ja; a linha de fora faz o resto e a leitura seguinte confirma.
+pub fn escolher(o: &Ordem, n: usize, d: &mut Dados) -> Option<Chegada2> {
+    match o.clone() {
+        Ordem::Plano => { let g = d.planos.get(n)?.0; d.plano = g; Some(Box::new(move || por_plano(g))) }
+        Ordem::Apagar(b) => { let s = *TEMPOS.get(n)?; d.tempos.apagar[b as usize] = s; Some(Box::new(move || por_tempo(true, b, s))) }
+        Ordem::Dormir(b) => { let s = *TEMPOS.get(n)?; d.tempos.dormir[b as usize] = s; Some(Box::new(move || por_tempo(false, b, s))) }
+        _ => None,
+    }
+}
+/// O que fazer fora da linha das janelas. O texto e o que deu errado; vazio: deu certo.
+pub type Chegada2 = Box<dyn FnOnce() -> String + Send>;
+const RECUSOU: &str = "O Windows não aceitou essa mudança.";
+fn certo(sim: bool) -> String { if sim { String::new() } else { RECUSOU.into() } }
+/// O mesmo para um toque comum.
+pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
+    let ok = |f: Box<dyn FnOnce() + Send>| -> Option<Chegada2> { Some(Box::new(move || { f(); String::new() })) };
+    match o {
+        Ordem::SemFio(s) => { d.radios.sem_fio = Some(s); ok(Box::new(move || redes::por_sem_fio(s))) }
+        Ordem::Aviao(s) => { d.radios.aviao = Some(s); ok(Box::new(move || redes::por_aviao(s))) }
+        Ordem::Dentes(s) => { d.radios.dentes = Some(s); ok(Box::new(move || redes::por_dentes(s))) }
+        Ordem::Rede(n) => {
+            let s = d.sinais.iter().find(|s| s.nome == n)?.clone();
+            if !s.conhecida() && !s.simples() { return Some(Box::new(|| "Esta rede pede usuário ou certificado: conecte pela barra do Windows.".into())); }
+            if !s.conhecida() && s.pede_senha() { d.senha = if d.senha.as_ref().is_some_and(|x| x.0 == n) { None } else { Some((n, String::new())) }; return None; }
+            d.senha = None; d.ligando = n;
+            Some(Box::new(move || if redes::ligar_rede(&s, "", true) { String::new() } else { format!("Não deu para conectar em {}.", s.nome) }))
+        }
+        Ordem::Entrar => {
+            let (n, senha) = d.senha.clone()?;
+            // O menor tamanho que uma rede aceita.
+            if senha.chars().count() < 8 { return Some(Box::new(|| "A senha tem pelo menos 8 letras.".into())); }
+            let s = d.sinais.iter().find(|s| s.nome == n)?.clone();
+            d.senha = None; d.ligando = n;
+            Some(Box::new(move || if redes::ligar_rede(&s, &senha, true) { String::new() } else { format!("Não deu para conectar em {}. Confira a senha.", s.nome) }))
+        }
+        Ordem::SairDaRede => ok(Box::new(redes::desligar_rede)),
+        Ordem::Esquecer(p) => ok(Box::new(move || redes::esquecer(&p))),
+        Ordem::Fone(id, liga) => { d.mexendo = Some(id); Some(Box::new(move || {
+            let foi = som::ligar_fone(id, liga);
+            // O aparelho leva um instante para responder.
+            if foi { std::thread::sleep(std::time::Duration::from_millis(1500)); }
+            if foi { String::new() } else { "O aparelho não respondeu.".into() }
+        })) }
+        Ordem::Mudo => { if let Some(g) = &mut d.geral { g.1 = !g.1; } ok(Box::new(som::mudo_geral)) }
+        Ordem::Saida(id) => { for s in &mut d.saidas { s.atual = s.id == id; } Some(Box::new(move || certo(crate::tv::som::usar(&id)))) }
+        Ordem::Entrada(id) => { for s in &mut d.entradas { s.atual = s.id == id; } Some(Box::new(move || certo(crate::tv::som::usar(&id)))) }
+        Ordem::MudoPrograma(e, m) => { for p in &mut d.programas { if p.exe == e { p.mudo = m; } } ok(Box::new(move || som::mudo_programa(&e, m))) }
+        Ordem::Claro(c) => { d.claro = c; Some(Box::new(move || certo(gravar_tema("AppsUseLightTheme", c) && gravar_tema("SystemUsesLightTheme", c)))) }
+        Ordem::Vidro(v) => { d.vidro = v; Some(Box::new(move || certo(gravar_tema("EnableTransparency", v)))) }
+        Ordem::Junto(n, s) => { let i = d.inicio.get_mut(n)?; i.ligado = s; let c = i.chave.clone(); Some(Box::new(move || inicio::mudar(&c, s).err().unwrap_or_default())) }
+        Ordem::Desinstalar(c) => { let a = d.apps.iter().find(|a| a.chave == c)?.como.clone(); Some(Box::new(move || desinstalar(&a))) }
+        _ => None,
+    }
+}
+/// Uma barra arrastada: o desenho ja, e o som em seguida.
+pub fn arrastar(o: &Ordem, v: f32, d: &mut Dados) -> Option<Box<dyn FnOnce() + Send>> {
+    let novo = (v, false);
+    match o.clone() {
+        Ordem::Volume => { d.geral = Some(novo); Some(Box::new(move || som::por_geral(v))) }
+        Ordem::VolumeEntrada => { d.entrada = Some(novo); Some(Box::new(move || som::por_entrada(v))) }
+        Ordem::Programa(e) => { for p in &mut d.programas { if p.exe == e { (p.nivel, p.mudo) = novo; } } Some(Box::new(move || som::por_programa(&e, v))) }
+        _ => None,
+    }
+}
+pub fn informacoes(d: &Dados) -> String { d.computador.iter().map(|(a, b)| format!("{a}: {b}\r\n")).collect() }
+
+// ---- Aparencia ----
+
+const TEMA: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+fn gravar_tema(nome: &str, v: bool) -> bool {
+    let n = v as u32;
+    unsafe {
+        let foi = RegSetKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(TEMA), &HSTRING::from(nome), REG_DWORD.0, Some(&n as *const _ as *const _), 4).is_ok();
+        // Os programas abertos trocam na hora. Um travado nao segura os outros.
+        SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, WPARAM(0), LPARAM(w!("ImmersiveColorSet").0 as isize), SMTO_ABORTIFHUNG, 200, None);
+        foi
+    }
+}
+
+// ---- Energia ----
+
+const VIDEO: GUID = GUID::from_u128(0x7516b95f_f776_4464_8c53_06167f40cc99); const APAGAR: GUID = GUID::from_u128(0x3c0bc021_c8a8_4e07_a973_6b14cbcb2b7e);
+const SONO: GUID = GUID::from_u128(0x238c9fa8_0aad_41ed_83f4_97be242c8f20); const DORMIR: GUID = GUID::from_u128(0x29f6c1db_86da_48c5_9fdb_f2b67b1f44da);
+fn plano() -> GUID { unsafe { let mut p: *mut GUID = std::ptr::null_mut(); if PowerGetActiveScheme(None, &mut p).is_err() || p.is_null() { return GUID::zeroed(); } let g = *p; let _ = LocalFree(Some(HLOCAL(p as *mut _))); g } }
+fn planos() -> Vec<(GUID, String)> {
+    (0..32).map_while(|i| unsafe {
+        let (mut g, mut n) = (GUID::zeroed(), 16u32);
+        PowerEnumerate(None, None, None, ACCESS_SCHEME, i, Some(&mut g as *mut _ as *mut u8), &mut n).is_ok().then(|| { let (mut b, mut n) = ([0u16; 256], 512u32); let _ = PowerReadFriendlyName(None, Some(&g), None, None, Some(b.as_mut_ptr() as *mut u8), &mut n); (g, crate::ajustes::de_largo(&b)) })
+    }).filter(|p| !p.1.is_empty()).collect()
+}
+fn tempos() -> Tempos {
+    let p = plano();
+    let l = |s: &GUID, q: &GUID| unsafe { let (mut a, mut b) = (0, 0); let _ = PowerReadACValueIndex(None, Some(&p), Some(s), Some(q), &mut a); let _ = PowerReadDCValueIndex(None, Some(&p), Some(s), Some(q), &mut b); [a, b] };
+    Tempos { apagar: l(&VIDEO, &APAGAR), dormir: l(&SONO, &DORMIR) }
+}
+fn por_plano(g: GUID) -> String { certo(unsafe { PowerSetActiveScheme(None, Some(&g)) }.is_ok()) }
+fn por_tempo(tela: bool, bateria: bool, s: u32) -> String {
+    let (p, (a, q)) = (plano(), if tela { (VIDEO, APAGAR) } else { (SONO, DORMIR) });
+    unsafe {
+        let foi = if bateria { WIN32_ERROR(PowerWriteDCValueIndex(None, &p, Some(&a), Some(&q), s)) } else { PowerWriteACValueIndex(None, &p, Some(&a), Some(&q), s) };
+        // So vale depois de reafirmar o plano.
+        certo(foi.is_ok() && PowerSetActiveScheme(None, Some(&p)).is_ok())
+    }
+}
+
+// ---- Aplicativos ----
+
+const LISTA: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"; const LISTA32: &str = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
+fn apps() -> Vec<App> {
+    use crate::task::comum::{reg_dword, reg_texto};
+    let mut v: Vec<App> = vec![];
+    for (raiz, onde) in [(HKEY_CURRENT_USER, LISTA), (HKEY_LOCAL_MACHINE, LISTA), (HKEY_LOCAL_MACHINE, LISTA32)] {
+        for c in inicio::subchaves(raiz, onde) {
+            let k = format!("{onde}\\{c}");
+            let t = |n: &str| reg_texto(raiz, &k, n).trim().to_string();
+            let (nome, tira) = (t("DisplayName"), t("UninstallString"));
+            // Como o Windows: pecas do sistema e atualizacoes nao aparecem.
+            if nome.is_empty() || tira.is_empty() || reg_dword(raiz, &k, "SystemComponent") == Some(1) || !t("ParentKeyName").is_empty() || !t("ReleaseType").is_empty() { continue; }
+            // Um pacote do Windows Installer abre para reparar: o pedido vira o de remover.
+            let como = Como::Comando(if reg_dword(raiz, &k, "WindowsInstaller") == Some(1) && c.starts_with('{') { format!("MsiExec.exe /X{c}") } else { inicio::expandir(&tira) });
+            let a = App { chave: format!("{}|{k}", if raiz == HKEY_CURRENT_USER { "U" } else { "M" }), empresa: t("Publisher"), versao: t("DisplayVersion"), kb: reg_dword(raiz, &k, "EstimatedSize").unwrap_or(0) as u64, nome, como };
+            if !v.iter().any(|b| b.nome == a.nome && b.versao == a.versao) { v.push(a); }
+        }
+    }
+    let _ = (|| -> windows::core::Result<()> {
+        use windows::ApplicationModel::PackageSignatureKind;
+        for p in windows::Management::Deployment::PackageManager::new()?.FindPackagesByUserSecurityId(&HSTRING::new())? {
+            let Ok(id) = p.Id() else { continue };
+            if p.IsFramework().unwrap_or(true) || p.IsResourcePackage().unwrap_or(true) || p.SignatureKind().unwrap_or(PackageSignatureKind::System) == PackageSignatureKind::System { continue; }
+            let nome = p.DisplayName().map(|n| n.to_string()).unwrap_or_default();
+            if nome.is_empty() || nome.starts_with("ms-resource") { continue; }
+            // Um pacote sem nada para abrir e peca de outro.
+            if p.GetAppListEntries().and_then(|l| l.Size()).unwrap_or(0) == 0 { continue; }
+            let n = id.Version().map(|v| format!("{}.{}.{}.{}", v.Major, v.Minor, v.Build, v.Revision)).unwrap_or_default();
+            v.push(App { chave: format!("P|{}", id.FamilyName()?), nome, empresa: p.PublisherDisplayName().map(|n| n.to_string()).unwrap_or_default(), versao: n, kb: 0, como: Como::Pacote(id.FullName()?.to_string()) });
+        }
+        Ok(())
+    })();
+    v.sort_by_cached_key(|a| plano_de_busca(&a.nome));
+    v
+}
+/// O icone de um: do arquivo que o registro aponta, ou do pacote.
+pub fn icone(chave: &str) -> Option<Arc<crate::task::icones::Icone>> {
+    let (tipo, resto) = chave.split_once('|')?;
+    if tipo == "P" { return inicio::do_pacote(resto)?.icone; }
+    let raiz = if tipo == "U" { HKEY_CURRENT_USER } else { HKEY_LOCAL_MACHINE };
+    let t = |n: &str| inicio::expandir(crate::task::comum::reg_texto(raiz, resto, n).trim());
+    let c = t("DisplayIcon");
+    // "C:\x\y.exe,0"
+    let c = c.rsplit_once(',').filter(|x| x.1.trim().trim_start_matches('-').parse::<u32>().is_ok()).map_or(c.as_str(), |x| x.0).trim().trim_matches('"').to_string();
+    let c = if std::path::Path::new(&c).is_file() { c } else { inicio::programa(&t("UninstallString")) };
+    if !std::path::Path::new(&c).is_file() { return None; }
+    crate::task::icones::ler(&c).icone
+}
+fn desinstalar(c: &Como) -> String {
+    match c {
+        Como::Comando(l) => { let a = inicio::Abre::comando(l); if crate::task::acoes::executar(&a.o_que, &a.com, false) { String::new() } else { "O desinstalador não abriu.".into() } }
+        Como::Pacote(p) => (|| -> windows::core::Result<()> { windows::Management::Deployment::PackageManager::new()?.RemovePackageAsync(&HSTRING::from(p))?.join().map(|_| ()) })().map_or_else(|e| e.message().trim().to_string(), |_| String::new()),
+    }
+}
+
+// ---- Este computador ----
+
+fn computador() -> Vec<(String, String)> {
+    let mut v = crate::info::do_computador();
+    let mut placas: Vec<String> = vec![];
+    unsafe {
+        use windows::Win32::Graphics::Dxgi::*;
+        if let Ok(f) = CreateDXGIFactory1::<IDXGIFactory1>() { for i in 0.. { let Ok(a) = f.EnumAdapters1(i) else { break }; let Ok(q) = a.GetDesc1() else { continue }; let n = crate::ajustes::de_largo(&q.Description).trim().to_string(); if q.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 == 0 && !placas.contains(&n) { placas.push(n); } } }
+    }
+    if !placas.is_empty() { v.push(("Vídeo".into(), placas.join(" · "))); }
+    let m = unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } / 60_000;
+    v.push(("Ligado há".into(), match (m / 1440, m / 60 % 24, m % 60) { (0, 0, m) => format!("{m} min"), (0, h, m) => format!("{h} h {m} min"), (d, h, _) => format!("{d} d {h} h") }));
+    v
+}
+fn discos() -> Vec<(String, u64, u64)> {
+    use windows::Win32::Storage::FileSystem::*;
+    let m = unsafe { GetLogicalDrives() };
+    (0..26u32).filter(|i| m >> i & 1 == 1).filter_map(|i| unsafe {
+        let r = format!("{}:\\", (b'A' + i as u8) as char);
+        let l = largo(&r);
+        // So os de dentro e os de USB: um da rede fora do ar levaria segundos.
+        if !matches!(GetDriveTypeW(PCWSTR(l.as_ptr())), 2 | 3) { return None; }
+        let (mut livre, mut total, mut n) = (0, 0, [0u16; 64]);
+        GetDiskFreeSpaceExW(PCWSTR(l.as_ptr()), None, Some(&mut total), Some(&mut livre)).ok()?;
+        let _ = GetVolumeInformationW(PCWSTR(l.as_ptr()), Some(&mut n), None, None, None, None);
+        let n = crate::ajustes::de_largo(&n);
+        Some((format!("{} ({}:)", if n.is_empty() { "Disco local" } else { &n }, &r[..1]), total, livre))
+    }).collect()
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    fn nada() -> Dados { Dados { lidas: PAGINAS.iter().map(|p| p.0).collect(), ..Default::default() } }
+    #[test] fn enderecos_do_windows() {
+        assert_eq!((de_endereco("ms-settings:"), de_endereco("ms-settings:sound"), de_endereco("ms-settings:About")), (Some(None), Some(Some(Som)), Some(Some(Sobre))));
+        assert_eq!((de_endereco("ms-settings:windowsupdate"), de_endereco("calc"), de_endereco("ms-settings:defaultapps?registeredAppUser=MacView")), (None, None, None));
+    }
+    #[test] fn nenhuma_pagina_fica_vazia() {
+        let d = nada();
+        for (p, ..) in PAGINAS { if p.em_lista() { let v = montar(p, &d); assert!(v.iter().any(|b| !b.linhas.is_empty() || !b.nota.is_empty()), "{p:?}"); assert!(!montar(p, &Dados::default()).is_empty()); } }
+    }
+    #[test] fn tempos_por_extenso() { assert_eq!([0, 60, 300, 3600, 7200, 45, 5400].map(por_extenso), ["Nunca", "1 minuto", "5 minutos", "1 hora", "2 horas", "45 segundos", "90 minutos"]); }
+    #[test] fn acha_sem_acento() {
+        let a = |n: &str, e: &str| App { chave: n.into(), nome: n.into(), empresa: e.into(), versao: String::new(), kb: 0, como: Como::Comando(String::new()) };
+        let mut d = Dados { apps: vec![a("Gravação Fácil", "Ação"), a("Notas", "Outra")], ..nada() };
+        d.filtro = "gravacao".into(); assert_eq!(filtrados(&d).len(), 1);
+        d.filtro = "outra".into(); assert_eq!(filtrados(&d)[0].nome, "Notas");
+        d.filtro = "zzz".into(); assert!(montar(Apps, &d)[1].nota.contains("zzz"));
+    }
+    #[test] fn rede_nova_pede_senha() {
+        let s = redes::Sinal { nome: "Casa".into(), segura: true, jeito: 7, forca: 80, ..Default::default() };
+        let mut d = Dados { sinais: vec![s], ..nada() };
+        d.radios.sem_fio = Some(true);
+        assert!(tocar(Ordem::Rede("Casa".into()), &mut d).is_none());
+        assert!(montar(Rede, &d).iter().any(|b| b.linhas.iter().any(|l| l.fim == Fim::Senha)));
+        // Curta demais: avisa, e nada muda.
+        d.senha = Some(("Casa".into(), "123".into()));
+        assert!(tocar(Ordem::Entrar, &mut d).unwrap()().contains('8') && d.senha.is_some());
+    }
+    /// So le.
+    #[test] fn le_este_computador() {
+        unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
+        let mut d = Dados::default();
+        for p in [Aparencia, Energia, Apps, Sobre] { let q = std::time::Instant::now(); ler(p)(&mut d); d.lidas.push(p); println!("{p:?} em {:?}", q.elapsed()); }
+        assert!(d.planos.iter().any(|p| p.0 == d.plano), "{:?}", d.planos.len());
+        assert!(d.apps.len() > 5 && !d.discos.is_empty() && d.computador.len() > 4);
+        assert!(d.apps.iter().any(|a| matches!(a.como, Como::Pacote(_))) && d.apps.iter().any(|a| matches!(a.como, Como::Comando(_))));
+        println!("{} aplicativos, {} planos, {:?}", d.apps.len(), d.planos.len(), d.tempos);
+    }
+}

@@ -209,7 +209,7 @@ pub fn do_registro(chave: &str, nome: &str) -> Option<String> {
     let (mut b, mut n) = ([0u16; 256], 512u32);
     unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, &HSTRING::from(chave), &HSTRING::from(nome), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_ok().then(|| de_largo(&b).trim().to_string()) }
 }
-fn do_computador() -> Quadro {
+pub fn do_computador() -> Vec<(String, String)> {
     const NT: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
     let mut l = vec![("Nome".to_string(), std::env::var("COMPUTERNAME").unwrap_or_default())];
     let build = do_registro(NT, "CurrentBuild").unwrap_or_default();
@@ -221,7 +221,7 @@ fn do_computador() -> Quadro {
     if let Some(p) = do_registro(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString") { l.push(("Processador".into(), p)); }
     let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
     if unsafe { GlobalMemoryStatusEx(&mut m) }.is_ok() { l.push(("Memória".into(), format!("{} ({}% em uso)", curto(m.ullTotalPhys), m.dwMemoryLoad))); }
-    Quadro { titulo: "Geral", linhas: l, fechado: false }
+    l
 }
 
 /// Tudo menos a conta das pastas, que vem depois.
@@ -244,7 +244,7 @@ pub fn ler(caminhos: &[String]) -> Dados {
                 let _ = unsafe { SHQueryRecycleBinW(None, &mut i) };
                 d.resumo = if i.i64NumItems == 0 { "Vazia".into() } else { quantos(i.i64NumItems as u64, "item", "itens") };
                 d.quadros.push(geral(vec![l("Itens", milhar(i.i64NumItems as u64)), l("Tamanho", tamanho(i.i64Size as u64))]));
-            } else if um.eq_ignore_ascii_case(COMPUTADOR) { d.quadros.push(do_computador()); }
+            } else if um.eq_ignore_ascii_case(COMPUTADOR) { d.quadros.push(geral(do_computador())); }
             else if !um.starts_with("::") { d.resumo = "Não encontrado".into(); }
             return d;
         };

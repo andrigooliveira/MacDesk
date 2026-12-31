@@ -27,6 +27,8 @@ fn abrir(raiz: HKEY, c: &str) -> Option<Reg> { let mut k = HKEY::default(); unsa
 fn chaves(k: &Reg) -> Vec<String> {
     (0..).map_while(|i| unsafe { let mut b = [0u16; 256]; let mut n = 256; RegEnumKeyExW(k.0, i, Some(PWSTR(b.as_mut_ptr())), &mut n, None, None, None, None).is_ok().then(|| de_largo(&b)) }).collect()
 }
+/// As chaves dentro desta.
+pub fn subchaves(raiz: HKEY, c: &str) -> Vec<String> { abrir(raiz, c).map_or(vec![], |k| chaves(&k)) }
 fn valores(k: &Reg) -> Vec<(String, String)> {
     (0..).map_while(|i| unsafe {
         let (mut b, mut d) = (vec![0u16; 16384], vec![0u16; 4096]);
@@ -60,7 +62,7 @@ pub fn atalho(lnk: &str) -> Option<String> {
 }
 
 /// O nome e o icone do app de um pacote. None se ele nao esta mais instalado.
-fn do_pacote(familia: &str) -> Option<icones::Arquivo> {
+pub fn do_pacote(familia: &str) -> Option<icones::Arquivo> {
     unsafe {
         let f = largo(familia);
         let (mut n, mut letras) = (0, 0);
@@ -86,7 +88,7 @@ fn do_pacote(familia: &str) -> Option<icones::Arquivo> {
 #[derive(Clone, PartialEq, Debug)]
 pub struct Abre { pub o_que: String, pub com: String }
 impl Abre {
-    fn comando(linha: &str) -> Abre {
+    pub fn comando(linha: &str) -> Abre {
         let l = linha.trim();
         let p = programa(l);
         let resto = if l.starts_with('"') { l.get(p.len() + 2..) } else { l.get(p.len()..) };

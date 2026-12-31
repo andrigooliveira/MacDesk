@@ -91,7 +91,8 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Atalhos só com o Explorer fechado (`src/bar/atalhos.rs`): Alt+Tab (`alternar.rs`), Win+Tab, E, D, M, Shift+M, V (`colar.rs`), S, A, N, I, 1 a 9, Shift+S, volume e mídia. Win+K, P, L e U continuaram com dono sem ele. Win+setas e Win+Shift+← → tinham dono mas não faziam nada: o encaixe é nosso (`encaixe.rs`).
 - [x] Alt+Tab: fechar a janela marcada com Q, W, Delete, X ou botão do meio; os nomes já aparecem junto com a lista.
 - [x] MacSnap: gravar sem o Explorer. O Windows recusa a captura de monitores sem ele; `espelho.rs` pega direto da placa de vídeo.
-- [ ] **Configurações nossas** (Win+I), pedido de 31/12/2026: juntar papel de parede e telas (`ajustar.rs`) com som, rede, Bluetooth, energia e aplicativos; abrir a do Windows só para o raro (contas, Windows Update). Hoje são cerca de 30 pontos com `ms-settings:`.
+- [x] **Configurações nossas** (Win+I): `config.rs` (o que cada página mostra e muda) e `ajustar.rs` (a janela). Rede, Bluetooth, som, telas, papel de parede, aparência, energia, aplicativos, abrir ao ligar e este computador. Os endereços `ms-settings:` dessas páginas abrem a nossa, em `casco::abrir`; o resto segue no Windows.
+- [ ] Configurações: ainda no Windows: emparelhar Bluetooth, VPN/IP, conta e senha, data e hora, idioma, mouse, impressoras, cor de destaque, Windows Update.
 - [ ] Atalhos sem dono e ainda sem substituto: Win+ponto (emojis), Win+X, Win+G, Win+H, Win+Ctrl+setas (áreas de trabalho virtuais).
 - [ ] Configurações do Windows: o pedido fica parado até existir um Explorer (provado). Aplicativos da loja: a Calculadora falha na hora ("Classe não registrada"). `com_socorro` traz o Explorer de volta e insiste nos dois casos (falta provar ao vivo). Depois, telas próprias ou o Explorer só enquanto usar.
 - [ ] Painel de Controle, Lixeira e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.

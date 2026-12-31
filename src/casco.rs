@@ -173,6 +173,11 @@ fn sem_tecla(t: &str) -> String { t.replace("&&", "\u{1}").replace('&', "").repl
 pub fn em_outra_linha(f: impl FnOnce() + Send + 'static) { std::thread::spawn(move || unsafe { let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE); f(); CoUninitialize(); }); }
 /// Um programa lento para abrir nao pode prender a area de trabalho. Pastas abrem em quem a pessoa escolheu, como o MacFiles.
 pub fn abrir(caminho: &str) {
+    // As Configuracoes do Windows que ja temos abrem aqui.
+    if let Some(p) = crate::config::de_endereco(caminho) { if crate::casa::pedir_config(p) { return; } }
+    abrir_no_windows(caminho);
+}
+pub fn abrir_no_windows(caminho: &str) {
     let c = if caminho == LIXEIRA { "shell:RecycleBinFolder".to_string() } else if caminho.starts_with("::") { format!("shell:{caminho}") } else { caminho.to_string() };
     em_outra_linha(move || unsafe {
         if let Some(p) = crate::sozinho::e_pasta(&c) { return crate::casa::pasta_de_dentro(&p); }

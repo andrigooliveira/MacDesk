@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod bar; mod casa; mod casco; mod executar; mod files; mod task; mod tecla; mod grade; mod sozinho; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
+mod ajustar; mod ajustes; mod andamento; mod bar; mod casa; mod casco; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sozinho; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
 use snap::app::Pedido as Snap;
@@ -50,6 +50,7 @@ fn main() {
         // O Win+Shift+S. Ponha o que puser depois, nada mais e lido: o endereco pode vir de qualquer pagina.
         ["--recorte", ..] => casa::abrir(Pedido::Snap(Snap::Recorte), None),
         ["--teste", "--snap", ref resto @ ..] => { teste(); casa::abrir(Pedido::Snap(match resto { ["ajustes"] => Snap::Ajustes, ["recorte"] => Snap::Recorte, ["inicial"] => Snap::Mostrar, _ => Snap::Fundo }), None) }
+        ["--foto-config", destino] => { teste(); unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED); } for claro in [false, true] { for (p, ..) in config::PAGINAS { if p.em_lista() { let _ = ajustar::foto(&format!("{destino}/{}-{claro}.bmp", format!("{p:?}").to_lowercase()), p, claro); } } } }
         ["--foto-snap", destino, tema, k] => { teste(); snap::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)); }
         ["--foto-files", destino, tema, k] => { teste(); if let Err(e) = files::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
         ["--foto-bar", destino, tema, k] => { teste(); if let Err(e) = bar::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
