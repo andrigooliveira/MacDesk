@@ -20,7 +20,7 @@ const DE_FABRICA: &[(&str, &str, f64, f64)] = &[
     ("HideBar", "false", 0.0, 0.0), ("ShowSeconds", "false", 0.0, 0.0), ("ShowMediaTitle", "true", 0.0, 0.0), ("ShowTray", "true", 0.0, 0.0), ("ShowSearch", "true", 0.0, 0.0), ("ShowBluetooth", "true", 0.0, 0.0), ("ShowControlCenter", "true", 0.0, 0.0), ("TrayExpanded", "true", 0.0, 0.0),
     ("BarHeight", "28", 22.0, 48.0), ("BarScale", "1", 0.8, 1.6), ("BarSpacing", "8", 2.0, 20.0), ("BarEnds", "8", 0.0, 80.0), ("BarColor", "Auto", 0.0, 0.0), ("BarOpacity", "0.55", 0.0, 1.0), ("BarLine", "false", 0.0, 0.0), ("BarInk", "Auto", 0.0, 0.0),
     ("BarSystem", "true", 0.0, 0.0), ("BarAppName", "true", 0.0, 0.0), ("BarWindowMenu", "true", 0.0, 0.0), ("BarNetwork", "true", 0.0, 0.0), ("BarVolume", "true", 0.0, 0.0), ("BarBattery", "true", 0.0, 0.0), ("BarMedia", "true", 0.0, 0.0),
-    ("MediaChars", "15", 10.0, 80.0), ("BarDate", "Full", 0.0, 0.0), ("Clock12", "false", 0.0, 0.0),
+    ("MediaHover", "true", 0.0, 0.0), ("ShowScenes", "true", 0.0, 0.0), ("MediaChars", "15", 10.0, 80.0), ("BarDate", "Full", 0.0, 0.0), ("Clock12", "false", 0.0, 0.0),
 ];
 fn padrao(n: &str) -> J { match DE_FABRICA.iter().find(|p| p.0 == n).map_or("", |p| p.1) { "true" => J::Sim(true), "false" => J::Sim(false), t => t.parse().map_or_else(|_| J::Txt(t.into()), J::Num) } }
 pub fn pasta() -> PathBuf { if TESTE.load(SeqCst) && !SO_LER.load(SeqCst) { crate::ajustes::Ajustes::pasta().join("bar") } else { PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join(".macbar") } }

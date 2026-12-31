@@ -50,6 +50,10 @@ pub fn por(d: &Tela, i: &Icone, a: Area, forca: f32) {
     let b = &v[&i.id];
     match d.rt.cast::<ID2D1DeviceContext>() { Ok(c) => unsafe { c.DrawBitmap(b, Some(&a.d2d()), forca, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC, None, None) }, Err(_) => d.por(b, a, forca) }
 }
+/// Enche a area, com os cantos redondos.
+pub fn redondo(d: &Tela, i: &Icone, a: Area, raio: f32) { if !d.imagens.borrow().contains_key(&i.id) { let Some(b) = d.imagem(i.w, i.h, &i.pontos) else { return }; d.imagens.borrow_mut().insert(i.id, b); } d.preencher(&d.imagens.borrow()[&i.id], a, raio); }
+/// Uma imagem que chegou inteira, reduzida ao que se usa.
+pub fn da_imagem(b: &[u8], px: u32) -> Option<Arc<Icone>> { let i = Imagem::de_bytes(b)?; let m = i.w.min(i.h); let i = if m > px { i.reduzir(px as f64 / m as f64) } else { i }; Some(novo(i.w, i.h, i.p)) }
 
 #[cfg(test)]
 mod testes {

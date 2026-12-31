@@ -47,7 +47,7 @@ Ainda sem teste ao vivo:
 - [x] Dock: prévias das janelas e visão grande, pastas em leque e grade (vistas só em foto).
 - [ ] Dock: animação genie, vidro e desfoque, uma por monitor, espaço reservado quando nunca some, avisos do Windows nos números.
 - [x] Barra do topo: menus, relógio, bandeja com arrastar, ilha da música, som, rede, bateria, recolher e lugar reservado (`topo.rs`, `estado.rs`, `bandeja.rs`). Vista só em foto. No ensaio ela não reserva lugar nem lê a bandeja, para não brigar com o MacBar em uso; `MACDESK_BARRA=1` liga os dois.
-- [ ] Painéis da barra: central, Wi-Fi, Bluetooth, som, avisos e música. Por enquanto os botões abrem os do Windows.
+- [x] Painéis da barra: central, Wi-Fi, Bluetooth, som, avisos com calendário e música (`painel.rs`, `som.rs`, `redes.rs`, `avisos.rs`). Vistos só em foto, com dados inventados; a leitura deste PC foi conferida. Falta provar ao vivo: ligar e desligar rádios, conectar em rede nova, conectar um fone, tirar avisos, abrir com o mouse na ilha, a capa e o tempo da música.
 - [ ] Barra: avisos na ilha (volume, bateria, microfone), vidro e desfoque, menus juntos aos do programa, atalhos e o aviso de versão nova.
 - [ ] Iniciar, busca e Mission Control.
 - [ ] Ajustes, troca de ícones e cópia de segurança.

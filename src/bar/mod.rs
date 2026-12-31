@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod bandeja; pub mod desenhos; pub mod dock; pub mod estado; pub mod icones; pub mod nomes; pub mod pilha; pub mod previas; pub mod programas; pub mod topo;
+pub mod ajustes; pub mod avisos; pub mod bandeja; pub mod desenhos; pub mod dock; pub mod estado; pub mod icones; pub mod nomes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod topo;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -49,11 +49,15 @@ fn teclar(v: &[VIRTUAL_KEY]) {
 pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     ajustes::SO_LER.store(true, SeqCst);
     ajustes::abrir();
-    ajustes::mudar("Theme", crate::json::J::Txt(if claro { "Light" } else { "Dark" }.into()));
+    let tema = || ajustes::mudar("Theme", crate::json::J::Txt(if claro { "Light" } else { "Dark" }.into()));
+    tema();
     let _ = std::fs::create_dir_all(destino);
     let tom = if claro { "claro" } else { "escuro" };
     dock::fotos(destino, k, tom)?;
     topo::fotos(destino, k, tom)?;
+    // A barra le os ajustes de novo no fim das dela.
+    tema();
+    painel::fotos(destino, k, tom)?;
     pilha::fotos(destino, k, tom)?;
     previas::fotos(destino, k, tom, icones::ler(&programas::explorer(), "MacFiles", 96))
 }

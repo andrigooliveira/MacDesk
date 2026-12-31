@@ -3,6 +3,7 @@
 use super::bandeja::{self, Aviso, Estante, Sinal};
 use super::estado::{self, Estado, Musica, Rede, Toque};
 use super::icones::{self, Icone};
+use super::painel::{self, Qual};
 use super::{CASA, ajustes, desenhos, programas};
 use crate::files::alheias::{self, classe};
 use crate::janela::Fazer;
@@ -197,14 +198,15 @@ impl Cena {
         } }
     }
 }
-fn do_som(v: f32, mudo: bool) -> &'static str { if mudo { "\u{E74F}" } else if v <= 0.005 { "\u{E992}" } else if v < 0.34 { "\u{E993}" } else if v < 0.67 { "\u{E994}" } else { "\u{E995}" } }
+pub fn do_som(v: f32, mudo: bool) -> &'static str { if mudo { "\u{E74F}" } else if v <= 0.005 { "\u{E992}" } else if v < 0.34 { "\u{E993}" } else if v < 0.67 { "\u{E994}" } else { "\u{E995}" } }
 
 // ---- A janela ----
 
-const SEGUNDO: usize = 1; const CHEIA: usize = 2; const TOPO: usize = 3; const QUADRO: usize = 4; const LER: usize = 5; const BATIDA: usize = 6; const RECADO: usize = 7;
+const SEGUNDO: usize = 1; const CHEIA: usize = 2; const TOPO: usize = 3; const QUADRO: usize = 4; const LER: usize = 5; const BATIDA: usize = 6; const RECADO: usize = 7; const PAIRA: usize = 8;
 struct Topo { c: Cena, mon: Monitor, mouse: (f32, f32), /** A janela do programa em uso; 0 na area de trabalho. */ ativa: isize, chave: String, nomes: HashMap<String, String>,
     /** 0 recolhida, 1 inteira. */ revela: f32, quer: bool, tocou: Option<Instant>, saiu: Option<Instant>, cheia: bool, reservada: Option<Instant>, avisos: u32, refeita: u32, quando: Instant, mexendo: bool, menu: bool,
-    /** Com o botao apertado sobre um icone da bandeja: qual, onde apertou, a distancia ao centro e o clique. */ preso: Option<(String, f32, f32, u32)>, arrasta: bool, sobre_ilha: bool, batida: usize, nivel: f32, medidor: Option<IAudioMeterInformation>, tique: u32 }
+    /** Com o botao apertado sobre um icone da bandeja: qual, onde apertou, a distancia ao centro e o clique. */ preso: Option<(String, f32, f32, u32)>, arrasta: bool, sobre_ilha: bool, batida: usize, nivel: f32, medidor: Option<IAudioMeterInformation>, tique: u32,
+    /** Desde quando o mouse esta parado na ilha, e desde quando saiu dela e do painel. */ sobre_desde: Option<Instant>, fora_desde: Option<Instant>, /** Fechado por um clique: so volta a abrir depois que o mouse sair. */ dispensada: bool, espiando: bool }
 type Recado = Box<dyn FnOnce(&mut Topo, Jan)>;
 thread_local! { static JANELA: Cell<isize> = const { Cell::new(0) }; static GANCHO: Cell<isize> = const { Cell::new(0) }; static RECADOS: RefCell<Vec<Recado>> = const { RefCell::new(vec![]) }; }
 /// De fora da barra: chega nela com o estado livre.
@@ -217,7 +219,7 @@ pub fn abrir() -> Option<Jan> {
     let c = Cena::nova();
     let onde = lugar(&mon, c.m.alto);
     let (avisos, refeita) = unsafe { (RegisterWindowMessageW(w!("MacDesk.BarraDoTopo")), RegisterWindowMessageW(w!("TaskbarCreated"))) };
-    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0 };
+    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0, sobre_desde: None, fora_desde: None, dispensada: false, espiando: false };
     let j = peca::abrir(Molde { titulo: "MacBar".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, t).ok()?;
     JANELA.set(j.0);
     GANCHO.set(unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(visto), 0, 0, WINEVENT_OUTOFCONTEXT).0 as isize });
@@ -237,11 +239,13 @@ pub fn chegou(e: Estado) { com(move |t, j| { let troca = t.c.e.musica.as_ref().m
 pub fn chegou_som(s: Option<(f32, bool)>) { com(move |t, j| { t.c.e.som = s; j.redesenhar(); }); }
 pub fn chegou_musica(m: Option<Musica>) { com(move |t, j| { t.c.e.musica = m; t.bater(j); j.redesenhar(); }); }
 pub fn chegou_sinal(a: Aviso) { com(move |t, j| { let levado = t.c.leva.map(|l| t.c.sinais[l.0].chave.clone()); if bandeja::aplicar(&mut t.c.sinais, a, bandeja::dono) { t.reaver(levado); j.redesenhar(); } }); }
+pub fn fechou_painel() { com(|t, j| { t.c.aberto = None; t.espiando = false; j.redesenhar(); }); }
+pub fn dispensar() { com(|t, _| t.dispensada = true); }
 /// So a quem nao disse o formato do clique; muitos nunca dizem.
 pub fn perguntar_aos_incertos() { com(|t, _| for s in t.c.sinais.iter().filter(|s| s.versao == 0) { bandeja::pedir_a(s.janela); }); }
 
 /// De qual programa vem a musica. O Windows da o identificador dele, ou so o nome do arquivo.
-fn achar_fonte(f: &str) -> Option<String> {
+pub fn achar_fonte(f: &str) -> Option<String> {
     if f.is_empty() { return None; }
     if !f.to_lowercase().ends_with(".exe") {
         // Navegador com mais de um perfil: "Chrome.UserData.Profile1".
@@ -251,7 +255,7 @@ fn achar_fonte(f: &str) -> Option<String> {
     alheias::de_cima().into_iter().filter_map(alheias::programa_inteiro).find(|e| crate::obra::nome(e).to_lowercase().trim_end_matches(".exe") == nome).map(|e| programas::normal(&e))
 }
 /// Traz a janela de quem toca: com varias, a que tem o nome da musica, como a guia certa de um navegador. Sem nenhuma, abre o programa.
-fn abrir_fonte(fonte: String, titulo: String) {
+pub fn abrir_fonte(fonte: String, titulo: String) {
     crate::casco::em_outra_linha(move || {
         let Some(c) = achar_fonte(&fonte) else { return };
         let mut v: Vec<isize> = programas::abertas().into_iter().filter(|n| programas::chave(*n).eq_ignore_ascii_case(&c)).collect();
@@ -331,7 +335,7 @@ impl Topo {
         let (c, m) = (mouse(), self.mon.area);
         let dentro = c.x >= m.left && c.x < m.right && c.y >= m.top;
         if self.quer {
-            if dentro && c.y < j.lugar().bottom + 4 || self.menu || self.preso.is_some() { self.saiu = None; } else if self.saiu.get_or_insert_with(Instant::now).elapsed().as_millis() >= 450 { self.revelar(false, j); }
+            if dentro && c.y < j.lugar().bottom + 4 || self.menu || self.preso.is_some() || painel::aberto().is_some() { self.saiu = None; } else if self.saiu.get_or_insert_with(Instant::now).elapsed().as_millis() >= 450 { self.revelar(false, j); }
         } else if self.cheia || !dentro || c.y > m.top + 1 || unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0 { self.tocou = None; } else if self.tocou.get_or_insert_with(Instant::now).elapsed().as_millis() >= 150 { self.revelar(true, j); }
     }
     fn ver_cheia(&mut self, j: Jan) {
@@ -340,8 +344,29 @@ impl Topo {
         let cheia = ajustes::sim("HideInFullscreen") && programas::tela_cheia(self.mon.area, &programas::abertas());
         if cheia == self.cheia { return; }
         self.cheia = cheia;
+        if cheia { peca::adiar(painel::fechar); }
         unsafe { let _ = ShowWindow(j.h(), if cheia { SW_HIDE } else { SW_SHOWNOACTIVATE }); if !cheia { let _ = SetWindowPos(j.h(), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE); } }
         self.bater(j);
+    }
+    /// O painel que cai deste item. O mesmo clique abre e fecha.
+    fn painel(&mut self, qual: Qual, q: Q, foco: bool, j: Jan) {
+        if painel::aberto() == Some(q) { return peca::adiar(painel::fechar); }
+        let Some(a) = self.c.onde(q) else { return };
+        let (r, base, m, meio) = (self.na_tela(a, j), j.lugar().bottom, self.mon, q == Q::Ilha);
+        self.espiando = !foco; self.fora_desde = None;
+        peca::adiar(move || { painel::abrir(qual, q, m, if meio { (r.left + r.right) / 2 } else { r.right }, base, meio, foco); com(move |t, j| { t.c.aberto = painel::aberto(); t.espiando = !foco && t.c.aberto.is_some(); j.redesenhar(); }); });
+    }
+    /// O da musica abre com o mouse parado na ilha e fecha quando ele sai dos dois. Passar por cima a caminho de outro item nao abre nada.
+    fn pairar(&mut self, j: Jan) {
+        let c = mouse();
+        let na = self.vista() && self.c.onde(Q::Ilha).is_some_and(|a| crate::snap::tomada::tem(self.na_tela(a, j), c.x, c.y));
+        if self.espiando && painel::aberto() == Some(Q::Ilha) {
+            self.sobre_desde = None;
+            if na || painel::segura(c, j.lugar().bottom) { self.fora_desde = None; } else if self.fora_desde.get_or_insert_with(Instant::now).elapsed().as_millis() >= 300 { self.fora_desde = None; peca::adiar(painel::fechar); }
+            return;
+        }
+        if !na { j.parar(PAIRA); (self.sobre_desde, self.fora_desde, self.dispensada) = (None, None, false); return; }
+        if self.dispensada || self.menu || self.preso.is_some() || painel::aberto().is_some() || unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0 { self.sobre_desde = None; } else if self.sobre_desde.get_or_insert_with(Instant::now).elapsed().as_millis() >= 250 { self.sobre_desde = None; self.painel(Qual::Musica, Q::Ilha, false, j); }
     }
     /// So ha movimento com musica tocando e a barra a vista.
     fn bater(&mut self, j: Jan) {
@@ -435,6 +460,7 @@ impl Topo {
     fn menu(&mut self, q: Option<Q>, j: Jan) {
         let v = self.linhas(q.unwrap_or(Q::Relogio));
         if v.is_empty() || self.menu { return; }
+        peca::adiar(painel::fechar);
         self.menu = true; self.c.aberto = q;
         let onde = q.and_then(|q| self.c.onde(q)).map(|a| { let r = self.na_tela(a, j); POINT { x: r.left, y: j.lugar().bottom + 2 } });
         j.redesenhar();
@@ -473,14 +499,15 @@ impl Topo {
             Q::Recolhe => { ajustes::por("TrayExpanded", J::Sim(!ajustes::sim("TrayExpanded"))); j.redesenhar(); }
             Q::Sinal(n) => { let (Some(s), Some(a)) = (self.c.sinais.get(n), self.c.onde(q)) else { return }; let x = self.mouse.0; self.preso = Some((s.chave.clone(), x, x - a.x - a.w / 2.0, if duas { 0x203 } else { 0x201 })); }
             Q::Toca(t) => { if let (Toque::Pausa, Some(m)) = (t, &mut self.c.e.musica) { m.toca = !m.toca; } self.bater(j); j.redesenhar(); estado::tocar(t); }
-            Q::Ilha => if let Some(m) = &self.c.e.musica { abrir_fonte(m.fonte.clone(), m.titulo.clone()); },
-            // Enquanto os nossos paineis nao existem, abre os do Windows.
-            Q::Rede => crate::casco::abrir("ms-availablenetworks:"),
-            Q::Dentes => crate::casco::abrir("ms-settings:bluetooth"),
-            Q::Som => crate::casco::abrir("ms-settings:sound"),
+            // O nome abre o programa. Sem o painel ao passar o mouse, o clique e o unico jeito de ver o painel.
+            Q::Ilha => if ajustes::sim("MediaHover") { if let Some(m) = &self.c.e.musica { self.dispensada = true; peca::adiar(painel::fechar); abrir_fonte(m.fonte.clone(), m.titulo.clone()); } } else { self.painel(Qual::Musica, q, true, j); },
+            Q::Rede => self.painel(Qual::Rede, q, true, j),
+            Q::Dentes => self.painel(Qual::Dentes, q, true, j),
+            Q::Som => self.painel(Qual::Som, q, true, j),
+            Q::Central => self.painel(Qual::Central, q, true, j),
+            Q::Relogio => self.painel(Qual::Avisos, q, true, j),
+            // Enquanto a nossa busca nao existe, abre a do Windows.
             Q::Busca => peca::adiar(|| super::com_win(VK_S)),
-            Q::Central => peca::adiar(|| super::com_win(VK_A)),
-            Q::Relogio => peca::adiar(|| super::com_win(VK_N)),
         }
     }
 }
@@ -489,7 +516,7 @@ impl Peca for Topo {
     fn evento(&mut self, j: Jan, e: E) -> bool {
         let tam = self.c.m.tam;
         match e {
-            E::Move(x, y) => { self.mouse = (x / tam, y / tam); self.puxar(j); let s = self.preso.is_none() && matches!(self.c.em(x / tam, y / tam), Some(Q::Ilha | Q::Toca(_))); if s != self.sobre_ilha { self.sobre_ilha = s; self.andar(j); } }
+            E::Move(x, y) => { self.mouse = (x / tam, y / tam); self.puxar(j); let s = self.preso.is_none() && matches!(self.c.em(x / tam, y / tam), Some(Q::Ilha | Q::Toca(_))); if s != self.sobre_ilha { self.sobre_ilha = s; self.andar(j); if s && ajustes::sim("MediaHover") { j.tempo(PAIRA, 50); } } }
             E::Saiu => if std::mem::take(&mut self.sobre_ilha) { self.andar(j); },
             E::Desce(x, y, duas) => { self.mouse = (x / tam, y / tam); if let Some(q) = self.c.em(x / tam, y / tam) { self.apertar(q, duas, j); } }
             E::Sobe(..) => self.soltar(j),
@@ -499,6 +526,7 @@ impl Peca for Topo {
             E::Tempo(SEGUNDO) => self.segundo(j),
             E::Tempo(CHEIA) => self.ver_cheia(j),
             E::Tempo(TOPO) => self.vigiar(j),
+            E::Tempo(PAIRA) => self.pairar(j),
             E::Tempo(QUADRO) => self.quadro(j),
             E::Tempo(BATIDA) => self.batida(j),
             E::Tempo(LER) => { j.parar(LER); self.ler_ativa(j); }
@@ -517,12 +545,13 @@ impl Peca for Topo {
         true
     }
     fn dica(&self) -> Option<(String, Area)> {
-        if self.menu || self.preso.is_some() { return None; }
+        if self.menu || self.preso.is_some() || self.c.aberto.is_some() { return None; }
         let q = self.c.em(self.mouse.0, self.mouse.1)?;
         let t = match q {
             Q::Sinal(n) => self.c.sinais.get(n)?.dica.lines().next()?.to_string(),
             Q::Som => { let (v, mudo) = self.c.e.som?; if mudo { "Sem som".into() } else { format!("Volume: {}%", (v * 100.0).round()) } }
             Q::Rede => match self.c.e.rede { Rede::Nada => "Sem conexão", Rede::Cabo => "Rede com fio", Rede::SemFio(_) => "Wi-Fi" }.into(),
+            Q::Ilha if ajustes::sim("MediaHover") => return None,
             Q::Ilha => { let m = self.c.e.musica.as_ref()?; if m.artista.is_empty() { m.titulo.clone() } else { format!("{} · {}", m.titulo, m.artista) } }
             Q::Dentes => "Bluetooth".into(), Q::Busca => "Buscar".into(), Q::Central => "Central de ações".into(),
             Q::Recolhe => if ajustes::sim("TrayExpanded") { "Recolher a bandeja" } else { "Mostrar a bandeja" }.into(),

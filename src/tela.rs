@@ -162,7 +162,9 @@ impl Tela {
     /// O que for desenhado dentro nao passa desta area.
     pub fn cortar(&self, a: Area, f: impl FnOnce()) { unsafe { self.rt.PushAxisAlignedClip(&a.d2d(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE); f(); self.rt.PopAxisAlignedClip(); } }
     /// Um nome em ate duas linhas; a segunda leva o resto e termina em reticencias se nao couber.
-    pub fn quebrar(&self, t: &str, w: f32, tam: f32) -> Vec<String> {
+    pub fn quebrar(&self, t: &str, w: f32, tam: f32) -> Vec<String> { self.quebrar_em(t, w, tam, 2) }
+    /// Em ate `max` linhas; a ultima leva o que sobrar.
+    pub fn quebrar_em(&self, t: &str, w: f32, tam: f32, max: usize) -> Vec<String> {
         let l: Vec<u16> = t.encode_utf16().collect();
         let Some(f) = self.formato(tam, false, Lado::Esq, false) else { return vec![t.into()] };
         unsafe {
@@ -170,8 +172,9 @@ impl Tela {
             let _ = x.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
             let (mut m, mut n) = ([DWRITE_LINE_METRICS::default(); 64], 0);
             if x.GetLineMetrics(Some(&mut m), &mut n).is_err() || n < 2 { return vec![t.into()]; }
-            let corte = (m[0].length as usize).min(l.len());
-            vec![String::from_utf16_lossy(&l[..corte]).trim_end().into(), String::from_utf16_lossy(&l[corte..]).trim().into()]
+            let (mut de, mut v) = (0, vec![]);
+            for i in 0..(n as usize).min(max) { let ate = if i + 1 == max { l.len() } else { (de + m[i].length as usize).min(l.len()) }; v.push(String::from_utf16_lossy(&l[de..ate]).trim().into()); de = ate; }
+            v
         }
     }
     pub fn simbolo(&self, s: &str, a: Area, tam: f32, c: Tinta) { self.escrever(s, a, tam, false, Lado::Meio, c, true) }

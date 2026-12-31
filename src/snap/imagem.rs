@@ -51,10 +51,12 @@ impl Imagem {
         std::fs::rename(&novo, caminho)
     }
     pub fn abrir(caminho: &str) -> Option<Imagem> {
-        let b = std::fs::read(caminho).ok()?;
+        Imagem::de_bytes(&std::fs::read(caminho).ok()?)
+    }
+    pub fn de_bytes(b: &[u8]) -> Option<Imagem> {
         unsafe { com(|f| {
             let s = f.CreateStream()?;
-            s.InitializeFromMemory(&b)?;
+            s.InitializeFromMemory(b)?;
             let q = f.CreateDecoderFromStream(&s, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?.GetFrame(0)?;
             let c = f.CreateFormatConverter()?;
             c.Initialize(&q, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
