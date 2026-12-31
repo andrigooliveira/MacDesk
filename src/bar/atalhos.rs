@@ -15,7 +15,7 @@ pub enum Ato { Pasta, Area, Descer, Subir, Colar, Central, Avisos, Ajustes, Busc
 #[derive(Clone, Copy, Default)]
 pub struct Junto { pub win: bool, pub ctrl: bool, pub shift: bool, pub alt: bool }
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Vez { Segue, Some, Faz(Ato), /** O Alt foi solto: ele ainda precisa chegar aos programas. */ Solta(Ato) }
+pub enum Vez { Segue, Some, Faz(Ato), /** O Alt foi solto: a tecla de verdade sempre passa. */ Solta(Ato) }
 #[derive(Default)]
 pub struct Olho { alterna: bool, engolidas: Vec<u16> }
 
@@ -56,9 +56,9 @@ impl Olho {
 
 /// Codigo que nenhuma tecla usa. Com ele registrado como atalho, o Windows deixa a janela que se abre receber o foco.
 const NENHUMA: VIRTUAL_KEY = VIRTUAL_KEY(0x99);
-/// Entre apertar e soltar o Alt: sem outra tecla no meio, o programa abriria o menu dele.
+/// Com o Alt ainda apertado: sem outra tecla no meio, o programa abriria o menu dele ao soltar.
 const MASCARA: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
-pub const PRIMEIRO: usize = 20; const COM: [HOT_KEY_MODIFIERS; 4] = [MOD_WIN, HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_SHIFT.0), MOD_ALT, HOT_KEY_MODIFIERS(MOD_ALT.0 | MOD_SHIFT.0)];
+pub const PRIMEIRO: usize = 20; const COM: [HOT_KEY_MODIFIERS; 6] = [HOT_KEY_MODIFIERS(0), MOD_SHIFT, MOD_WIN, HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_SHIFT.0), MOD_ALT, HOT_KEY_MODIFIERS(MOD_ALT.0 | MOD_SHIFT.0)];
 static FILA: Mutex<VecDeque<Ato>> = Mutex::new(VecDeque::new());
 thread_local! { static OLHO: RefCell<Olho> = RefCell::default(); }
 /// Na linha do gancho.
@@ -76,8 +76,10 @@ pub fn ver(k: VIRTUAL_KEY, solta: bool) -> bool {
         Vez::Faz(Ato::Som(n)) => { mexer_no_som(Volume::Passo(n)); true }
         Vez::Faz(Ato::Mudo) => { mexer_no_som(Volume::Mudo); true }
         Vez::Faz(Ato::Toca(t)) => { estado::tocar(t); true }
+        Vez::Faz(a @ Ato::Andar(_)) => { por(a); tecla::mandar(&[(MASCARA, false), (MASCARA, true), (NENHUMA, false), (NENHUMA, true)]); true }
         Vez::Faz(a) => { por(a); tecla::mandar(&[(NENHUMA, false), (NENHUMA, true)]); true }
-        Vez::Solta(a) => { por(a); tecla::mandar(&[(MASCARA, false), (MASCARA, true), (NENHUMA, false), (NENHUMA, true), (k, true)]) }
+        // Nunca sumir com esta e mandar outra no lugar: com um programa de administrador na frente, a simulada se perde sem aviso e o Alt fica preso.
+        Vez::Solta(a) => { por(a); tecla::mandar(&[(NENHUMA, false), (NENHUMA, true)]); false }
     }
 }
 /// Se o atalho de mentira nao chegar, o pedido anda assim mesmo.
