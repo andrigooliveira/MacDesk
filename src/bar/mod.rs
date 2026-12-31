@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod avisos; pub mod bandeja; pub mod busca; pub mod desenhos; pub mod dock; pub mod estado; pub mod faixa; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod vidro;
+pub mod ajustes; pub mod avisos; pub mod bandeja; pub mod busca; pub mod desenhos; pub mod dock; pub mod estado; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod vidro;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -25,10 +25,12 @@ pub fn abrir() {
         let d = [topo::abrir(), dock::abrir()];
         // No ensaio, a tecla Windows segue com quem ja a tem.
         if !crate::ajustes::TESTE.load(SeqCst) { tecla::ligar(); }
+        if !crate::ajustes::TESTE.load(SeqCst) || std::env::var_os("MACDESK_GENIO").is_some() { genio::ligar(); }
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); peca::drenar(); }
         tecla::desligar();
-        for d in d.into_iter().flatten() { let _ = DestroyWindow(d.h()); }
+        genio::desligar();
+        for d in d.into_iter().flatten().chain(dock::outras()) { let _ = DestroyWindow(d.h()); }
         APOIO.store(0, SeqCst);
     }
 }
@@ -56,6 +58,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     let _ = std::fs::create_dir_all(destino);
     let tom = if claro { "claro" } else { "escuro" };
     dock::fotos(destino, k, tom)?;
+    genio::fotos(destino, tom)?;
     topo::fotos(destino, k, tom)?;
     // A barra le os ajustes de novo no fim das dela.
     tema();

@@ -45,11 +45,11 @@ Ainda sem teste ao vivo:
 - [x] Ajustes e fixados no mesmo arquivo do MacBar, reconhecimento dos ícones da coleção, quem é dono de cada janela.
 - [x] Dock: fixados e abertos, aumento, troca de lugar, esconder, botão direito, marcas e números. Ensaio: `--teste --bar` (ainda não rodado com janela).
 - [x] Dock: prévias das janelas e visão grande, pastas em leque e grade (vistas só em foto).
-- [ ] Dock: animação genie, vidro e desfoque, uma por monitor, espaço reservado quando nunca some, avisos do Windows nos números.
+- [x] Dock: animação genie (`genio.rs`), vidro e desfoque (`vidro.rs`), uma por monitor, espaço reservado quando nunca some, avisos do Windows nos números. Só com testes e foto: falta ver ao vivo. Esconder janelas alheias (abrir e voltar no genie) usa o serviço do Explorer; sem ele, ficam só minimizar e fechar.
 - [x] Barra do topo: menus, relógio, bandeja com arrastar, ilha da música, som, rede, bateria, recolher e lugar reservado (`topo.rs`, `estado.rs`, `bandeja.rs`). Vista só em foto. No ensaio ela não reserva lugar nem lê a bandeja, para não brigar com o MacBar em uso; `MACDESK_BARRA=1` liga os dois.
 - [x] Painéis da barra: central, Wi-Fi, Bluetooth, som, avisos com calendário e música (`painel.rs`, `som.rs`, `redes.rs`, `avisos.rs`). Vistos só em foto, com dados inventados; a leitura deste PC foi conferida. Falta provar ao vivo: ligar e desligar rádios, conectar em rede nova, conectar um fone, tirar avisos, abrir com o mouse na ilha, a capa e o tempo da música.
 - [x] Avisos na ilha: volume, bateria, fones e controles, quem usa o microfone (`estado.rs`, `microfone.rs`). Vistos só em foto. Falta provar ao vivo: o volume pelas teclas, conectar um fone, um programa com o microfone aberto.
-- [ ] Barra: vidro e desfoque, menus juntos aos do programa, atalhos e o aviso de versão nova.
+- [x] Barra: vidro e desfoque, menus juntos aos do programa (`faixa.rs`). O aviso de versão nova fica para quando houver o programa único.
 - [x] Menu Iniciar e busca (`iniciar.rs`, `busca.rs`, `tecla.rs`): fixados que se arrastam, todos os aplicativos, arquivos recentes, contas, ajustes, arquivos pelo índice do Windows e a web. Vistos só em foto. Falta provar ao vivo: a tecla Windows sozinha, Ctrl+Esc e o atalho da busca (só ligam fora do ensaio), abrir, arrastar, os menus, o foco e a energia.
 - [x] Mission Control (`missao.rs`): botão direito da dock e Win+F3. Só o arranjo e o desenho da frente foram conferidos; as miniaturas ao vivo, o voo, o foco entre monitores e o atalho ainda não.
 - [x] Timer e pomodoro pela busca, com a contagem na ilha e no painel dela (`timer.rs`). Falta ouvir o som do fim.

@@ -290,7 +290,7 @@ pub fn abrir() -> Option<Jan> {
     estado::ligar();
     Some(j)
 }
-fn pedir_lugar(o_que: u32, d: &mut APPBARDATA) { bandeja::de_lado(|| unsafe { SHAppBarMessage(o_que, d); }); }
+pub fn pedir_lugar(o_que: u32, d: &mut APPBARDATA) { bandeja::de_lado(|| unsafe { SHAppBarMessage(o_que, d); }); }
 fn lugar(m: &Monitor, alto: f32) -> RECT { RECT { bottom: m.area.top + (alto * m.k).round() as i32, ..m.area } }
 unsafe extern "system" fn visto(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) { let j = Jan(JANELA.get()); if j.viva() { j.tempo(LER, 30); } }
 /// Os ajustes mudaram.

@@ -37,7 +37,7 @@ thread_local! { static FILA: RefCell<Option<DispatcherQueueController>> = const 
 struct Nada;
 impl Peca for Nada { fn pintar(&mut self, _: &Tela, _: f32, _: f32) {} }
 /// O desfoque da dock: uma janela a parte, porque a dela e bem maior que a prateleira, feita pelo compositor, que recorta em qualquer curva.
-pub struct Fosco { j: Jan, c: Compositor, _alvo: DesktopWindowTarget, raiz: ContainerVisual, forma: CompositionRoundedRectangleGeometry, tinta: CompositionColorBrush, onde: Cell<(RECT, i32, bool)> }
+pub struct Fosco { pub j: Jan, c: Compositor, _alvo: DesktopWindowTarget, raiz: ContainerVisual, forma: CompositionRoundedRectangleGeometry, tinta: CompositionColorBrush, onde: Cell<(RECT, i32, bool)> }
 impl Drop for Fosco { fn drop(&mut self) { let _ = self.c.Close(); self.j.fechar(); } }
 impl Fosco {
     pub fn novo() -> Result<Fosco> {

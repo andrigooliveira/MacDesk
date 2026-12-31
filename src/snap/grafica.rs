@@ -18,14 +18,17 @@ pub struct Grafica { d: ID3D11Device, c: ID3D11DeviceContext, pub rt: IDirect3DD
 unsafe impl Send for Grafica {}
 unsafe impl Sync for Grafica {}
 impl Grafica {
-    pub fn nova() -> Result<Grafica> {
+    pub fn nova() -> Result<Grafica> { Grafica::criar(false) }
+    /// O motor do proprio Windows, sem a placa: ocupa 1 MB, contra uns 50.
+    pub fn leve() -> Result<Grafica> { Grafica::criar(true) }
+    fn criar(leve: bool) -> Result<Grafica> {
         unsafe {
             let criar = |tipo, video: bool| -> Result<(ID3D11Device, ID3D11DeviceContext)> {
                 let (mut d, mut c) = (None, None);
                 D3D11CreateDevice(None, tipo, HMODULE::default(), D3D11_CREATE_DEVICE_BGRA_SUPPORT | if video { D3D11_CREATE_DEVICE_VIDEO_SUPPORT } else { Default::default() }, None, D3D11_SDK_VERSION, Some(&mut d), None, Some(&mut c))?;
                 Ok((d.ok_or(E_FAIL)?, c.ok_or(E_FAIL)?))
             };
-            let (d, c) = criar(D3D_DRIVER_TYPE_HARDWARE, true).or_else(|_| criar(D3D_DRIVER_TYPE_HARDWARE, false)).or_else(|_| criar(D3D_DRIVER_TYPE_WARP, false))?;
+            let (d, c) = if leve { criar(D3D_DRIVER_TYPE_WARP, false) } else { criar(D3D_DRIVER_TYPE_HARDWARE, true) }.or_else(|_| criar(D3D_DRIVER_TYPE_HARDWARE, false)).or_else(|_| criar(D3D_DRIVER_TYPE_WARP, false))?;
             // O codificador usa a mesma placa em outra linha.
             if let Ok(m) = d.cast::<ID3D11Multithread>() { let _ = m.SetMultithreadProtected(true); }
             let rt = CreateDirect3D11DeviceFromDXGIDevice(&d.cast::<IDXGIDevice>()?)?.cast()?;
@@ -79,6 +82,9 @@ impl Olho {
         sessao.StartCapture()?;
         Ok(Olho { fila, sessao, tamanho })
     }
+    pub fn proximo(&self) -> Option<Direct3D11CaptureFrame> { self.fila.TryGetNextFrame().ok() }
+    /// O que e capturado mudou de tamanho, ou e preciso um quadro novo.
+    pub fn renovar(&self, g: &Grafica) { let _ = self.fila.Recreate(&g.rt, DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, self.tamanho); }
     /// O quadro mais novo, se a tela mudou.
     pub fn quadro(&self) -> Option<Direct3D11CaptureFrame> { let mut u: Option<Direct3D11CaptureFrame> = None; while let Ok(f) = self.fila.TryGetNextFrame() { if let Some(v) = u.replace(f) { let _ = v.Close(); } } u }
 }

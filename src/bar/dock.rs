@@ -3,7 +3,7 @@
 use super::ajustes::{self, Fixo};
 use super::icones::{self, Icone};
 use super::programas::{self, INICIAR, LIXEIRA};
-use super::{CASA, desenhos, pilha, previas, vidro};
+use super::{CASA, avisos, desenhos, genio, pilha, previas, topo, vidro};
 use crate::files::alheias;
 use crate::json::J;
 use crate::menu::{Item, item, limpar, risco};
@@ -11,13 +11,16 @@ use crate::janela::Fazer;
 use crate::snap::peca::{self, E, Jan, Molde, Peca, menu};
 use crate::snap::tomada::{Monitor, monitores, mouse, tem};
 use crate::tela::*;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
 use windows::Win32::UI::Accessibility::*;
+use windows::Win32::UI::Shell::{ABE_BOTTOM, ABM_NEW, ABM_REMOVE, ABM_SETPOS, APPBARDATA};
 use windows::Win32::UI::WindowsAndMessaging::*;
+use windows::core::w;
 
 const RISCO: f32 = 13.0; const LADO: f32 = 12.0;
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -184,20 +187,49 @@ fn iniciar(d: &Tela, a: Area) {
 
 const QUADRO: usize = 1; const BORDA: usize = 2; const LER: usize = 3; const LIXO: usize = 4; const NUMEROS: usize = 5; const DESISTIR: usize = 6; const PREVIA: usize = 8;
 struct Dock { f: Fila, mon: Monitor, mouse: (f32, f32), sobre: bool, forca: f32, mexendo: bool, quando: Instant, desce: f32, de: f32, desde: Instant, guardada: bool, chamada: bool, tocou: bool, recolher: Option<Instant>, conferida: Instant, menu: bool,
-    preso: Option<(String, (f32, f32))>, pegada: f32, arrasta: bool, abertas: Vec<isize>, cheia: bool, dica: Option<usize>, /** Clicado: so volta a mostrar a previa depois que o mouse sair dele. */ mudo: Option<usize>, sobre_desde: Instant, longe: Option<Instant>, fechou: Option<String>, fosco: Option<vidro::Fosco>, /** O Windows nao aceitou o desfoque. */ sem_fosco: bool }
-thread_local! { static JANELA: Cell<isize> = const { Cell::new(0) }; static GANCHOS: Cell<[isize; 4]> = const { Cell::new([0; 4]) }; }
+    preso: Option<(String, (f32, f32))>, pegada: f32, arrasta: bool, abertas: Vec<isize>, cheia: bool, dica: Option<usize>, /** Clicado: so volta a mostrar a previa depois que o mouse sair dele. */ mudo: Option<usize>, sobre_desde: Instant, longe: Option<Instant>, fechou: Option<String>, fosco: Option<vidro::Fosco>, /** O Windows nao aceitou o desfoque. */ sem_fosco: bool,
+    /** A do monitor principal; as outras mostram so as janelas do monitor delas. */ mestra: bool, reservada: bool, refeita: u32 }
+// Todas as docks, com a principal na frente.
+thread_local! { static DOCKS: RefCell<Vec<(isize, RECT)>> = const { RefCell::new(vec![]) }; static NOTICIAS: RefCell<Noticias> = RefCell::default(); static GANCHOS: Cell<[isize; 4]> = const { Cell::new([0; 4]) }; }
+
+/// O que chegou na central do Windows, e quando cada programa foi usado pela ultima vez.
+#[derive(Default)]
+struct Noticias { v: Vec<(String, String, i64)>, lendo: bool, usados: HashMap<String, i64>, comeco: i64 }
+/// Avisos mais novos que o ultimo uso. Os de dias atras nao sao novidade.
+fn contar(v: &[(String, String, i64)], ids: &[String], nome: &str, desde: i64) -> u32 { v.iter().filter(|a| a.2 > desde && (ids.iter().any(|i| i.eq_ignore_ascii_case(&a.0)) || a.1.to_lowercase() == nome.to_lowercase())).count() as u32 }
 
 pub fn abrir() -> Option<Jan> {
-    let mon = principal()?;
+    let j = abrir_em(principal()?, true)?;
+    let g = [(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND), (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND), (EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE), (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED)];
+    GANCHOS.set(g.map(|(a, b)| unsafe { SetWinEventHook(a, b, None, Some(visto), 0, 0, WINEVENT_OUTOFCONTEXT).0 as isize }));
+    NOTICIAS.with_borrow_mut(|n| n.comeco = crate::files::pasta::agora() as i64 - 12 * 3600 * 10_000_000);
+    sincronizar();
+    Some(j)
+}
+fn mestra() -> Jan { Jan(DOCKS.with_borrow(|d| d.first().map_or(0, |d| d.0))) }
+pub fn outras() -> Vec<Jan> { DOCKS.with_borrow(|d| d.iter().skip(1).map(|d| Jan(d.0)).collect()) }
+/// Uma dock em cada um dos outros monitores, se a pessoa quis. Confere tambem quando um deles e ligado ou desligado.
+fn sincronizar() {
+    let (Some(p), true) = (principal(), mestra().viva()) else { return };
+    let quer: Vec<Monitor> = if ajustes::sim("DockEverywhere") { monitores().into_iter().filter(|m| m.area != p.area).collect() } else { vec![] };
+    let ha: Vec<(isize, RECT)> = DOCKS.with_borrow(|d| d.iter().skip(1).copied().collect());
+    for (j, r) in &ha { if !quer.iter().any(|m| m.area == *r && m.k == Jan(*j).k()) { Jan(*j).fechar(); } }
+    for m in quer { if !ha.iter().any(|(j, r)| *r == m.area && Jan(*j).k() == m.k) { abrir_em(m, false); } }
+}
+/// Para onde a animacao leva uma janela: o icone dela, com o aumento do momento. Sem dock no monitor, `fim` se perde e quem pediu decide.
+pub fn alvo(n: isize, area: RECT, fim: std::sync::mpsc::Sender<genio::Alvo>) {
+    let Some(j) = DOCKS.with_borrow(|d| d.iter().find(|d| d.1 == area).map(|d| Jan(d.0))) else { return };
+    com_em(j, move |d, j| { let _ = fim.send(d.alvo(n, j)); });
+}
+fn abrir_em(mon: Monitor, mestra: bool) -> Option<Jan> {
     let mut f = Fila { v: vec![], m: Medidas::ler(), desliza: 0.0 };
     montar(&mut f, &ajustes::fixos());
     let onde = lugar(&mon, &f.m);
     let q = Instant::now();
-    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None, mudo: None, sobre_desde: q, longe: None, fechou: None, fosco: None, sem_fosco: false };
+    let d = Dock { f, mon, mouse: (0.0, 0.0), sobre: false, forca: 0.0, mexendo: false, quando: q, desce: 0.0, de: 0.0, desde: q, guardada: false, chamada: false, tocou: false, recolher: None, conferida: q, menu: false, preso: None, pegada: 0.0, arrasta: false, abertas: vec![], cheia: false, dica: None, mudo: None, sobre_desde: q, longe: None, fechou: None, fosco: None, sem_fosco: false, mestra, reservada: false, refeita: unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) } };
     let j = peca::abrir(Molde { titulo: "MacBar Dock".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, d).ok()?;
-    JANELA.set(j.0);
-    let g = [(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND), (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND), (EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE), (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED)];
-    GANCHOS.set(g.map(|(a, b)| unsafe { SetWinEventHook(a, b, None, Some(visto), 0, 0, WINEVENT_OUTOFCONTEXT).0 as isize }));
+    DOCKS.with_borrow_mut(|d| if mestra { d.insert(0, (j.0, mon.area)) } else { d.push((j.0, mon.area)) });
+    com_em(j, |d, j| d.reservar(j));
     j.avisar(LER);
     j.tempo(BORDA, 60); j.tempo(LIXO, 5000); j.tempo(NUMEROS, 4000);
     j.mostrar(false);
@@ -208,8 +240,7 @@ fn lugar(m: &Monitor, q: &Medidas) -> RECT { let h = (q.altura() * m.k) as i32; 
 /// O Windows avisa de cada dica e menu que aparece: so interessam as janelas de programas.
 unsafe extern "system" fn visto(_: HWINEVENTHOOK, e: u32, j: HWND, o: i32, f: i32, _: u32, _: u32) {
     if o != 0 || f != 0 || e == EVENT_OBJECT_SHOW && !programas::pode_ser(j.0 as isize) { return; }
-    let d = Jan(JANELA.get());
-    if d.viva() { d.tempo(LER, 80); }
+    for d in DOCKS.with_borrow(|d| d.clone()) { Jan(d.0).tempo(LER, 80); }
 }
 /// Poe os fixados e o que fica nas pontas, aproveitando os que ja estao ali.
 pub fn montar(f: &mut Fila, fixos: &[Fixo]) {
@@ -227,33 +258,56 @@ pub fn montar(f: &mut Fila, fixos: &[Fixo]) {
     f.v = v;
 }
 /// Le os icones que faltam, em outra linha.
-fn vestir(f: &Fila, k: f32, todos: bool) {
+fn vestir(j: Jan, f: &Fila, k: f32, todos: bool) {
     let px = icones::maior(f.m.tam * 50.0, f.m.amplia, k);
     let v: Vec<(String, String)> = f.v.iter().filter(|c| (todos || c.icone.is_none()) && c.chave != INICIAR).map(|c| (c.chave.clone(), c.nome.clone())).collect();
     if v.is_empty() { return; }
-    crate::casco::em_outra_linha(move || for (c, n) in v { if let Some(i) = icones::ler(&c, &n, px) { super::entregar(Box::new(move || com(move |d, j| { if let Some(x) = d.f.v.iter_mut().find(|x| x.chave == c) { x.icone = Some(i); } j.redesenhar(); }))); } });
+    crate::casco::em_outra_linha(move || for (c, n) in v { if let Some(i) = icones::ler(&c, &n, px) { super::entregar(Box::new(move || com_em(j, move |d, j| { if let Some(x) = d.f.v.iter_mut().find(|x| x.chave == c) { x.icone = Some(i); } j.redesenhar(); }))); } });
 }
 type Recado = Box<dyn FnOnce(&mut Dock, Jan)>;
-thread_local! { static RECADOS: std::cell::RefCell<Vec<Recado>> = const { std::cell::RefCell::new(vec![]) }; }
+thread_local! { static RECADOS: RefCell<Vec<(isize, Recado)>> = const { RefCell::new(vec![]) }; }
 const RECADO: usize = 7;
 /// De fora da dock: chega nela com o estado livre.
-fn com(f: impl FnOnce(&mut Dock, Jan) + 'static) { let j = Jan(JANELA.get()); if j.viva() { RECADOS.with_borrow_mut(|r| r.push(Box::new(f))); j.avisar(RECADO); } }
+fn com_em(j: Jan, f: impl FnOnce(&mut Dock, Jan) + 'static) { if j.viva() { RECADOS.with_borrow_mut(|r| r.push((j.0, Box::new(f)))); j.avisar(RECADO); } }
+/// Uma dock mudou os fixados ou as pontas: as outras acompanham.
+fn repassar(de: Jan) { for d in DOCKS.with_borrow(|d| d.clone()) { if d.0 != de.0 { com_em(Jan(d.0), |d, j| { montar(&mut d.f, &ajustes::fixos()); d.ler(j); vestir(j, &d.f, d.mon.k, false); d.andar(j); }); } } }
 /// Poe um programa no fim dos fixados.
-pub fn fixar(chave: String, nome: String) { com(|d, j| { let mut v = d.fixados(); if v.iter().any(|f| f.chave.eq_ignore_ascii_case(&chave)) { return; } v.push(Fixo { chave, nome }); ajustes::por_fixos(&v); montar(&mut d.f, &v); vestir(&d.f, d.mon.k, false); d.ler_e_andar(j); }); }
+pub fn fixar(chave: String, nome: String) { com_em(mestra(), |d, j| { let mut v = d.fixados(); if v.iter().any(|f| f.chave.eq_ignore_ascii_case(&chave)) { return; } v.push(Fixo { chave, nome }); ajustes::por_fixos(&v); montar(&mut d.f, &v); vestir(j, &d.f, d.mon.k, false); d.ler_e_andar(j); repassar(j); }); }
 /// Os ajustes mudaram.
-pub fn acertar() { com(|d, j| { d.f.m = Medidas::ler(); let v = d.fixados(); montar(&mut d.f, &v); d.situar(j); vestir(&d.f, d.mon.k, true); d.andar(j); }); }
+pub fn acertar() { for d in DOCKS.with_borrow(|d| d.clone()) { com_em(Jan(d.0), |d, j| { d.f.m = Medidas::ler(); montar(&mut d.f, &ajustes::fixos()); d.situar(j); d.ler(j); vestir(j, &d.f, d.mon.k, true); d.andar(j); }); } sincronizar(); }
 
 impl Dock {
     fn w(&self) -> f32 { (self.mon.area.right - self.mon.area.left) as f32 / self.mon.k }
-    fn situar(&mut self, j: Jan) { if let Some(m) = principal() { self.mon = m; } j.escala(self.mon.k); j.por(lugar(&self.mon, &self.f.m)); }
+    fn situar(&mut self, j: Jan) {
+        if let Some(m) = principal().filter(|_| self.mestra) { self.mon = m; }
+        DOCKS.with_borrow_mut(|d| for d in d.iter_mut().filter(|d| d.0 == j.0) { d.1 = self.mon.area; });
+        j.escala(self.mon.k); j.por(lugar(&self.mon, &self.f.m)); self.reservar(j);
+    }
+    /// Se ela nunca se esconde, as janelas maximizadas terminam acima dela, como no Mac.
+    fn reservar(&mut self, j: Jan) {
+        let (m, a) = (&self.f.m, self.mon.area);
+        let mut d = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: j.h(), uEdge: ABE_BOTTOM, rc: RECT { top: a.bottom - ((m.grossura * m.tam + 2.0 * m.folga) * self.mon.k) as i32, ..a }, ..Default::default() };
+        if topo::de_verdade() && ajustes::txt("DockHiding") == "Never" { if !std::mem::replace(&mut self.reservada, true) { topo::pedir_lugar(ABM_NEW, &mut d); } topo::pedir_lugar(ABM_SETPOS, &mut d); }
+        else if std::mem::take(&mut self.reservada) { topo::pedir_lugar(ABM_REMOVE, &mut d); }
+    }
+    fn alvo(&self, n: isize, j: Jan) -> genio::Alvo {
+        let (m, a, k, w) = (&self.f.m, self.mon.area, self.mon.k, self.w());
+        // Acabou de abrir: a dock ainda nao a viu.
+        let i = self.f.v.iter().position(|c| c.janelas.contains(&n)).or_else(|| { let q = programas::chave_guardada(n); self.f.v.iter().position(|c| !q.is_empty() && c.chave.eq_ignore_ascii_case(&q)) });
+        let (x, z) = i.map_or_else(|| { let p = self.f.prateleira(w); (p.x + p.w / 2.0, 1.0) }, |i| (self.f.centros(w)[i], self.f.v[i].zoom));
+        // Com a dock escondida, a janela entra pela borda da tela.
+        let y = if self.guardada { a.bottom } else { a.bottom - (((1.0 + m.pe() + 25.0 * z) * m.tam + m.folga) * k) as i32 };
+        genio::Alvo { em: POINT { x: a.left + (x * m.tam * k) as i32, y }, w: (44.0 * m.tam * k) as f64, atras: self.fosco.as_ref().map_or(j.0, |f| f.j.0) }
+    }
     fn fixados(&self) -> Vec<Fixo> { self.f.v.iter().filter(|c| c.grupo == Grupo::Fixo).map(|c| Fixo { chave: c.chave.clone(), nome: c.nome.clone() }).collect() }
     fn ler(&mut self, j: Jan) {
         if self.arrasta { return; }
         self.abertas = programas::abertas();
         programas::so_vivas(&self.abertas);
+        if !self.mestra { let q = self.mon.h; self.abertas.retain(|n| unsafe { MonitorFromWindow(alheias::h(*n), MONITOR_DEFAULTTONEAREST).0 as isize } == q); }
         let mut g: Vec<(String, Vec<isize>)> = vec![];
         for n in &self.abertas { let c = programas::chave_guardada(*n); if c.is_empty() { continue; } match g.iter_mut().find(|x| x.0.eq_ignore_ascii_case(&c)) { Some(x) => x.1.push(*n), None => g.push((c, vec![*n])) } }
-        if self.f.receber(g, ajustes::sim("ShowRunning")) { vestir(&self.f, self.mon.k, false); self.andar(j); } else if self.fosco.is_none() && ajustes::sim("Blur") { self.andar(j); }
+        if self.f.receber(g, ajustes::sim("ShowRunning")) { vestir(j, &self.f, self.mon.k, false); self.andar(j); } else if self.fosco.is_none() && ajustes::sim("Blur") { self.andar(j); }
         j.redesenhar();
     }
     /// Quadro a quadro so enquanto algo se mexe.
@@ -312,7 +366,7 @@ impl Dock {
         if self.f.v[i].grupo == Grupo::Fixo { let p = a + n.clamp(0, (b - a) as i32 - 1) as usize; if p != i { self.f.trocar(i, p, w); } }
         else if n < (b - a) as i32 { self.f.trocar(i, a + n.clamp(0, (b - a) as i32) as usize, w); }
     }
-    fn soltar(&mut self, j: Jan) { self.preso = None; if std::mem::take(&mut self.arrasta) { ajustes::por_fixos(&self.fixados()); j.tempo(LER, 80); } self.andar(j); }
+    fn soltar(&mut self, j: Jan) { self.preso = None; if std::mem::take(&mut self.arrasta) { ajustes::por_fixos(&self.fixados()); j.tempo(LER, 80); repassar(j); } self.andar(j); }
     /// Acima do maior icone, em pontos a partir da borda da tela.
     fn acima(&self) -> f32 { let m = &self.f.m; m.grossura * m.tam + m.folga + m.sobra() + 10.0 }
     fn centro(&self, i: usize) -> f32 { self.f.centros(self.w())[i] * self.f.m.tam }
@@ -389,8 +443,26 @@ impl Dock {
     }
     fn numeros(&mut self, j: Jan) {
         let liga = ajustes::sim("ShowBadges");
+        // Ler a central pode demorar: vale o que chegou da ultima vez.
+        if liga && self.mestra && !NOTICIAS.with_borrow_mut(|n| std::mem::replace(&mut n.lendo, true)) { crate::casco::em_outra_linha(|| { let v = avisos::resumo(); super::entregar(Box::new(move || { NOTICIAS.with_borrow_mut(|n| { n.v = v; n.lendo = false; }); for d in DOCKS.with_borrow(|d| d.clone()) { com_em(Jan(d.0), |d, j| d.somar(j)); } })); }); }
+        else if !liga { self.somar(j); }
+    }
+    fn somar(&mut self, j: Jan) {
+        let (liga, f) = (ajustes::sim("ShowBadges"), unsafe { GetForegroundWindow().0 as isize });
         let mut mudou = false;
-        for c in &mut self.f.v { let n = if !liga || c.especial() || programas::navegador(&c.chave) { 0 } else { c.janelas.iter().map(|n| programas::novidades(&programas::titulo(*n), &c.nome)).max().unwrap_or(0) }; mudou |= n != c.novas; c.novas = n; }
+        for c in &mut self.f.v {
+            let n = if !liga || c.especial() { 0 } else {
+                // No navegador o numero do titulo e da aba aberta.
+                let titulo = if programas::navegador(&c.chave) { 0 } else { c.janelas.iter().map(|n| programas::novidades(&programas::titulo(*n), &c.nome)).max().unwrap_or(0) };
+                let ids: Vec<String> = c.janelas.iter().map(|n| programas::identidade(*n)).filter(|i| !i.is_empty()).chain([c.chave.clone()]).collect();
+                titulo.max(NOTICIAS.with_borrow_mut(|n| {
+                    // Em uso agora: o que chegou ate aqui ja foi visto.
+                    if c.janelas.contains(&f) { n.usados.insert(c.chave.clone(), crate::files::pasta::agora() as i64); }
+                    contar(&n.v, &ids, &c.nome, n.usados.get(&c.chave).copied().unwrap_or(n.comeco))
+                }))
+            };
+            mudou |= n != c.novas; c.novas = n;
+        }
         if mudou { j.redesenhar(); }
     }
 
@@ -430,12 +502,12 @@ impl Dock {
             Op::Abrir(i) => if i < self.f.v.len() { self.abrir_um(i, j) },
             Op::Trazer(n) => peca::adiar(move || programas::trazer(n)),
             Op::Encerrar(i) => if let Some(c) = self.f.v.get(i) { for n in &c.janelas { programas::encerrar(*n); } },
-            Op::Fixar(i) => if i < self.f.v.len() { let (_, b) = self.f.fixos(); let w = self.w(); self.f.trocar(i, b, w); ajustes::por_fixos(&self.fixados()); self.ler(j); self.andar(j); },
+            Op::Fixar(i) => if i < self.f.v.len() { let (_, b) = self.f.fixos(); let w = self.w(); self.f.trocar(i, b, w); ajustes::por_fixos(&self.fixados()); self.ler(j); self.andar(j); repassar(j); },
             Op::Tirar(i) => { let Some(c) = self.f.v.get(i) else { return };
                 if c.chave == INICIAR { ajustes::por("ShowStart", J::Sim(false)); } else if c.chave == LIXEIRA { ajustes::por("ShowTrash", J::Sim(false)); }
                 else if c.pasta { let k = c.chave.clone(); let mut v = ajustes::pastas(); v.retain(|p| p.em("Path").and_then(|p| p.txt()) != Some(&k)); ajustes::por_pastas(v); }
-                else { self.f.v.remove(i); ajustes::por_fixos(&self.fixados()); return self.ler_e_andar(j); }
-                let v = self.fixados(); montar(&mut self.f, &v); self.andar(j); }
+                else { self.f.v.remove(i); ajustes::por_fixos(&self.fixados()); repassar(j); return self.ler_e_andar(j); }
+                let v = self.fixados(); montar(&mut self.f, &v); self.andar(j); repassar(j); }
             Op::Pasta(i, c, v) => if let Some(x) = self.f.v.get(i) { pilha::por_modo(&x.chave, c, v); },
             Op::Travar => ajustes::por("LockDock", J::Sim(!ajustes::sim("LockDock"))),
             Op::Missao => peca::adiar(super::missao::alternar),
@@ -463,12 +535,13 @@ impl Peca for Dock {
         match e {
             E::Tempo(QUADRO) => self.quadro(j),
             E::Tempo(BORDA) => self.vigiar(j),
-            E::Tempo(LER) => { j.parar(LER); self.ler(j); vestir(&self.f, self.mon.k, false); }
-            E::Tempo(LIXO) => { self.embacar(j); if principal().is_some_and(|m| m.area != self.mon.area || m.k != self.mon.k) { self.situar(j); vestir(&self.f, self.mon.k, true); } if let Some(c) = self.f.v.iter_mut().find(|c| c.chave == LIXEIRA) { let cheia = Some(crate::casco::lixeira_cheia()); if c.cheia != cheia { c.cheia = cheia; c.icone = None; vestir(&self.f, self.mon.k, false); } } }
+            E::Tempo(LER) => { j.parar(LER); self.ler(j); vestir(j, &self.f, self.mon.k, false); }
+            E::Tempo(LIXO) => { self.embacar(j); if self.mestra { peca::adiar(sincronizar); }
+                if self.mestra && principal().is_some_and(|m| m.area != self.mon.area || m.k != self.mon.k) { self.situar(j); vestir(j, &self.f, self.mon.k, true); } if let Some(c) = self.f.v.iter_mut().find(|c| c.chave == LIXEIRA) { let cheia = Some(crate::casco::lixeira_cheia()); if c.cheia != cheia { c.cheia = cheia; c.icone = None; vestir(j, &self.f, self.mon.k, false); } } }
             E::Tempo(NUMEROS) => self.numeros(j),
             E::Tempo(PREVIA) => self.previas(j),
             E::Tempo(DESISTIR) => { j.parar(DESISTIR); for c in &mut self.f.v { c.pulando = None; } j.redesenhar(); }
-            E::Tempo(RECADO) => for f in RECADOS.take() { f(self, j); },
+            E::Tempo(RECADO) => for (_, f) in RECADOS.with_borrow_mut(|r| r.extract_if(.., |r| r.0 == j.0).collect::<Vec<_>>()) { f(self, j); },
             E::Move(x, y) => { self.mouse = (x, y); self.sobre = true; let i = self.sob(); if i != self.dica { self.dica = i; self.mudo = self.mudo.filter(|m| Some(*m) == i); self.sobre_desde = Instant::now(); j.tempo(PREVIA, 40); } self.puxar(); self.andar(j); }
             E::Saiu => { self.sobre = false; self.dica = None; self.andar(j); }
             E::Desce(x, y, _) => { self.mouse = (x, y); self.calar(); self.fechou = pilha::aberta(); pilha::fechar(); self.preso = self.sob().map(|i| (self.f.v[i].chave.clone(), (x, y))); }
@@ -479,10 +552,11 @@ impl Peca for Dock {
                 self.calar(); pilha::fechar();
                 let v = self.opcoes(self.sob());
                 self.menu = true; self.andar(j);
-                peca::adiar(move || { let ops: Vec<Op> = v.iter().map(|o| o.2).collect(); let itens: Vec<Item> = limpar(v.into_iter().enumerate().map(|(i, (d, t, _))| if t.is_empty() { risco() } else { Item { ponta: if d == "mission" { super::tecla::nome(&ajustes::txt("MissionHotkey")) } else { String::new() }, ..item(desenhos::de(d), t, false, Fazer::Escolha(i)) } }).collect()); let r = menu(itens); com(move |d, j| { d.menu = false; d.sobre = false; d.andar(j); if let Some(i) = r { d.fazer(ops[i], j); } }); });
+                peca::adiar(move || { let ops: Vec<Op> = v.iter().map(|o| o.2).collect(); let itens: Vec<Item> = limpar(v.into_iter().enumerate().map(|(i, (d, t, _))| if t.is_empty() { risco() } else { Item { ponta: if d == "mission" { super::tecla::nome(&ajustes::txt("MissionHotkey")) } else { String::new() }, ..item(desenhos::de(d), t, false, Fazer::Escolha(i)) } }).collect()); let r = menu(itens); com_em(j, move |d, j| { d.menu = false; d.sobre = false; d.andar(j); if let Some(i) = r { d.fazer(ops[i], j); } }); });
             }
             E::Tema => self.andar(j),
-            E::Cru(WM_DESTROY, ..) => { for g in GANCHOS.replace([0; 4]) { unsafe { let _ = UnhookWinEvent(HWINEVENTHOOK(g as *mut _)); } } JANELA.set(0); }
+            E::Cru(WM_DESTROY, ..) => { if self.mestra { for g in GANCHOS.replace([0; 4]) { unsafe { let _ = UnhookWinEvent(HWINEVENTHOOK(g as *mut _)); } } } if std::mem::take(&mut self.reservada) { topo::pedir_lugar(ABM_REMOVE, &mut APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: j.h(), ..Default::default() }); } DOCKS.with_borrow_mut(|d| d.retain(|d| d.0 != j.0)); RECADOS.with_borrow_mut(|r| r.retain(|r| r.0 != j.0)); }
+            E::Cru(m, w, _) if m == self.refeita => if w != super::bandeja::NOSSO { self.reservada = false; self.reservar(j); },
             _ => return false,
         }
         true
@@ -546,6 +620,10 @@ mod testes {
         assert!(f.risca(5));
         f.trocar(5, 1, 1920.0);
         assert!(f.v[1].nome == "aberto" && f.v[1].grupo == Grupo::Fixo && f.riscos() == 0.0);
+    }
+    #[test] fn so_conta_o_que_chegou_depois() {
+        let v = [("App!X", "Correio", 10), ("outro", "Correio", 20), ("outro", "Chat", 30)].map(|a| (a.0.to_string(), a.1.to_string(), a.2));
+        assert_eq!([contar(&v, &["app!x".into()], "Nada", 0), contar(&v, &["c".into()], "correio", 0), contar(&v, &["c".into()], "correio", 15), contar(&v, &["c".into()], "Chat", 30)], [1, 2, 1, 0]);
     }
     #[test] fn quem_abre_e_quem_fecha() {
         let mut f = fila(2, Onde::Meio);

@@ -29,6 +29,20 @@ pub fn ler(sabidos: &[Aviso]) -> Option<Vec<Aviso>> {
     for a in v.iter_mut().filter(|a| !a.app.is_empty()) { a.icone = match lidos.iter().find(|l| l.0 == a.app) { Some(l) => l.1.clone(), None => { let i = icones::ler(&a.app, &a.nome, 64); lidos.push((a.app.clone(), i.clone())); i } }; }
     Some(v)
 }
+/// So de quem e e quando chegou: o programa, o nome dele e a hora. Vazio sem permissao, que e pedida uma vez.
+pub fn resumo() -> Vec<(String, String, i64)> {
+    static PEDIU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let ler = || -> Result<Vec<(String, String, i64)>> {
+        let l = UserNotificationListener::Current()?;
+        let mut s = l.GetAccessStatus()?;
+        if s == UserNotificationListenerAccessStatus::Unspecified && !PEDIU.swap(true, std::sync::atomic::Ordering::SeqCst) { s = l.RequestAccessAsync()?.join()?; }
+        if s != UserNotificationListenerAccessStatus::Allowed { return Ok(vec![]); }
+        // Alguns programas nao se identificam.
+        let um = |n: UserNotification| -> Result<(String, String, i64)> { let i = n.AppInfo()?; Ok((i.AppUserModelId()?.to_string(), i.DisplayInfo()?.DisplayName()?.to_string(), n.CreationTime()?.UniversalTime)) };
+        Ok(l.GetNotificationsAsync(NotificationKinds::Toast)?.join()?.into_iter().filter_map(|n| um(n).ok()).collect())
+    };
+    ler().unwrap_or_default()
+}
 /// Tira da central do Windows tambem. Sempre um por um: limpar tudo de uma vez falha em programas de fora da loja.
 pub fn tirar(ids: &[u32]) { if let Ok(l) = UserNotificationListener::Current() { for i in ids { let _ = l.RemoveNotification(*i); } } }
 /// Ha quanto tempo, em segundos ate agora.
@@ -61,5 +75,5 @@ mod testes {
     }
     #[test] fn ha_quanto_tempo() { let s = 10_000_000; assert_eq!([30, 600, 7200, 200000].map(|n| faz(n * s, 0)), ["agora", "10 min", "2 h", "2 d"]); }
     /// So le, e nao mostra o conteudo de ninguem.
-    #[test] fn le_deste_computador() { println!("avisos: {:?}", ler(&[]).map(|v| v.len())); }
+    #[test] fn le_deste_computador() { println!("avisos: {:?} {}", ler(&[]).map(|v| v.len()), resumo().len()); }
 }
