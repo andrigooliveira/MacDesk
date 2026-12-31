@@ -227,7 +227,7 @@ fn importar(c: String) {
     })); });
 }
 /// Os arquivos mudaram por inteiro.
-fn recarregar() { ajustes::abrir(); nomes::esquecer(); dock::acertar(); topo::acertar(); tecla::religar(); reler(); }
+fn recarregar() { ajustes::abrir(); nomes::esquecer(); super::iniciar::esquecer_icones(); dock::acertar(); topo::acertar(); tecla::religar(); reler(); }
 
 impl Opcoes {
     fn nova(aba: usize) -> Opcoes { Opcoes { aba, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, s: Sabe::ler(), busca: Campo::default(), escreve: false, aceso: true, ouvindo: None, recado: None, aviso: None, pend: 0 } }
