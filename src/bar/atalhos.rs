@@ -1,6 +1,7 @@
 //! Os atalhos que eram do Explorer: valem so enquanto ele esta fechado por nos. Com ele aberto, tudo segue com o Windows.
 //! O gancho das teclas so compara combinacoes: nada do que se digita e guardado.
 use super::estado::{self, Toque};
+use super::encaixe::{self, Pedido, Seta};
 use super::{ajustes, alternar, colar, iniciar, missao, programas, som, tecla, topo};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -11,7 +12,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Ato { Pasta, Area, Descer, Subir, Colar, Central, Avisos, Ajustes, Busca, Captura, Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, Desistir }
+pub enum Ato { Pasta, Area, Descer, Subir, Colar, Central, Avisos, Ajustes, Busca, Captura, Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), /** Win+setas. */ Encaixa(Seta), /** A janela vai para a tela deste lado. */ Tela(i32), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, Desistir }
 #[derive(Clone, Copy, Default)]
 pub struct Junto { pub win: bool, pub ctrl: bool, pub shift: bool, pub alt: bool }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -27,10 +28,10 @@ fn qual(k: VIRTUAL_KEY, m: Junto) -> Option<Ato> {
         _ => {}
     }
     if !m.win || m.ctrl || m.alt { return None; }
-    if m.shift { return match k { VK_S => Some(Ato::Captura), VK_M => Some(Ato::Subir), _ => None }; }
+    if m.shift { return match k { VK_S => Some(Ato::Captura), VK_M => Some(Ato::Subir), VK_LEFT => Some(Ato::Tela(-1)), VK_RIGHT => Some(Ato::Tela(1)), _ => None }; }
     match k {
         VK_E => Some(Ato::Pasta), VK_D => Some(Ato::Area), VK_M => Some(Ato::Descer), VK_V => Some(Ato::Colar), VK_A => Some(Ato::Central), VK_N => Some(Ato::Avisos), VK_I => Some(Ato::Ajustes),
-        VK_S | VK_Q => Some(Ato::Busca), VK_TAB => Some(Ato::Missao), VIRTUAL_KEY(n @ 0x31..=0x39) => Some(Ato::Fixo((n - 0x30) as u8)), _ => None,
+        VK_S | VK_Q => Some(Ato::Busca), VK_TAB => Some(Ato::Missao), VK_LEFT => Some(Ato::Encaixa(Seta::Esq)), VK_RIGHT => Some(Ato::Encaixa(Seta::Dir)), VK_UP => Some(Ato::Encaixa(Seta::Cima)), VK_DOWN => Some(Ato::Encaixa(Seta::Baixo)), VIRTUAL_KEY(n @ 0x31..=0x39) => Some(Ato::Fixo((n - 0x30) as u8)), _ => None,
     }
 }
 impl Olho {
@@ -109,7 +110,7 @@ fn fazer(a: Ato) {
         Ato::Pasta => crate::casa::pedir_pasta(""), Ato::Ajustes => crate::casco::abrir("ms-settings:"), Ato::Captura => crate::casa::pedir(crate::casa::Pedido::Snap(crate::Snap::Recorte)),
         Ato::Busca => iniciar::alternar(false), Ato::Missao => missao::alternar(), Ato::Colar => colar::alternar(), Ato::Central => topo::cair(false), Ato::Avisos => topo::cair(true),
         Ato::Area => if !descer() { subir(); }, Ato::Descer => { descer(); } Ato::Subir => subir(),
-        Ato::Fixo(n) => fixo(n as usize),
+        Ato::Fixo(n) => fixo(n as usize), Ato::Encaixa(s) => encaixe::pedir(Pedido::Seta(s)), Ato::Tela(l) => encaixe::pedir(Pedido::Tela(l)),
         Ato::Andar(n) => alternar::andar(n), Ato::Escolher => alternar::escolher(), Ato::Desistir => alternar::fechar(),
         Ato::Som(_) | Ato::Mudo | Ato::Toca(_) => {}
     }
@@ -161,6 +162,7 @@ mod testes {
     }
     #[test] fn cada_combinacao() {
         let f = |k, m| qual(k, m);
+        assert_eq!([f(VK_LEFT, WIN), f(VK_UP, WIN), f(VK_RIGHT, Junto { shift: true, ..WIN }), f(VK_LEFT, NADA), f(VK_LEFT, Junto { ctrl: true, ..WIN })], [Some(Ato::Encaixa(Seta::Esq)), Some(Ato::Encaixa(Seta::Cima)), Some(Ato::Tela(1)), None, None]);
         assert_eq!([f(VK_S, WIN), f(VK_S, Junto { shift: true, ..WIN }), f(VK_1, WIN), f(VK_9, WIN), f(VK_TAB, WIN)], [Some(Ato::Busca), Some(Ato::Captura), Some(Ato::Fixo(1)), Some(Ato::Fixo(9)), Some(Ato::Missao)]);
         // Os que nao sao nossos: Win+L, Win+R, Win+Ctrl+D, Ctrl+Alt+Tab e o Alt sozinho.
         assert_eq!([f(VK_L, WIN), f(VK_R, WIN), f(VK_D, Junto { ctrl: true, ..WIN }), f(VK_TAB, Junto { ctrl: true, ..ALT }), f(VK_TAB, NADA), f(VK_0, WIN)], [None; 6]);
