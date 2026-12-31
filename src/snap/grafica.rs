@@ -21,6 +21,26 @@ impl Grafica {
     pub fn nova() -> Result<Grafica> { Grafica::criar(false) }
     /// O motor do proprio Windows, sem a placa: ocupa 1 MB, contra uns 50.
     pub fn leve() -> Result<Grafica> { Grafica::criar(true) }
+    /// Numa placa certa: a que tem o monitor.
+    pub fn da_placa(p: &IDXGIAdapter1) -> Result<Grafica> {
+        unsafe {
+            let criar = |video: bool| -> Result<(ID3D11Device, ID3D11DeviceContext)> { let (mut d, mut c) = (None, None); D3D11CreateDevice(&p.cast::<IDXGIAdapter>()?, D3D_DRIVER_TYPE_UNKNOWN, HMODULE::default(), D3D11_CREATE_DEVICE_BGRA_SUPPORT | if video { D3D11_CREATE_DEVICE_VIDEO_SUPPORT } else { Default::default() }, None, D3D11_SDK_VERSION, Some(&mut d), None, Some(&mut c))?; Ok((d.ok_or(E_FAIL)?, c.ok_or(E_FAIL)?)) };
+            let (d, c) = criar(true).or_else(|_| criar(false))?;
+            Grafica::com(d, c)
+        }
+    }
+    fn com(d: ID3D11Device, c: ID3D11DeviceContext) -> Result<Grafica> {
+        unsafe {
+            // O codificador usa a mesma placa em outra linha.
+            if let Ok(m) = d.cast::<ID3D11Multithread>() { let _ = m.SetMultithreadProtected(true); }
+            let rt = CreateDirect3D11DeviceFromDXGIDevice(&d.cast::<IDXGIDevice>()?)?.cast()?;
+            Ok(Grafica { d, c, rt, leitura: Mutex::new(None) })
+        }
+    }
+    pub fn aparelho(&self) -> ID3D11Device { self.d.clone() }
+    pub fn placa(&self) -> Result<IDXGIDevice> { self.d.cast() }
+    pub fn copiar_tudo(&self, para: &ID3D11Texture2D, de: &ID3D11Texture2D) { unsafe { self.c.CopyResource(para, de); } }
+    pub fn superficie(t: &ID3D11Texture2D) -> Result<IDirect3DSurface> { unsafe { CreateDirect3D11SurfaceFromDXGISurface(&t.cast::<IDXGISurface>()?)?.cast() } }
     fn criar(leve: bool) -> Result<Grafica> {
         unsafe {
             let criar = |tipo, video: bool| -> Result<(ID3D11Device, ID3D11DeviceContext)> {
@@ -29,13 +49,10 @@ impl Grafica {
                 Ok((d.ok_or(E_FAIL)?, c.ok_or(E_FAIL)?))
             };
             let (d, c) = if leve { criar(D3D_DRIVER_TYPE_WARP, false) } else { criar(D3D_DRIVER_TYPE_HARDWARE, true) }.or_else(|_| criar(D3D_DRIVER_TYPE_HARDWARE, false)).or_else(|_| criar(D3D_DRIVER_TYPE_WARP, false))?;
-            // O codificador usa a mesma placa em outra linha.
-            if let Ok(m) = d.cast::<ID3D11Multithread>() { let _ = m.SetMultithreadProtected(true); }
-            let rt = CreateDirect3D11DeviceFromDXGIDevice(&d.cast::<IDXGIDevice>()?)?.cast()?;
-            Ok(Grafica { d, c, rt, leitura: Mutex::new(None) })
+            Grafica::com(d, c)
         }
     }
-    fn textura(&self, w: u32, h: u32, le: bool) -> Result<ID3D11Texture2D> {
+    pub fn textura(&self, w: u32, h: u32, le: bool) -> Result<ID3D11Texture2D> {
         let q = D3D11_TEXTURE2D_DESC { Width: w, Height: h, MipLevels: 1, ArraySize: 1, Format: DXGI_FORMAT_B8G8R8A8_UNORM, SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 }, Usage: if le { D3D11_USAGE_STAGING } else { D3D11_USAGE_DEFAULT }, BindFlags: if le { 0 } else { (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32 }, CPUAccessFlags: if le { D3D11_CPU_ACCESS_READ.0 as u32 } else { 0 }, ..Default::default() };
         let mut t = None;
         unsafe { self.d.CreateTexture2D(&q, None, Some(&mut t))?; }
@@ -47,7 +64,7 @@ impl Grafica {
     pub fn recortar(&self, s: &IDirect3DSurface, x: u32, y: u32, w: u32, h: u32) -> Result<IDirect3DSurface> {
         let t = self.textura(w, h, false)?;
         self.copiar(&t, &Self::dentro(s)?, x, y, w, h);
-        unsafe { CreateDirect3D11SurfaceFromDXGISurface(&t.cast::<IDXGISurface>()?)?.cast() }
+        Self::superficie(&t)
     }
     /// Os pontos de cima, em BGRA.
     pub fn ler(&self, s: &IDirect3DSurface, w: u32, h: u32) -> Result<Vec<u8>> {

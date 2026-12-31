@@ -1,6 +1,6 @@
 //! O MacSnap: captura e gravacao de tela.
 #![allow(dead_code)]
-pub mod ajustes; pub mod app; pub mod atalhos; pub mod editor; pub mod emenda; pub mod galeria; pub mod grafica; pub mod gravador; pub mod icones; pub mod imagem; pub mod marcas; pub mod leitor; pub mod opcoes; pub mod paineis; pub mod peca; pub mod rolagem; pub mod som; pub mod tomada; pub mod veu; pub mod vidro;
+pub mod ajustes; pub mod app; pub mod atalhos; pub mod editor; pub mod emenda; mod espelho; pub mod galeria; pub mod grafica; pub mod gravador; pub mod icones; pub mod imagem; pub mod marcas; pub mod leitor; pub mod opcoes; pub mod paineis; pub mod peca; pub mod rolagem; pub mod som; pub mod tomada; pub mod veu; pub mod vidro;
 
 /// Cada janela do MacSnap em uma imagem, sem abrir nenhuma.
 pub fn fotos(destino: &str, claro: bool, k: f32) {

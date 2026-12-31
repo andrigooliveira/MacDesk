@@ -1,4 +1,5 @@
 //! Grava uma area em MP4 ou GIF. No MP4, o quadro vai da tela ao codificador sem sair da placa de video.
+use super::espelho::Espelho;
 use super::grafica::{Grafica, Olho};
 use super::imagem::Imagem;
 use super::som::{Ouvido, TAXA};
@@ -56,13 +57,13 @@ impl Gravacao {
     }
     fn gravar(self: &Arc<Self>) -> std::result::Result<Option<Imagem>, String> {
         let texto = |e: windows::core::Error| if e.message().is_empty() { format!("O Windows recusou ({:#x}).", e.code().0) } else { e.message() };
-        let g = Arc::new(Grafica::nova().map_err(texto)?);
-        let o = Olho::monitor(&g, self.mon.h, self.cursor).map_err(texto)?;
-        let mut f = Fonte { g: g.clone(), o, x: (self.area.left - self.mon.area.left).clamp(0, larg(self.mon.area) - self.w as i32) as u32, y: (self.area.top - self.mon.area.top).clamp(0, alt(self.mon.area) - self.h as i32) as u32, w: self.w, h: self.h };
+        // Sem o Explorer, o Windows recusa a captura de monitores.
+        let o = Grafica::nova().and_then(|g| Olho::monitor(&g, self.mon.h, self.cursor).map(|o| Vista::Windows(g, o))).or_else(|e| Espelho::novo(self.mon.h, self.cursor).map(|e| Vista::Direta(Box::new(e))).map_err(|_| e)).map_err(texto)?;
+        let mut f = Fonte { o, x: (self.area.left - self.mon.area.left).clamp(0, larg(self.mon.area) - self.w as i32) as u32, y: (self.area.top - self.mon.area.top).clamp(0, alt(self.mon.area) - self.h as i32) as u32, w: self.w, h: self.h };
         let fim = Instant::now() + Duration::from_secs(3);
         let primeiro = loop { if let Some(s) = f.novo() { break Some(s); } if self.fim() || Instant::now() > fim { break None; } dormir(5); };
         let Some(primeiro) = primeiro else { return if self.desistiu.load(SeqCst) { Ok(None) } else { Err("O Windows não entregou a imagem da tela.".into()) } };
-        let capa = g.ler(&primeiro, self.w, self.h).map_err(texto)?;
+        let capa = f.grafica().ler(&primeiro, self.w, self.h).map_err(texto)?;
         self.correr(true);
         if self.gif { self.fazer_gif(&mut f, capa.clone()).map_err(texto)?; } else { self.fazer_mp4(f, primeiro)?; }
         if self.desistiu.load(SeqCst) { return Ok(None); }
@@ -204,7 +205,7 @@ impl Gravacao {
                 let falta = desde + PASSO - self.passou();
                 if falta > 0.0 { dormir(((falta * 1000.0) as u64).max(1)); continue; }
                 let Some(n) = f.novo() else { dormir(8); continue };
-                let n = f.g.ler(&n, self.w, self.h)?;
+                let n = f.grafica().ler(&n, self.w, self.h)?;
                 // Mudou fora da area.
                 if n == preso { continue; }
                 // Cada quadro so e gravado quando o seguinte chega: ai se sabe quanto ele durou.
@@ -219,9 +220,47 @@ impl Gravacao {
         }
     }
 }
-struct Fonte { g: Arc<Grafica>, o: Olho, x: u32, y: u32, w: u32, h: u32 }
-impl Fonte { fn novo(&mut self) -> Option<IDirect3DSurface> { let q = self.o.quadro()?; let r = q.Surface().and_then(|s| self.g.recortar(&s, self.x, self.y, self.w, self.h)).ok(); let _ = q.Close(); r } }
+enum Vista { Windows(Grafica, Olho), Direta(Box<Espelho>) }
+struct Fonte { o: Vista, x: u32, y: u32, w: u32, h: u32 }
+impl Fonte {
+    fn grafica(&self) -> &Grafica { match &self.o { Vista::Windows(g, _) => g, Vista::Direta(e) => e.grafica() } }
+    fn novo(&mut self) -> Option<IDirect3DSurface> {
+        match &mut self.o {
+            Vista::Windows(g, o) => { let q = o.quadro()?; let r = q.Surface().and_then(|s| g.recortar(&s, self.x, self.y, self.w, self.h)).ok(); let _ = q.Close(); r }
+            Vista::Direta(e) => e.quadro(self.x, self.y, self.w, self.h),
+        }
+    }
+}
 struct Imagens { f: Fonte, atual: IDirect3DSurface, ultimo: f64, acabou: bool }
 // A placa foi aberta para varias linhas, e so uma usa isto por vez.
 unsafe impl Send for Imagens {}
 struct Quer(MediaStreamSourceSampleRequest, MediaStreamSourceSampleRequestDeferral);
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    /// Grava a tela de verdade, por pouco tempo, num arquivo temporario que some no fim. Cada monitor, inteiro e em parte.
+    #[test] #[ignore] fn grava_em_todos_os_monitores() {
+        unsafe { let _ = CoInitializeEx(None, COINIT_MULTITHREADED); let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); }
+        let mut ruins = 0;
+        for (n, m) in super::super::tomada::monitores().into_iter().enumerate() {
+            let a = m.area;
+            for (nome, r) in [("inteiro", a), ("parte", RECT { left: a.left + 101, top: a.top + 57, right: a.left + 742, bottom: a.top + 460 })] {
+                for som in [false, true] {
+                    let c = std::env::temp_dir().join(format!("macsnap-ensaio-{}-{n}-{nome}-{som}.mp4", std::process::id())).display().to_string();
+                    let g = Arc::new(Gravacao::nova(r, m, c.clone(), false, 30, som, false, true));
+                    let q = g.clone();
+                    let h = std::thread::spawn(move || { dormir(1500); q.terminar(); });
+                    let i = g.rodar();
+                    let _ = h.join();
+                    let b = std::fs::read(&c).unwrap_or_default();
+                    let _ = std::fs::remove_file(&c);
+                    let certo = i.as_ref().is_ok_and(|i| i.is_some()) && b.len() > 1000 && b.windows(4).any(|v| v == b"moov");
+                    println!("monitor {n} {nome} {}x{} som {som}: {} {} bytes {:?}", larg(r), alt(r), if certo { "ok" } else { "FALHOU" }, b.len(), i.err());
+                    ruins += !certo as u32;
+                }
+            }
+        }
+        assert_eq!(ruins, 0);
+    }
+}
