@@ -12,13 +12,13 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{GUID, HSTRING, PCWSTR, w};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pagina { Rede, Dentes, Som, Telas, Papel, Aparencia, Energia, Apps, Inicio, Sobre, Windows }
+pub enum Pagina { Rede, Dentes, Som, Telas, Papel, Aparencia, Mouse, Energia, Apps, Inicio, Sobre, Windows }
 use Pagina::*;
 /// Nome, simbolo e cores do azulejo.
-pub const PAGINAS: [(Pagina, &str, &str, (u32, u32)); 11] = [
+pub const PAGINAS: [(Pagina, &str, &str, (u32, u32)); 12] = [
     (Rede, "Rede", "\u{E774}", (0xFF3D9BFF, 0xFF0A6FE0)), (Dentes, "Bluetooth", "\u{E702}", (0xFF3D9BFF, 0xFF0A6FE0)), (Som, "Som", "\u{E767}", (0xFFFF6482, 0xFFE8305A)),
     (Telas, "Telas", "\u{E7F4}", (0xFF5AC8FA, 0xFF1E96D8)), (Papel, "Papel de parede", "\u{E91B}", (0xFF40D0C0, 0xFF16A394)), (Aparencia, "Aparência", "\u{E790}", (0xFF6A6A72, 0xFF3C3C42)),
-    (Energia, "Energia", "\u{E945}", (0xFF4CD964, 0xFF22A83C)), (Apps, "Aplicativos", "\u{E71D}", (0xFFFFA83D, 0xFFEE7F0B)), (Inicio, "Abrir ao ligar", "\u{E7E8}", (0xFFB07CFF, 0xFF7F45DA)),
+    (Mouse, "Mouse e teclado", "\u{E962}", (0xFFA2A7B0, 0xFF6F7580)), (Energia, "Energia", "\u{E945}", (0xFF4CD964, 0xFF22A83C)), (Apps, "Aplicativos", "\u{E71D}", (0xFFFFA83D, 0xFFEE7F0B)), (Inicio, "Abrir ao ligar", "\u{E7E8}", (0xFFB07CFF, 0xFF7F45DA)),
     (Sobre, "Este computador", "\u{E977}", (0xFFA2A7B0, 0xFF6F7580)), (Windows, "Mais do Windows", "\u{E713}", (0xFFA2A7B0, 0xFF6F7580)),
 ];
 impl Pagina {
@@ -35,7 +35,7 @@ pub fn de_endereco(e: &str) -> Option<Option<Pagina>> {
         "" => return Some(None),
         "network" | "network-status" | "network-wifi" | "network-ethernet" | "network-airplanemode" => Rede,
         "bluetooth" | "connecteddevices" => Dentes, "sound" | "apps-volume" => Som, "display" => Telas, "personalization-background" => Papel, "colors" | "themes" => Aparencia,
-        "powersleep" => Energia, "appsfeatures" => Apps, "startupapps" => Inicio, "about" => Sobre, _ => return None,
+        "mousetouchpad" => Mouse, "powersleep" => Energia, "appsfeatures" => Apps, "startupapps" => Inicio, "about" => Sobre, _ => return None,
     }))
 }
 
@@ -43,11 +43,11 @@ pub fn de_endereco(e: &str) -> Option<Option<Pagina>> {
 pub enum Ordem {
     SemFio(bool), Aviao(bool), Rede(String), Entrar, SairDaRede, Esquecer(String), Dentes(bool), Fone(GUID, bool),
     Volume, Mudo, Saida(String), Entrada(String), VolumeEntrada, Programa(String), MudoPrograma(String, bool),
-    Claro(bool), Vidro(bool), Plano, Apagar(bool), Dormir(bool), Desinstalar(String), Junto(usize, bool), DoWindows(&'static str), Copiar,
+    Claro(bool), Vidro(bool), Plano, Apagar(bool), Dormir(bool), Desinstalar(String), Ponteiro, Precisao(bool), Rodinha, Trocado(bool), Duplo, Repeticao, Espera, Procurar(bool), Parear(String), Codigo(bool), Remover(GUID), Junto(usize, bool), DoWindows(&'static str), Copiar,
 }
 impl Ordem {
-    pub fn abre_lista(&self) -> bool { matches!(self, Ordem::Plano | Ordem::Apagar(_) | Ordem::Dormir(_)) }
-    pub fn barra(&self) -> bool { matches!(self, Ordem::Volume | Ordem::VolumeEntrada | Ordem::Programa(_)) }
+    pub fn abre_lista(&self) -> bool { matches!(self, Ordem::Plano | Ordem::Apagar(_) | Ordem::Dormir(_) | Ordem::Rodinha | Ordem::Duplo | Ordem::Espera) }
+    pub fn barra(&self) -> bool { matches!(self, Ordem::Volume | Ordem::VolumeEntrada | Ordem::Programa(_) | Ordem::Ponteiro | Ordem::Repeticao) }
 }
 #[derive(Clone, PartialEq, Debug)]
 pub enum Fim { Nada, Valor(String), Lista(String), Chave(bool), Marca(bool), Botao(&'static str), Fora, /** De 0 a 1, e se esta mudo. */ Barra(f32, bool), Senha }
@@ -73,7 +73,7 @@ pub enum Como { Comando(String), Pacote(String) }
 pub struct Dados {
     pub lidas: Vec<Pagina>,
     pub radios: redes::Radios, pub achou: redes::Achou, pub sinais: Vec<redes::Sinal>, pub cabo: Option<String>, pub ligando: String, pub senha: Option<(String, String)>,
-    pub pareados: Vec<redes::Pareado>, pub mexendo: Option<GUID>,
+    pub pareados: Vec<redes::Pareado>, pub mexendo: Option<GUID>, pub perto: Vec<redes::Novo>, pub procurando: bool, pub pareando: String, pub codigo: Option<redes::Codigo>, /** Pediu para remover e ainda nao confirmou. */ pub tirar: Option<GUID>, pub endereco: Option<redes::Endereco>, pub mouse: Rato,
     pub geral: Option<(f32, bool)>, pub saidas: Vec<som::Saida>, pub entrada: Option<(f32, bool)>, pub entradas: Vec<som::Saida>, pub programas: Vec<som::Programa>,
     pub claro: bool, pub vidro: bool,
     pub planos: Vec<(GUID, String)>, pub plano: GUID, pub tempos: Tempos, pub bateria: Option<(u8, bool)>,
@@ -84,13 +84,17 @@ pub struct Dados {
 /// Em segundos, na tomada e na bateria. 0: nunca.
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
 pub struct Tempos { pub apagar: [u32; 2], pub dormir: [u32; 2] }
+/// O mouse e o teclado, nas medidas do Windows: velocidade de 1 a 20, rodinha em linhas (0: uma pagina), duplo clique em ms, repeticao de 0 a 31 e espera de 0 a 3.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct Rato { pub velocidade: u32, pub precisao: bool, pub linhas: u32, pub trocado: bool, pub duplo: u32, pub repete: u32, pub espera: u32 }
 pub type Chegada = Box<dyn FnOnce(&mut Dados) + Send>;
 
 /// Le uma pagina e devolve como guardar o que leu.
 pub fn ler(p: Pagina) -> Chegada {
     match p {
-        Rede => { let (r, (a, s)) = (redes::radios(), redes::sinais()); let c = matches!(estado::rede(), estado::Rede::Cabo).then(|| redes::nome_da_rede().unwrap_or_default()); Box::new(move |d| { d.radios = r; d.achou = a; d.sinais = s; d.cabo = c; }) }
-        Dentes => { let (r, v) = (redes::radios(), redes::pareados()); Box::new(move |d| { d.radios = r; d.pareados = v; }) }
+        Rede => { let (r, (a, s)) = (redes::radios(), redes::sinais()); let e = redes::endereco(); let c = matches!(estado::rede(), estado::Rede::Cabo).then(|| redes::nome_da_rede().unwrap_or_default()); Box::new(move |d| { d.radios = r; d.achou = a; d.sinais = s; d.cabo = c; d.endereco = e; }) }
+        Dentes => { let (r, v, n, p, c) = (redes::radios(), redes::pareados(), redes::por_perto(), redes::procurando(), redes::codigo()); Box::new(move |d| { d.radios = r; d.pareados = v; d.perto = n; d.procurando = p; d.codigo = c; d.pareando = redes::pareando(); if d.tirar.is_some_and(|t| !d.pareados.iter().any(|x| x.id == t)) { d.tirar = None; } }) }
+        Mouse => { let m = rato(); Box::new(move |d| d.mouse = m) }
         Som => { let (g, s, e, v) = (som::geral(), som::saidas(), som::entrada(), som::entradas()); let p = som::dos_programas(&[]); Box::new(move |d| { d.geral = g; d.saidas = s; d.entrada = e; d.entradas = v; d.programas = p; }) }
         Aparencia => { let (c, v) = (crate::ajustes::tema_claro(), numero(TEMA, "EnableTransparency") != Some(0)); Box::new(move |d| { d.claro = c; d.vidro = v; }) }
         Energia => { let (v, p, t, b) = (planos(), plano(), tempos(), estado::bateria()); Box::new(move |d| { d.planos = v; d.plano = p; d.tempos = t; d.bateria = b; }) }
@@ -107,7 +111,7 @@ const TEMPOS: [u32; 11] = [60, 120, 180, 300, 600, 900, 1800, 2700, 3600, 7200, 
 pub fn por_extenso(s: u32) -> String { match s { 0 => "Nunca".into(), 60 => "1 minuto".into(), 3600 => "1 hora".into(), s if s < 60 => format!("{s} segundos"), s if s % 3600 == 0 => format!("{} horas", s / 3600), s => format!("{} minutos", s / 60) } }
 pub fn montar(p: Pagina, d: &Dados) -> Vec<Bloco> {
     if p != Windows && !d.lidas.contains(&p) { return vec![Bloco { nota: if p == Apps { "Lendo os aplicativos…" } else { "Lendo…" }.into(), ..Default::default() }]; }
-    match p { Rede => da_rede(d), Dentes => dos_dentes(d), Som => do_som(d), Aparencia => da_aparencia(d), Energia => da_energia(d), Apps => dos_apps(d), Inicio => do_inicio(d), Sobre => do_computador(d), Windows => do_windows(), _ => vec![] }
+    match p { Rede => da_rede(d), Dentes => dos_dentes(d), Som => do_som(d), Aparencia => da_aparencia(d), Mouse => do_mouse(d), Energia => da_energia(d), Apps => dos_apps(d), Inicio => do_inicio(d), Sobre => do_computador(d), Windows => do_windows(), _ => vec![] }
 }
 fn da_rede(d: &Dados) -> Vec<Bloco> {
     let mut v = vec![];
@@ -131,7 +135,14 @@ fn da_rede(d: &Dados) -> Vec<Bloco> {
         let salvas: Vec<Linha> = d.sinais.iter().filter(|s| s.conhecida()).map(|s| l("", s.nome.clone(), Fim::Botao("Esquecer"), Some(Ordem::Esquecer(s.perfil.clone())))).collect();
         if !salvas.is_empty() { v.push(b("Redes salvas por perto", salvas)); }
     }
-    v.push(b("No Windows", vec![fora("VPN", "network-vpn"), fora("Compartilhar a internet", "network-mobilehotspot"), fora("Proxy", "network-proxy"), fora("Endereço IP e DNS", "network-ethernet")]));
+    if let Some(e) = &d.endereco {
+        let mut x = vec![];
+        let mut um = |n: &str, t: String| if !t.is_empty() { x.push(l("", n, Fim::Valor(t), None)); };
+        um("Endereço IP", e.ip.clone()); um("IPv6", e.ip6.clone()); um("Roteador", e.roteador.clone()); um("DNS", e.dns.iter().take(2).cloned().collect::<Vec<_>>().join(", ")); um("Endereço da placa", e.fisico.clone());
+        um("Velocidade da conexão", if e.mega == 0 { String::new() } else if e.mega >= 1000 { format!("{} Gb/s", format!("{:.1}", e.mega as f32 / 1000.0).trim_end_matches(".0").replace('.', ",")) } else { format!("{} Mb/s", e.mega) });
+        v.push(b("Esta conexão", x));
+    }
+    v.push(b("No Windows", vec![fora("VPN", "network-vpn"), fora("Compartilhar a internet", "network-mobilehotspot"), fora("Proxy", "network-proxy"), fora("Mudar o endereço IP e o DNS", "network-ethernet")]));
     v
 }
 fn dos_dentes(d: &Dados) -> Vec<Bloco> {
@@ -148,7 +159,17 @@ fn dos_dentes(d: &Dados) -> Vec<Bloco> {
     }).collect());
     if q.linhas.is_empty() { q.nota = "Nenhum aparelho emparelhado.".into(); }
     v.push(q);
-    v.push(b("No Windows", vec![fora("Adicionar ou remover um aparelho", "bluetooth")]));
+    // Os que podem ser adicionados.
+    let mut q = vec![];
+    if let Some(c) = &d.codigo {
+        q.push(if c.confirma { l("\u{E72E}", format!("O código {} é o mesmo no aparelho?", c.numero), Fim::Botao("É o mesmo"), Some(Ordem::Codigo(true))) } else { l("\u{E72E}", format!("Digite {} no aparelho", c.numero), Fim::Nada, None).com("E depois Enter, se for um teclado") });
+        if c.confirma { q.push(l("", "Os códigos são diferentes", Fim::Botao("Cancelar"), Some(Ordem::Codigo(false)))); }
+    }
+    q.push(l("\u{E710}", "Adicionar um aparelho", Fim::Botao(if d.procurando { "Parar" } else { "Procurar" }), Some(Ordem::Procurar(!d.procurando))).com(if d.procurando { "Procurando por perto…" } else { "Deixe o aparelho no modo de emparelhar" }));
+    q.extend(d.perto.iter().map(|n| { let este = d.pareando == n.id; l(n.simbolo, n.nome.clone(), if este { Fim::Nada } else { Fim::Botao("Conectar") }, (!este).then(|| Ordem::Parear(n.id.clone()))).com(if este { "Conectando…" } else { "Novo" }) }));
+    v.push(b("Adicionar", q));
+    if !d.pareados.is_empty() { v.push(b("Remover", d.pareados.iter().map(|a| { let certeza = d.tirar == Some(a.id); l(a.simbolo, a.nome.clone(), Fim::Botao(if certeza { "Remover mesmo" } else { "Remover" }), Some(Ordem::Remover(a.id))).com(if certeza { "Para usar de novo, será preciso adicionar outra vez" } else { "" }) }).collect())); }
+    v.push(b("No Windows", vec![fora("Mais opções de Bluetooth", "bluetooth")]));
     v
 }
 fn do_som(d: &Dados) -> Vec<Bloco> {
@@ -175,6 +196,24 @@ fn da_aparencia(d: &Dados) -> Vec<Bloco> {
         b("Tema", vec![l("\u{E706}", "Claro", Fim::Marca(d.claro), (!d.claro).then_some(Ordem::Claro(true))), l("\u{E708}", "Escuro", Fim::Marca(!d.claro), d.claro.then_some(Ordem::Claro(false)))]),
         b("", vec![l("\u{EF20}", "Transparência nas janelas do Windows", Fim::Chave(d.vidro), Some(Ordem::Vidro(!d.vidro)))]),
         b("No Windows", vec![fora("Cor de destaque", "colors"), fora("Tela de bloqueio", "lockscreen"), fora("Fontes", "fonts"), fora("Luz noturna", "nightlight")]),
+    ]
+}
+const LINHAS: [u32; 9] = [1, 2, 3, 4, 5, 7, 10, 15, 0]; const DUPLOS: [(u32, &str); 5] = [(200, "Muito rápido"), (350, "Rápido"), (500, "Normal"), (700, "Devagar"), (900, "Muito devagar")]; const ESPERAS: [&str; 4] = ["Curta", "Média", "Longa", "Muito longa"];
+fn linhas_de(n: u32) -> String { match n { 0 => "Uma página".into(), 1 => "1 linha".into(), n => format!("{n} linhas") } }
+/// O nome do tempo mais parecido.
+fn duplo_de(ms: u32) -> usize { (0..DUPLOS.len()).min_by_key(|i| DUPLOS[*i].0.abs_diff(ms)).unwrap() }
+fn do_mouse(d: &Dados) -> Vec<Bloco> {
+    let m = &d.mouse;
+    vec![
+        b("Mouse", vec![
+            l("\u{E962}", "Velocidade do ponteiro", Fim::Barra((m.velocidade.max(1) - 1) as f32 / 19.0, false), Some(Ordem::Ponteiro)),
+            l("", "Acelerar com o movimento", Fim::Chave(m.precisao), Some(Ordem::Precisao(!m.precisao))).com("O ponteiro anda mais quando a mão vai rápido. Em jogos, muita gente desliga"),
+            l("", "Rodinha anda", Fim::Lista(linhas_de(m.linhas)), Some(Ordem::Rodinha)),
+            l("", "Duplo clique", Fim::Lista(DUPLOS[duplo_de(m.duplo)].1.into()), Some(Ordem::Duplo)),
+            l("", "Trocar o botão esquerdo pelo direito", Fim::Chave(m.trocado), Some(Ordem::Trocado(!m.trocado))).com("Para quem usa o mouse com a mão esquerda"),
+        ]),
+        b("Teclado", vec![l("\u{E765}", "Rapidez ao segurar uma tecla", Fim::Barra(m.repete.min(31) as f32 / 31.0, false), Some(Ordem::Repeticao)), l("", "Espera antes de repetir", Fim::Lista(ESPERAS[m.espera.min(3) as usize].into()), Some(Ordem::Espera))]),
+        b("No Windows", vec![fora("Desenho e tamanho do ponteiro", "easeofaccess-mousepointer"), fora("Teclado e digitação", "typing")]),
     ]
 }
 fn da_energia(d: &Dados) -> Vec<Bloco> {
@@ -219,7 +258,7 @@ fn do_windows() -> Vec<Bloco> {
     let mut v = vec![
         b("Conta e segurança", vec![fora("Sua conta", "yourinfo"), fora("Senha, PIN e digital", "signinoptions"), fora("Privacidade e permissões", "privacy"), fora("Segurança do Windows", "windowsdefender")]),
         b("Sistema", vec![fora("Windows Update", "windowsupdate"), fora("Recuperação", "recovery"), fora("Data e hora", "dateandtime"), fora("Idioma e região", "regionlanguage"), fora("Notificações", "notifications"), fora("Modo de jogo", "gaming-gamemode")]),
-        b("Aparelhos", vec![fora("Mouse", "mousetouchpad"), fora("Teclado e digitação", "typing"), fora("Impressoras e scanners", "printers"), fora("Acessibilidade", "easeofaccess")]),
+        b("Aparelhos", vec![fora("Touchpad e mouse", "mousetouchpad"), fora("Teclado e digitação", "typing"), fora("Impressoras e scanners", "printers"), fora("Acessibilidade", "easeofaccess")]),
         b("", vec![fora("Todas as Configurações do Windows", "")]),
     ];
     v[0].nota = String::new();
@@ -232,7 +271,9 @@ fn do_windows() -> Vec<Bloco> {
 /// O texto de cada opcao e qual esta em uso.
 pub fn lista(o: &Ordem, d: &Dados) -> (Vec<String>, Option<usize>) {
     let de = |s: u32| (TEMPOS.iter().map(|s| por_extenso(*s)).collect(), TEMPOS.iter().position(|t| *t == s));
-    match o { Ordem::Plano => (d.planos.iter().map(|p| p.1.clone()).collect(), d.planos.iter().position(|p| p.0 == d.plano)), Ordem::Apagar(b) => de(d.tempos.apagar[*b as usize]), Ordem::Dormir(b) => de(d.tempos.dormir[*b as usize]), _ => (vec![], None) }
+    match o { Ordem::Plano => (d.planos.iter().map(|p| p.1.clone()).collect(), d.planos.iter().position(|p| p.0 == d.plano)), Ordem::Apagar(b) => de(d.tempos.apagar[*b as usize]), Ordem::Dormir(b) => de(d.tempos.dormir[*b as usize]),
+        Ordem::Rodinha => (LINHAS.map(linhas_de).to_vec(), LINHAS.iter().position(|n| *n == d.mouse.linhas)), Ordem::Duplo => (DUPLOS.map(|x| x.1.into()).to_vec(), Some(duplo_de(d.mouse.duplo))), Ordem::Espera => (ESPERAS.map(String::from).to_vec(), Some(d.mouse.espera.min(3) as usize)),
+        _ => (vec![], None) }
 }
 /// Muda o desenho ja; a linha de fora faz o resto e a leitura seguinte confirma.
 pub fn escolher(o: &Ordem, n: usize, d: &mut Dados) -> Option<Chegada2> {
@@ -240,6 +281,9 @@ pub fn escolher(o: &Ordem, n: usize, d: &mut Dados) -> Option<Chegada2> {
         Ordem::Plano => { let g = d.planos.get(n)?.0; d.plano = g; Some(Box::new(move || por_plano(g))) }
         Ordem::Apagar(b) => { let s = *TEMPOS.get(n)?; d.tempos.apagar[b as usize] = s; Some(Box::new(move || por_tempo(true, b, s))) }
         Ordem::Dormir(b) => { let s = *TEMPOS.get(n)?; d.tempos.dormir[b as usize] = s; Some(Box::new(move || por_tempo(false, b, s))) }
+        Ordem::Rodinha => { let q = *LINHAS.get(n)?; d.mouse.linhas = q; Some(Box::new(move || certo(por_sistema(SPI_SETWHEELSCROLLLINES, if q == 0 { u32::MAX } else { q }, None)))) }
+        Ordem::Duplo => { let q = DUPLOS.get(n)?.0; d.mouse.duplo = q; Some(Box::new(move || certo(por_sistema(SPI_SETDOUBLECLICKTIME, q, None)))) }
+        Ordem::Espera => { let q = n.min(3) as u32; d.mouse.espera = q; Some(Box::new(move || certo(por_sistema(SPI_SETKEYBOARDDELAY, q, None)))) }
         _ => None,
     }
 }
@@ -277,6 +321,13 @@ pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
             if foi { std::thread::sleep(std::time::Duration::from_millis(1500)); }
             if foi { String::new() } else { "O aparelho não respondeu.".into() }
         })) }
+        Ordem::Procurar(s) => { d.procurando = s; if s { d.perto.clear(); Some(Box::new(|| if redes::procurar_aparelhos() { String::new() } else { "O Bluetooth não respondeu.".into() })) } else { ok(Box::new(redes::parar_de_procurar)) } }
+        Ordem::Parear(id) => { if !d.pareando.is_empty() { return None; } d.pareando = id.clone(); Some(Box::new(move || redes::parear(&id))) }
+        Ordem::Codigo(s) => { d.codigo = None; ok(Box::new(move || redes::responder(s))) }
+        // O primeiro toque so pergunta.
+        Ordem::Remover(id) => { if d.tirar != Some(id) { d.tirar = Some(id); return None; } d.tirar = None; Some(Box::new(move || if redes::remover(id) { String::new() } else { "O Windows não removeu o aparelho.".into() })) }
+        Ordem::Precisao(s) => { d.mouse.precisao = s; Some(Box::new(move || { let mut v: [i32; 3] = if s { [6, 10, 1] } else { [0; 3] }; certo(por_sistema(SPI_SETMOUSE, 0, Some(v.as_mut_ptr() as *mut _))) })) }
+        Ordem::Trocado(s) => { d.mouse.trocado = s; Some(Box::new(move || certo(por_sistema(SPI_SETMOUSEBUTTONSWAP, s as u32, None)))) }
         Ordem::Mudo => { if let Some(g) = &mut d.geral { g.1 = !g.1; } ok(Box::new(som::mudo_geral)) }
         Ordem::Saida(id) => { for s in &mut d.saidas { s.atual = s.id == id; } Some(Box::new(move || certo(crate::tv::som::usar(&id)))) }
         Ordem::Entrada(id) => { for s in &mut d.entradas { s.atual = s.id == id; } Some(Box::new(move || certo(crate::tv::som::usar(&id)))) }
@@ -288,12 +339,21 @@ pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
         _ => None,
     }
 }
+/// Onde a barra esta agora.
+pub fn valor(o: &Ordem, d: &Dados) -> Option<f32> {
+    match o { Ordem::Volume => d.geral.map(|g| g.0), Ordem::VolumeEntrada => d.entrada.map(|g| g.0), Ordem::Programa(e) => d.programas.iter().find(|x| x.exe == *e).map(|x| x.nivel), Ordem::Ponteiro => Some((d.mouse.velocidade.max(1) - 1) as f32 / 19.0), Ordem::Repeticao => Some(d.mouse.repete as f32 / 31.0), _ => None }
+}
+/// Quanto cada seta do teclado anda.
+pub fn passo(o: &Ordem) -> f32 { match o { Ordem::Ponteiro => 1.0 / 19.0, Ordem::Repeticao => 1.0 / 31.0, _ => 0.02 } }
 /// Uma barra arrastada: o desenho ja, e o som em seguida.
 pub fn arrastar(o: &Ordem, v: f32, d: &mut Dados) -> Option<Box<dyn FnOnce() + Send>> {
     let novo = (v, false);
     match o.clone() {
         Ordem::Volume => { d.geral = Some(novo); Some(Box::new(move || som::por_geral(v))) }
         Ordem::VolumeEntrada => { d.entrada = Some(novo); Some(Box::new(move || som::por_entrada(v))) }
+        // So quando muda de verdade: sao poucos degraus.
+        Ordem::Ponteiro => { let q = (v * 19.0).round() as u32 + 1; if d.mouse.velocidade == q { return None; } d.mouse.velocidade = q; Some(Box::new(move || { por_sistema(SPI_SETMOUSESPEED, 0, Some(q as usize as *mut _)); })) }
+        Ordem::Repeticao => { let q = (v * 31.0).round() as u32; if d.mouse.repete == q { return None; } d.mouse.repete = q; Some(Box::new(move || { por_sistema(SPI_SETKEYBOARDSPEED, q, None); })) }
         Ordem::Programa(e) => { for p in &mut d.programas { if p.exe == e { (p.nivel, p.mudo) = novo; } } Some(Box::new(move || som::por_programa(&e, v))) }
         _ => None,
     }
@@ -312,6 +372,18 @@ fn gravar_tema(nome: &str, v: bool) -> bool {
         foi
     }
 }
+
+// ---- Mouse e teclado ----
+
+fn rato() -> Rato {
+    let l = |q: SYSTEM_PARAMETERS_INFO_ACTION| { let mut n = 0u32; unsafe { let _ = SystemParametersInfoW(q, 0, Some(&mut n as *mut _ as *mut _), Default::default()); } n };
+    let mut m = [0i32; 3];
+    unsafe { let _ = SystemParametersInfoW(SPI_GETMOUSE, 0, Some(m.as_mut_ptr() as *mut _), Default::default()); }
+    let linhas = l(SPI_GETWHEELSCROLLLINES);
+    Rato { velocidade: l(SPI_GETMOUSESPEED).clamp(1, 20), precisao: m[2] != 0, linhas: if linhas > 100 { 0 } else { linhas }, trocado: unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0, duplo: unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() }, repete: l(SPI_GETKEYBOARDSPEED), espera: l(SPI_GETKEYBOARDDELAY) }
+}
+/// Vale na hora e continua depois de reiniciar.
+fn por_sistema(q: SYSTEM_PARAMETERS_INFO_ACTION, n: u32, p: Option<*mut core::ffi::c_void>) -> bool { unsafe { SystemParametersInfoW(q, n, p, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE).is_ok() } }
 
 // ---- Energia ----
 
@@ -444,6 +516,29 @@ mod testes {
         d.filtro = "gravacao".into(); assert_eq!(filtrados(&d).len(), 1);
         d.filtro = "outra".into(); assert_eq!(filtrados(&d)[0].nome, "Notas");
         d.filtro = "zzz".into(); assert!(montar(Apps, &d)[1].nota.contains("zzz"));
+    }
+    #[test] fn mouse_e_teclado() {
+        let mut d = Dados { mouse: Rato { velocidade: 10, linhas: 3, duplo: 480, ..Default::default() }, ..nada() };
+        // Cada ponta da barra e uma ponta do Windows, e andar menos de um degrau nao mexe em nada.
+        assert!(arrastar(&Ordem::Ponteiro, 1.0, &mut d).is_some() && d.mouse.velocidade == 20 && arrastar(&Ordem::Ponteiro, 0.99, &mut d).is_none());
+        assert!(arrastar(&Ordem::Ponteiro, 0.0, &mut d).is_some() && d.mouse.velocidade == 1 && valor(&Ordem::Ponteiro, &d) == Some(0.0));
+        assert_eq!((lista(&Ordem::Duplo, &d).1, lista(&Ordem::Rodinha, &d).1), (Some(2), Some(2)));
+        escolher(&Ordem::Rodinha, 8, &mut d); assert_eq!((d.mouse.linhas, linhas_de(0)), (0, "Uma página".to_string()));
+        for o in [Ordem::Rodinha, Ordem::Duplo, Ordem::Espera] { assert!(o.abre_lista() && lista(&o, &d).0.len() >= 4); }
+        let r = rato(); assert!((1..=20).contains(&r.velocidade) && r.duplo > 0 && r.repete <= 31 && r.espera <= 3, "{r:?}");
+    }
+    #[test] fn remover_pergunta_antes() {
+        let p = redes::Pareado { nome: "Fone".into(), id: GUID::from_u128(7), ligado: true, simbolo: "\u{E7F6}", bateria: None };
+        let mut d = Dados { pareados: vec![p], perto: vec![redes::Novo { id: "x".into(), nome: "Teclado".into(), simbolo: "\u{E92E}" }], ..nada() };
+        d.radios.dentes = Some(true);
+        assert!(tocar(Ordem::Remover(GUID::from_u128(7)), &mut d).is_none() && d.tirar.is_some());
+        let botoes = |d: &Dados| montar(Dentes, d).into_iter().flat_map(|b| b.linhas).filter_map(|l| if let Fim::Botao(t) = l.fim { Some(t) } else { None }).collect::<Vec<_>>();
+        assert!(botoes(&d).contains(&"Remover mesmo") && botoes(&d).contains(&"Procurar"));
+        assert!(tocar(Ordem::Remover(GUID::from_u128(7)), &mut d).is_some());
+        // Um de cada vez, e o codigo so se confirma quando o aparelho pede.
+        assert!(tocar(Ordem::Parear("x".into()), &mut d).is_some() && tocar(Ordem::Parear("y".into()), &mut d).is_none());
+        d.codigo = Some(redes::Codigo { numero: "123456".into(), confirma: true }); assert!(botoes(&d).contains(&"É o mesmo"));
+        d.codigo = Some(redes::Codigo { numero: "123456".into(), confirma: false }); assert!(!botoes(&d).contains(&"É o mesmo"));
     }
     #[test] fn rede_nova_pede_senha() {
         let s = redes::Sinal { nome: "Casa".into(), segura: true, jeito: 7, forca: 80, ..Default::default() };

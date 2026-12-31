@@ -5,10 +5,10 @@ use std::time::{Duration, Instant};
 use windows::Devices::Bluetooth::{BluetoothConnectionStatus, BluetoothDevice, BluetoothLEDevice};
 use windows::Devices::Enumeration::*;
 use windows::Devices::Radios::*;
-use windows::Foundation::IPropertyValue;
+use windows::Foundation::{IPropertyValue, TypedEventHandler};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::NetworkManagement::WiFi::*;
-use windows::core::{GUID, HSTRING, Interface, PCWSTR, Result};
+use windows::core::{GUID, HSTRING, Interface, PCWSTR, Ref, Result};
 
 // ---- Os radios ----
 
@@ -191,4 +191,140 @@ mod testes {
     }
     /// So le.
     #[test] fn le_deste_computador() { let (a, v) = sinais(); let p = pareados(); let c = Instant::now(); let l = ligados(); println!("{} ligados em {} ms", l.len(), c.elapsed().as_millis()); println!("{:?}, {:?}, {} redes, {} pareados", radios(), a, v.len(), p.len()); assert!(a != Achou::Lendo && v.iter().filter(|s| s.ligada).count() <= 1); }
+}
+
+// ---- Parear e remover ----
+
+/// Um aparelho por perto que ainda nao e deste computador.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Novo { pub id: String, pub nome: String, pub simbolo: &'static str }
+/// O codigo na tela do aparelho; com `confirma`, espera a pessoa dizer que e o mesmo.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Codigo { pub numero: String, pub confirma: bool }
+static PERTO: Mutex<Vec<(DeviceInformation, Novo)>> = Mutex::new(vec![]);
+static VIGIA: Mutex<Option<(Vec<DeviceWatcher>, Instant)>> = Mutex::new(None);
+/// O que esta sendo pareado agora.
+static PAREANDO: Mutex<String> = Mutex::new(String::new());
+pub fn pareando() -> String { PAREANDO.lock().unwrap().clone() }
+static CODIGO: Mutex<Option<(Codigo, Option<std::sync::mpsc::Sender<bool>>)>> = Mutex::new(None);
+fn novo(d: &DeviceInformation) -> Option<Novo> { let nome = d.Name().ok()?.to_string(); (!nome.trim().is_empty()).then(|| Some(Novo { id: d.Id().ok()?.to_string(), nome, simbolo: simbolo(numero(d, MAIOR).unwrap_or(0), numero(d, MENOR).unwrap_or(0)) }))? }
+/// O radio so procura enquanto a pessoa esta na pagina: no maximo 40 segundos por vez.
+pub fn procurar_aparelhos() -> bool {
+    parar_de_procurar();
+    PERTO.lock().unwrap().clear();
+    let abrir = |f: Result<HSTRING>| -> Result<DeviceWatcher> {
+        let w = DeviceInformation::CreateWatcherAqsFilterAndAdditionalProperties(&f?, &lista(&[MAIOR, MENOR]))?;
+        w.Added(&TypedEventHandler::new(|_, d: Ref<DeviceInformation>| { if let Some(d) = d.as_ref() { let n = novo(d).unwrap_or(Novo { id: d.Id()?.to_string(), nome: String::new(), simbolo: "\u{E702}" }); let mut v = PERTO.lock().unwrap(); if !v.iter().any(|x| x.1.id == n.id) { v.push((d.clone(), n)); } } Ok(()) }))?;
+        // O nome pode chegar depois do aparelho.
+        w.Updated(&TypedEventHandler::new(|_, u: Ref<DeviceInformationUpdate>| { if let Some(u) = u.as_ref() { let id = u.Id()?.to_string(); if let Some(x) = PERTO.lock().unwrap().iter_mut().find(|x| x.1.id == id) { let _ = x.0.Update(u); if let Some(n) = novo(&x.0) { x.1 = n; } } } Ok(()) }))?;
+        w.Removed(&TypedEventHandler::new(|_, u: Ref<DeviceInformationUpdate>| { if let Some(u) = u.as_ref() { let id = u.Id()?.to_string(); PERTO.lock().unwrap().retain(|x| x.1.id != id); } Ok(()) }))?;
+        w.Start()?;
+        Ok(w)
+    };
+    let v: Vec<DeviceWatcher> = [BluetoothDevice::GetDeviceSelectorFromPairingState(false), BluetoothLEDevice::GetDeviceSelectorFromPairingState(false)].into_iter().filter_map(|f| abrir(f).ok()).collect();
+    let foi = !v.is_empty();
+    let comeco = Instant::now();
+    *VIGIA.lock().unwrap() = foi.then_some((v, comeco));
+    if foi { std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(40)); if VIGIA.lock().unwrap().as_ref().is_some_and(|x| x.1 == comeco) { parar_de_procurar(); } }); }
+    foi
+}
+pub fn parar_de_procurar() { let v = VIGIA.lock().unwrap().take(); for w in v.into_iter().flat_map(|v| v.0) { let _ = w.Stop(); } }
+pub fn procurando() -> bool { VIGIA.lock().unwrap().is_some() }
+/// Um aparelho que fala dos dois jeitos aparece duas vezes: fica o primeiro com aquele nome.
+pub fn por_perto() -> Vec<Novo> { let mut v: Vec<Novo> = vec![]; for (_, n) in PERTO.lock().unwrap().iter() { if !n.nome.is_empty() && !v.iter().any(|x| x.nome == n.nome) { v.push(n.clone()); } } v.sort_by_key(|n| n.nome.to_lowercase()); v }
+pub fn codigo() -> Option<Codigo> { CODIGO.lock().unwrap().as_ref().map(|c| c.0.clone()) }
+/// A pessoa conferiu o codigo.
+pub fn responder(sim: bool) { if let Some((_, Some(m))) = CODIGO.lock().unwrap().take() { let _ = m.send(sim); } }
+/// O texto e o que deu errado; vazio: deu certo.
+pub fn parear(id: &str) -> String {
+    let Some(d) = PERTO.lock().unwrap().iter().find(|x| x.1.id == id).map(|x| x.0.clone()) else { return "O aparelho não está mais por perto.".into() };
+    { let mut p = PAREANDO.lock().unwrap(); if !p.is_empty() { return "Espere o outro aparelho terminar.".into(); } *p = id.into(); }
+    // Procurar e parear ao mesmo tempo disputam o radio.
+    parar_de_procurar();
+    let r = (|| -> Result<DevicePairingResultStatus> {
+        let p = d.Pairing()?.Custom()?;
+        let t = p.PairingRequested(&TypedEventHandler::new(|_, a: Ref<DevicePairingRequestedEventArgs>| {
+            let Some(a) = a.as_ref() else { return Ok(()) };
+            match a.PairingKind()? {
+                // A pessoa ja disse que sim ao tocar em Conectar.
+                DevicePairingKinds::ConfirmOnly => a.Accept()?,
+                DevicePairingKinds::DisplayPin => { *CODIGO.lock().unwrap() = Some((Codigo { numero: a.Pin()?.to_string(), confirma: false }, None)); a.Accept()?; }
+                DevicePairingKinds::ConfirmPinMatch => {
+                    let (m, r) = std::sync::mpsc::channel();
+                    let espera = a.GetDeferral()?;
+                    *CODIGO.lock().unwrap() = Some((Codigo { numero: a.Pin()?.to_string(), confirma: true }, Some(m)));
+                    if r.recv_timeout(Duration::from_secs(30)).unwrap_or(false) { a.Accept()?; }
+                    espera.Complete()?;
+                }
+                _ => {}
+            }
+            Ok(())
+        }))?;
+        let r = p.PairAsync(DevicePairingKinds::ConfirmOnly | DevicePairingKinds::DisplayPin | DevicePairingKinds::ConfirmPinMatch)?.join()?.Status();
+        let _ = p.RemovePairingRequested(t);
+        r
+    })();
+    *CODIGO.lock().unwrap() = None;
+    PAREANDO.lock().unwrap().clear();
+    match r {
+        Ok(DevicePairingResultStatus::Paired | DevicePairingResultStatus::AlreadyPaired) => { PERTO.lock().unwrap().retain(|x| x.1.id != id); String::new() }
+        Ok(DevicePairingResultStatus::PairingCanceled | DevicePairingResultStatus::RejectedByHandler) => "O código não foi confirmado.".into(),
+        Ok(DevicePairingResultStatus::AuthenticationTimeout | DevicePairingResultStatus::ConnectionRejected | DevicePairingResultStatus::NotReadyToPair) => "O aparelho não aceitou. Deixe ele no modo de emparelhar e tente de novo.".into(),
+        _ => "Não deu para conectar neste aparelho.".into(),
+    }
+}
+/// Pelos dois jeitos de se ligar. Falso se nada saiu.
+pub fn remover(caixa: GUID) -> bool {
+    let mut foi = false;
+    for f in [BluetoothDevice::GetDeviceSelectorFromPairingState(true), BluetoothLEDevice::GetDeviceSelectorFromPairingState(true)].into_iter().flatten() {
+        for d in DeviceInformation::FindAllAsyncAqsFilterAndAdditionalProperties(&f, &lista(&[CAIXA])).and_then(|a| a.join()).into_iter().flatten() {
+            if valor(&d, CAIXA).and_then(|v| v.GetGuid().ok()) != Some(caixa) { continue; }
+            foi |= d.Pairing().and_then(|p| p.UnpairAsync()).and_then(|a| a.join()).and_then(|r| r.Status()).is_ok_and(|s| s == DeviceUnpairingResultStatus::Unpaired);
+        }
+    }
+    foi
+}
+
+// ---- O endereco na rede ----
+
+/// Da conexao que leva a internet.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Endereco { pub ip: String, pub ip6: String, pub roteador: String, pub dns: Vec<String>, pub fisico: String, pub mega: u64 }
+pub fn endereco() -> Option<Endereco> {
+    use windows::Win32::NetworkManagement::IpHelper::*;
+    use windows::Win32::Networking::WinSock::*;
+    unsafe fn texto(s: *const SOCKADDR) -> Option<String> { unsafe {
+        if s.is_null() { return None; }
+        match (*s).sa_family { AF_INET => Some(std::net::Ipv4Addr::from(u32::from_be((*(s as *const SOCKADDR_IN)).sin_addr.S_un.S_addr)).to_string()), AF_INET6 => Some(std::net::Ipv6Addr::from((*(s as *const SOCKADDR_IN6)).sin6_addr.u.Byte).to_string()), _ => None }
+    } }
+    unsafe {
+        let mut n = 32u32 << 10;
+        let mut b = vec![0u64; n as usize / 8];
+        let mut r = GetAdaptersAddresses(0, GAA_FLAG_INCLUDE_GATEWAYS, None, Some(b.as_mut_ptr() as *mut _), &mut n);
+        if r == 111 { b = vec![0; n as usize / 8 + 1]; r = GetAdaptersAddresses(0, GAA_FLAG_INCLUDE_GATEWAYS, None, Some(b.as_mut_ptr() as *mut _), &mut n); }
+        if r != 0 { return None; }
+        let mut melhor: Option<(u32, Endereco)> = None;
+        let mut p = b.as_ptr() as *const IP_ADAPTER_ADDRESSES_LH;
+        while !p.is_null() {
+            let a = &*p;
+            p = a.Next;
+            // 1: em uso. Sem roteador e a de uma maquina virtual ou coisa assim.
+            if a.OperStatus.0 != 1 || a.FirstGatewayAddress.is_null() { continue; }
+            let mut e = Endereco { mega: if a.ReceiveLinkSpeed == u64::MAX { 0 } else { a.ReceiveLinkSpeed / 1_000_000 }, fisico: a.PhysicalAddress[..(a.PhysicalAddressLength as usize).min(8)].iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join("-"), ..Default::default() };
+            let mut u = a.FirstUnicastAddress;
+            while !u.is_null() { if let Some(t) = texto((*u).Address.lpSockaddr) { let q = if t.contains(':') { &mut e.ip6 } else { &mut e.ip }; if q.is_empty() || q.starts_with("fe80") { *q = t; } } u = (*u).Next; }
+            let mut g = a.FirstGatewayAddress;
+            while !g.is_null() { if let Some(t) = texto((*g).Address.lpSockaddr) { if e.roteador.is_empty() || e.roteador.contains(':') { e.roteador = t; } } g = (*g).Next; }
+            let mut s = a.FirstDnsServerAddress;
+            while !s.is_null() { if let Some(t) = texto((*s).Address.lpSockaddr) { e.dns.push(t); } s = (*s).Next; }
+            if melhor.as_ref().is_none_or(|m| a.Ipv4Metric < m.0) { melhor = Some((a.Ipv4Metric, e)); }
+        }
+        melhor.map(|m| m.1)
+    }
+}
+#[cfg(test)]
+mod testes_da_rede {
+    /// So le, e nao mostra os numeros.
+    #[test] fn acha_o_endereco() { if let Some(e) = super::endereco() { assert!((e.ip.parse::<std::net::Ipv4Addr>().is_ok() || e.ip6.contains(':')) && !e.roteador.is_empty()); } else { println!("sem rede"); } }
+    #[test] fn responder_sem_pergunta_nao_faz_nada() { super::responder(true); assert!(super::codigo().is_none() && super::parear("nada").contains("por perto")); }
 }

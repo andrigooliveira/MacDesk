@@ -121,6 +121,7 @@ fn lembrar(c: &str) {
 /// Vazio: abriu.
 fn rodar(c: &str, admin: bool) -> String {
     let (a, resto) = separar(c);
+    if !admin && resto.is_empty() && crate::casco::abrir_o_nosso(&a) { return String::new(); }
     let casa = std::env::var("USERPROFILE").unwrap_or_default();
     let (fa, fr, fc) = (largo(&a), largo(&resto), largo(&casa));
     unsafe {

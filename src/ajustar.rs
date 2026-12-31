@@ -399,7 +399,7 @@ impl Painel {
             mandar(h, CHEGOU, Box::new((p, config::ler(p))));
         });
     }
-    fn ir_para(&mut self, x: Pagina) { if self.pag != x { self.pag = x; self.desce = 0.0; self.d.senha = None; self.d.filtro.clear(); self.nota.clear(); } self.sobre = None; self.ler(); }
+    fn ir_para(&mut self, x: Pagina) { if self.pag != x { self.pag = x; self.desce = 0.0; self.d.senha = None; self.d.filtro.clear(); self.nota.clear(); self.d.tirar = None; crate::bar::redes::parar_de_procurar(); } self.sobre = None; self.ler(); }
     /// Faz fora daqui e le de novo no fim.
     fn mandar_fazer(&mut self, f: config::Chegada2) {
         let (h, p) = (self.h, self.pag);
@@ -684,8 +684,8 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                     // O espaco e uma letra para quem digita.
                     VK_SPACE if p.d.senha.is_some() || p.pag == Pagina::Apps => {}
                     t @ (VK_LEFT | VK_RIGHT) => if let Some(Toque::Cfg(o)) = p.sobre.clone().filter(|q| matches!(q, Toque::Cfg(o) if o.barra())) {
-                        let v = match &o { config::Ordem::Volume => p.d.geral.map(|g| g.0), config::Ordem::VolumeEntrada => p.d.entrada.map(|g| g.0), config::Ordem::Programa(e) => p.d.programas.iter().find(|x| x.exe == *e).map(|x| x.nivel), _ => None };
-                        if let Some(f) = v.and_then(|v| config::arrastar(&o, (v + if t == VK_LEFT { -0.02 } else { 0.02 }).clamp(0.0, 1.0), &mut p.d)) { if !TESTE.load(SeqCst) { casco::em_outra_linha(f); } pintar(p, None); }
+                        let v = config::valor(&o, &p.d);
+                        if let Some(f) = v.and_then(|v| config::arrastar(&o, (v + if t == VK_LEFT { -config::passo(&o) } else { config::passo(&o) }).clamp(0.0, 1.0), &mut p.d)) { if !TESTE.load(SeqCst) { casco::em_outra_linha(f); } pintar(p, None); }
                     },
                     VK_RETURN | VK_SPACE => if let Some(q) = p.sobre.clone() { if let Toque::Monitor(n) = q { p.qual = n; pintar(p, None); } else { tocar(q); } },
                     VK_NEXT if p.pag.em_lista() => { p.descer(p.vista().h * 0.9); pintar(p, None); }
@@ -713,7 +713,7 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             WM_TIMER if w.0 == RELER => { let _ = KillTimer(Some(h), RELER); p.reler(); ajeitar(p); }
             WM_SETTINGCHANGE => { let c = tema_claro(); if c != p.claro { p.claro = c; pintar(p, None); } if w.0 as u32 == SPI_SETDESKWALLPAPER.0 { SetTimer(Some(h), RELER, 500, None); } }
             WM_CLOSE => { let _ = DestroyWindow(h); }
-            WM_NCDESTROY => { let p = PAINEL.swap(0, SeqCst) as *mut Painel; if !p.is_null() { drop(Box::from_raw(p)); } }
+            WM_NCDESTROY => { crate::bar::redes::parar_de_procurar(); let p = PAINEL.swap(0, SeqCst) as *mut Painel; if !p.is_null() { drop(Box::from_raw(p)); } }
             _ => return DefWindowProcW(h, m, w, l),
         }
         LRESULT(0)

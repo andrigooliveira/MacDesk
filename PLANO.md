@@ -92,9 +92,12 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Alt+Tab: fechar a janela marcada com Q, W, Delete, X ou botão do meio; os nomes já aparecem junto com a lista.
 - [x] MacSnap: gravar sem o Explorer. O Windows recusa a captura de monitores sem ele; `espelho.rs` pega direto da placa de vídeo.
 - [x] **Configurações nossas** (Win+I): `config.rs` (o que cada página mostra e muda) e `ajustar.rs` (a janela). Rede, Bluetooth, som, telas, papel de parede, aparência, energia, aplicativos, abrir ao ligar e este computador. Os endereços `ms-settings:` dessas páginas abrem a nossa, em `casco::abrir`; o resto segue no Windows.
-- [ ] Configurações: ainda no Windows: emparelhar Bluetooth, VPN/IP, conta e senha, data e hora, idioma, mouse, impressoras, cor de destaque, Windows Update.
-- [ ] Atalhos sem dono e ainda sem substituto: Win+ponto (emojis), Win+X, Win+G, Win+H, Win+Ctrl+setas (áreas de trabalho virtuais).
-- [ ] Configurações do Windows: o pedido fica parado até existir um Explorer (provado). Aplicativos da loja: a Calculadora falha na hora ("Classe não registrada"). `com_socorro` traz o Explorer de volta e insiste nos dois casos (falta provar ao vivo). Depois, telas próprias ou o Explorer só enquanto usar.
-- [ ] Painel de Controle, Lixeira e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.
-- [ ] Genie de abrir e voltar (serviço do Explorer) e avisos de mudança em pastas e na Lixeira.
+- [x] Configurações: mouse e teclado, endereço da conexão (só ver) e adicionar ou remover aparelhos Bluetooth (`redes.rs`). Parear e remover de verdade: não provado.
+- [ ] Configurações: ainda no Windows: VPN, mudar o IP, conta e senha, data e hora, idioma, impressoras, cor de destaque, Windows Update.
+- [x] Win+ponto: emojis e símbolos com busca em português (`emojis.rs`, lista em `emojis.txt`), escritos direto no programa, sem mexer no que foi copiado. Win+X: ferramentas do sistema (`rapido.rs`).
+- [ ] Atalhos sem substituto: Win+G (barra de jogos), Win+H (ditar), Win+Ctrl+setas (áreas de trabalho virtuais).
+- [x] Configurações do Windows: o pedido fica parado até existir um Explorer (provado). Aplicativos da loja: a Calculadora falha na hora ("Classe não registrada"). `com_socorro` traz o Explorer de volta e insiste nos dois casos (provado em 31/12/2026: Configurações por script, Calculadora pelo dono).
+- [x] **Lixeira nossa** (`lixeira.rs`): lê direto do disco; busca, ordem, restaurar (o mesmo caminho do desfazer), apagar de vez e esvaziar, sempre perguntando. O ícone muda por aviso da pasta no disco do Windows; em outros discos, só com o Explorer aberto.
+- [ ] Painel de Controle e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.
+- [ ] Genie de abrir e voltar (serviço do Explorer).
 - [ ] Por último: entrar no lugar do Explorer ao ligar o PC, só nesta conta (`Winlogon\Shell` do usuário).
