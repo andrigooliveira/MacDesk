@@ -95,13 +95,15 @@ pub fn ligar() {
                     ALTERNAR if crate::sozinho::so() => { crate::sozinho::abrir_explorer(); }
                     ALTERNAR => por(!escondida()),
                     FECHA_EXPLORER => if crate::sozinho::fechar_explorer() { bandeja::sem_real(); super::entregar(Box::new(|| { topo::refazer_lugar(); super::dock::refazer_lugares(); })); }
-                    ABRE_EXPLORER => { crate::sozinho::abrir_explorer(); }
+                    ABRE_EXPLORER => if crate::sozinho::abrir_explorer() { crate::sozinho::voltou(); }
                     WM_TIMER if escondida() => {
+                        // Alguem o encerrou.
+                        chamar_vigia(ensaio);
                         a.sumir();
                         // O Explorer reiniciou e esqueceu tudo.
                         let e = barras().first().copied();
                         if e.is_some() { crate::sozinho::voltou(); }
-                        if e.is_some() && e != era { era = e; por(true); }
+                        if e.is_some() && e != era { era = e; crate::sozinho::nasceu(); por(true); }
                     }
                     _ => { DispatchMessageW(&m); }
                 }
@@ -135,20 +137,24 @@ pub fn socorro() {
 /// Ao abrir o programa sem o MacBar: a barra que uma vez passada deixou escondida.
 pub fn sobrou() { if !TESTE.load(SeqCst) && a_do_windows().arquivo.exists() { crate::casa::linha("bar", || { if let Some(_v) = Vez::pegar(DONO, 0) { a_do_windows().devolver(400); } }); } }
 /// Um por programa, mesmo que o MacBar feche e abra varias vezes.
+/// Quem o abre e uma copia que termina em seguida: sem pai, ele nao vai junto quando o Gerenciador de Tarefas encerra o programa.
 fn chamar_vigia(ensaio: bool) -> bool {
-    static VIGIA: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
-    let Ok(mut v) = VIGIA.lock() else { return false };
-    if v.as_mut().is_some_and(|v| matches!(v.try_wait(), Ok(None))) { return true; }
+    if ha_vigia(std::process::id()) { return true; }
     let Ok(app) = std::env::current_exe() else { return false };
     let mut c = std::process::Command::new(app);
-    c.arg("--vigia").arg(std::process::id().to_string());
+    c.arg("--soltar-vigia").arg(std::process::id().to_string());
     if ensaio { c.arg("teste"); }
-    *v = c.spawn().ok();
-    v.is_some()
+    c.status().is_ok_and(|s| s.success())
 }
+pub fn soltar_vigia(resto: &[&str]) { let ok = std::env::current_exe().and_then(|app| std::process::Command::new(app).arg("--vigia").args(resto).spawn()).is_ok(); std::process::exit(!ok as i32); }
+fn nome_do_vigia(pid: u32) -> Vec<u16> { largo(&format!("MacDesk.Vigia.{pid}")) }
+fn ha_vigia(pid: u32) -> bool { unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, PCWSTR(nome_do_vigia(pid).as_ptr())).is_ok_and(|m| { let _ = CloseHandle(m); true }) } }
 /// Processo a parte: se o principal morrer de qualquer jeito, devolve a barra. Se outro ja assumiu, ela e com ele.
 pub fn vigiar(pid: &str) {
-    let Ok(n) = pid.parse() else { return };
+    let Ok(n) = pid.parse::<u32>() else { return };
+    if ha_vigia(n) { return; }
+    // Existe enquanto este processo existir.
+    let _eu = unsafe { CreateMutexW(None, false, PCWSTR(nome_do_vigia(n).as_ptr())) };
     unsafe { if let Ok(p) = OpenProcess(PROCESS_SYNCHRONIZE, false, n) { crate::sozinho::vigiar(p); let _ = CloseHandle(p); } }
     let Some(_v) = Vez::pegar(DONO, 0) else { return };
     a_do_windows().devolver(1200);

@@ -177,8 +177,9 @@ pub fn abrir(caminho: &str) {
     em_outra_linha(move || unsafe {
         if let Some(p) = crate::sozinho::e_pasta(&c) { return crate::casa::pasta_de_dentro(&p); }
         let (a, d) = (largo(&c), largo(&Path::new(&c).parent().map(|p| p.display().to_string()).unwrap_or_default()));
-        let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC, lpFile: PCWSTR(a.as_ptr()), lpDirectory: PCWSTR(d.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
-        crate::sozinho::com_socorro(&c, || { let _ = ShellExecuteExW(&mut i); });
+        let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | if crate::sozinho::so() && crate::sozinho::precisa(&c) { SEE_MASK_FLAG_NO_UI } else { 0 }, lpFile: PCWSTR(a.as_ptr()), lpDirectory: PCWSTR(d.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
+        // Se nem assim abriu, o Windows diz por que.
+        if crate::sozinho::com_socorro(&c, || ShellExecuteExW(&mut i)).is_err() && i.fMask & SEE_MASK_FLAG_NO_UI != 0 { i.fMask = SEE_MASK_NOASYNC; let _ = ShellExecuteExW(&mut i); }
     });
 }
 pub fn lixeira_cheia() -> bool { unsafe { let mut i = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() }; SHQueryRecycleBinW(None, &mut i).is_ok() && i.i64NumItems > 0 } }

@@ -35,7 +35,11 @@ pub fn reconhecer(no_lugar: bool) {
 }
 /// Pede para ele sair, como o "Sair do Explorer" escondido na barra dele: assim o Windows nao o abre de novo.
 pub fn fechar_explorer() -> bool {
-    if so() || TESTE.load(SeqCst) { return so(); }
+    if TESTE.load(SeqCst) { return false; }
+    if !ha_explorer() { return so(); }
+    // Um pedido para sair enquanto ele ainda abre a barra o faz quebrar.
+    let falta = NASCEU.lock().unwrap().and_then(|q| CALMA.checked_sub(q.elapsed()));
+    if let Some(t) = falta { std::thread::sleep(t); }
     let v = original::barras();
     let Some(b) = v.iter().copied().find(|n| crate::files::alheias::classe(*n) == "Shell_TrayWnd") else { return false };
     if !marcar(true) { return false; }
@@ -63,6 +67,10 @@ pub fn abrir_explorer() -> bool {
     let e = crate::bar::programas::explorer();
     std::process::Command::new(e).spawn().is_ok() && esperar(Duration::from_secs(15), ha_explorer)
 }
+const CALMA: Duration = Duration::from_secs(12);
+static NASCEU: Mutex<Option<Instant>> = Mutex::new(None);
+/// Um Explorer novo acabou de aparecer.
+pub fn nasceu() { *NASCEU.lock().unwrap() = Some(Instant::now()); }
 /// Ele voltou, por nossa conta ou nao.
 pub fn voltou() { if SO.swap(false, SeqCst) { marcar(false); RESERVAS.lock().unwrap().clear(); } }
 
@@ -138,15 +146,21 @@ pub fn e_pasta(c: &str) -> Option<String> {
     std::path::Path::new(&alvo).is_dir().then_some(alvo)
 }
 
-/// As Configuracoes, e talvez outros da loja, so abrem com o Explorer aberto: o pedido fica parado ate ele existir.
-fn precisa(c: &str) -> bool { let c = c.to_ascii_lowercase(); c.starts_with("ms-") || c.starts_with("shell:appsfolder") && c.contains('!') }
-/// Faz o pedido. Se ele ficar parado por falta do Explorer, traz o Explorer de volta e ele segue.
-pub fn com_socorro(c: &str, f: impl FnOnce()) {
-    if !so() || !precisa(c) { return f(); }
+/// Os da loja precisam do Explorer: as Configuracoes ficam paradas ate ele existir, a Calculadora falha na hora ("Classe nao registrada").
+pub fn precisa(c: &str) -> bool { let c = c.to_ascii_lowercase(); c.starts_with("ms-") || c.starts_with("shell:appsfolder") && c.contains('!') }
+/// Faz o pedido, que diz se deu certo. Se ele parar ou falhar por falta do Explorer, traz o Explorer de volta e insiste.
+/// Nem todos precisam dele, e por isso ele so volta depois de uma primeira tentativa.
+pub fn com_socorro<T>(c: &str, f: impl FnMut() -> windows::core::Result<T>) -> windows::core::Result<T> { let mut f = f; if !so() || !precisa(c) { f() } else { insistir(f, abrir_explorer) } }
+fn insistir<T>(mut f: impl FnMut() -> windows::core::Result<T>, abrir: fn() -> bool) -> windows::core::Result<T> {
     let (pronto, espera) = std::sync::mpsc::channel::<()>();
-    std::thread::spawn(move || if parou(&espera, Duration::from_millis(1500)) && so() { abrir_explorer(); });
-    f();
+    std::thread::spawn(move || if parou(&espera, Duration::from_millis(1500)) { abrir(); });
+    let mut r = f();
     let _ = pronto.send(());
+    if r.is_err() && abrir() {
+        // A barra aparece antes de o resto dele estar pronto.
+        for _ in 0..10 { std::thread::sleep(Duration::from_millis(400)); r = f(); if r.is_ok() { break; } }
+    }
+    r
 }
 fn parou(e: &std::sync::mpsc::Receiver<()>, ate: Duration) -> bool { matches!(e.recv_timeout(ate), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) }
 
@@ -202,6 +216,19 @@ mod testes {
         assert!(!precisa(r"C:\a!b.exe") && !precisa("https://ms-x.com") && !precisa(r"shell:AppsFolder\Chrome"));
         let (t, r) = std::sync::mpsc::channel(); assert!(parou(&r, Duration::from_millis(20)));
         t.send(()).unwrap(); assert!(!parou(&r, Duration::from_millis(20)));
+    }
+    #[test] fn insiste_ate_o_explorer_voltar() {
+        use std::sync::atomic::AtomicU32;
+        static ABRIU: AtomicU32 = AtomicU32::new(0);
+        fn abre() -> bool { ABRIU.fetch_add(1, SeqCst); true }
+        let falha = || windows::core::Error::from(E_FAIL);
+        // De primeira: o Explorer fica fechado.
+        assert!(insistir(|| Ok(()), abre).is_ok() && ABRIU.load(SeqCst) == 0);
+        let mut n = 0;
+        assert!(insistir(|| { n += 1; if n < 3 { Err(falha()) } else { Ok(()) } }, abre).is_ok() && ABRIU.load(SeqCst) == 1 && n == 3);
+        // Parado, ate ele voltar.
+        assert!(insistir(|| { while ABRIU.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(20)); } Ok(()) }, abre).is_ok());
+        assert!(insistir(|| Err::<(), _>(falha()), || false).is_err());
     }
     #[test] fn uma_vez_por_entrada() {
         let s = sessao().unwrap();

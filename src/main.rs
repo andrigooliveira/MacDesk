@@ -54,6 +54,7 @@ fn main() {
         ["--foto-files", destino, tema, k] => { teste(); if let Err(e) = files::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
         ["--foto-bar", destino, tema, k] => { teste(); if let Err(e) = bar::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
         // So espera o programa terminar para devolver a barra do Windows.
+        ["--soltar-vigia", ref resto @ ..] => bar::original::soltar_vigia(resto),
         ["--vigia", n, ref resto @ ..] => { if *resto == ["teste"] { teste(); } bar::original::vigiar(n); }
         ["--teste", "--bar"] => { teste(); casa::bar(); }
         ["--files"] | ["--pasta"] => casa::pasta(""),

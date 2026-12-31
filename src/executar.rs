@@ -126,7 +126,7 @@ fn rodar(c: &str, admin: bool) -> String {
     unsafe {
         let _ = AllowSetForegroundWindow(ASFW_ANY);
         let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: if admin { w!("runas") } else { PCWSTR::null() }, lpFile: PCWSTR(fa.as_ptr()), lpParameters: PCWSTR(fr.as_ptr()), lpDirectory: PCWSTR(fc.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
-        let Err(e) = ShellExecuteExW(&mut i) else { return String::new() };
+        let Err(e) = crate::sozinho::com_socorro(&a, || ShellExecuteExW(&mut i)) else { return String::new() };
         match WIN32_ERROR(e.code().0 as u32 & 0xFFFF) {
             ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND => format!("Não achei “{a}”. Confira se o nome está certo."),
             ERROR_CANCELLED => "Cancelado: o programa não foi aberto.".into(),

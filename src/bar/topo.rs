@@ -618,7 +618,8 @@ impl Topo {
             Op::Dormir => crate::casco::em_outra_linha(|| unsafe { windows::Win32::System::Power::SetSuspendState(false, false, false); }),
             Op::Bloquear => { #[link(name = "user32")] unsafe extern "system" { fn LockWorkStation() -> i32; } unsafe { LockWorkStation(); } }
             Op::Desligar(pergunta, args) => peca::adiar(move || { let faz = ["Reiniciar", "Desligar", "Finalizar"].into_iter().find(|f| pergunta.starts_with(f)).unwrap_or("Sim"); if peca::modal(|| unsafe { crate::menu::confirmar(desenhos::de("power"), pergunta, faz, "Cancelar", 30) }) { crate::task::acoes::executar("shutdown.exe", args, false); } }),
-            Op::Sair => super::fechar(),
+            // Sem a nossa barra, a do Windows precisa estar la.
+            Op::Sair => { if crate::sozinho::so() { super::original::mudar_explorer(true); } super::fechar(); }
             Op::Nova => { let c = self.chave.clone(); peca::adiar(move || programas::abrir(&c)); }
             Op::Ocultar => for n in self.janelas() { programas::minimizar(n); },
             Op::Encerrar => for n in self.janelas() { programas::encerrar(n); },
