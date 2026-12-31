@@ -136,6 +136,8 @@ impl Tela {
         unsafe { self.rt.CreateBitmap(D2D_SIZE_U { width: w, height: h }, Some(pontos.as_ptr() as *const _), w * 4, &p).ok() }
     }
     pub fn por(&self, b: &ID2D1Bitmap, a: Area, forca: f32) { unsafe { self.rt.DrawBitmap(b, Some(&a.d2d()), forca, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None); } }
+    /// Quantos pontos da tela cabem em um do desenho.
+    pub fn escala(&self) -> f32 { unsafe { let (mut x, mut y) = (96.0, 96.0); self.rt.GetDpi(&mut x, &mut y); let mut m = Matrix3x2::default(); self.rt.GetTransform(&mut m); x / 96.0 * m.M11 } }
     /// Uma miniatura, com os cantos redondos.
     pub fn retrato(&self, b: &ID2D1Bitmap, a: Area, raio: f32, forca: f32) {
         unsafe {

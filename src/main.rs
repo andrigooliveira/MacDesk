@@ -1,8 +1,9 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod solto; mod tela; mod telas; mod tv; mod view;
+mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
+use snap::app::Pedido as Snap;
 use tv::janela::Pedido as Tv;
 use std::sync::atomic::Ordering::SeqCst;
 use windows::Win32::Foundation::RECT;
@@ -40,6 +41,11 @@ fn main() {
         // O MacTask reaberto como administrador: so ele, em um processo a parte, porque o resto nao deve ter esse poder.
         ["--trocar", p] => { let _ = task::janela::abrir(false, false, p.parse().ok(), true, false); }
         ["--teste", "--task", ref resto @ ..] => { teste(); casa::abrir(Pedido::Task(match resto { ["fora"] => Task::Fora, ["fundo"] => Task::Fundo, _ => Task::Mostrar }), None) }
+        ["--snap"] => casa::abrir(Pedido::Snap(Snap::Mostrar), None),
+        // O Win+Shift+S. Ponha o que puser depois, nada mais e lido: o endereco pode vir de qualquer pagina.
+        ["--recorte", ..] => casa::abrir(Pedido::Snap(Snap::Recorte), None),
+        ["--teste", "--snap", ref resto @ ..] => { teste(); casa::abrir(Pedido::Snap(match resto { ["ajustes"] => Snap::Ajustes, ["recorte"] => Snap::Recorte, ["inicial"] => Snap::Mostrar, _ => Snap::Fundo }), None) }
+        ["--foto-snap", destino, tema, k] => { teste(); snap::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)); }
         ["--ver"] => casa::ver(""),
         ["--ver", c] => casa::ver(c),
         ["--teste", "--ver", c] => { teste(); casa::FORA.store(true, SeqCst); casa::ver(c); }

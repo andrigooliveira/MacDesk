@@ -17,11 +17,17 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 | 1 ✓ | Base comum e MacTV | Rust | 2.300 |
 | 2 ✓ | MacTask | Rust | 3.700 |
 | 3 ✓ | MacView | .NET | 4.600 |
-| 4 | MacSnap | .NET | 7.900 |
+| 4 (escrito, falta instalar) | MacSnap | .NET | 7.900 |
 | 5 | MacFiles | .NET | 8.300 |
 | 6 | MacBar | .NET | 17.400 |
 
 As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fica por último por ser o maior e o que mais aparece, mas as peças novas do shell (Alt+Tab, avisos) já nascem aqui.
+
+### Falta na etapa 4
+
+- Ensaio do véu com janelas de verdade: `cargo test ensaio_real_do_veu -- --ignored`. No primeiro ensaio o Esc ainda não tinha fechado o véu meio segundo depois, com o PC ocupado. Não instalar antes de entender.
+- Miniatura, avisos, tela inicial e rolagem ao vivo.
+- Idiomas, só depois de validar em português.
 
 ## Exceção
 
