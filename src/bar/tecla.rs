@@ -93,6 +93,7 @@ fn atalho(t: &str) -> Option<(HOT_KEY_MODIFIERS, u32)> {
 }
 /// Linha so para isto: o Windows espera por ela a cada tecla. O aviso volta como um atalho registrado porque so assim a janela que se abre pode receber o foco.
 pub fn ligar() {
+    if crate::ajustes::TESTE.load(SeqCst) && std::env::var_os("MACDESK_TECLAS").is_none() { return; }
     if LINHA.load(SeqCst) != 0 { return; }
     let dono = ajustes::sim("OwnStart");
     let atalhos = ["SearchHotkey", "MissionHotkey"].map(|n| atalho(&ajustes::txt(n)));
@@ -111,9 +112,8 @@ pub fn ligar() {
         LINHA.store(0, SeqCst);
     });
 }
-/// Os atalhos ou o dono da tecla Windows mudaram. No ensaio ela segue com quem ja a tem.
+/// Os atalhos ou o dono da tecla Windows mudaram. No ensaio ela segue com quem ja a tem, a nao ser que se peca.
 pub fn religar() {
-    if crate::ajustes::TESTE.load(SeqCst) { return; }
     desligar();
     for _ in 0..100 { if LINHA.load(SeqCst) == 0 { break; } std::thread::sleep(std::time::Duration::from_millis(5)); }
     ligar();

@@ -64,7 +64,9 @@ fn existe(chave: &str) -> bool {
     if chave.contains('"') { return false; }
     if chave.contains(":\\") { return daqui(chave) && Path::new(&super::programas::arquivo(chave)).exists(); }
     if chave.starts_with("macdesk:") || chave.starts_with("macbar:") { return true; }
-    !chave.contains(['\\', '/']) && crate::casco::nome_de(&format!("shell:AppsFolder\\{chave}")).is_some()
+    // O Windows chama alguns programas pela pasta onde foram instalados: "{6D80...}\\Steam\\Steam.exe".
+    let resto = match chave.strip_prefix('{').and_then(|c| c.split_once("}\\")) { Some((id, r)) if id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') && !r.split('\\').any(|p| p.is_empty() || p == "..") => r, Some(_) => return false, None if chave.contains('\\') => return false, None => chave };
+    !resto.contains('/') && crate::casco::nome_de(&format!("shell:AppsFolder\\{chave}")).is_some()
 }
 /// Confere tudo antes de trocar qualquer coisa. So passam os nomes conhecidos, e so os programas e as pastas que existem aqui.
 pub fn ler(arquivo: &str) -> Result<Pacote> { conferir(zip::na_memoria(arquivo, &|n| NOMES.contains(&n) || figura(n), MAXIMO)?, &existe) }
@@ -78,7 +80,9 @@ fn conferir(v: Vec<(String, Vec<u8>)>, existe: &dyn Fn(&str) -> bool) -> Result<
         let j = match (n.as_str(), j) {
             ("settings.json", J::Obj(v)) => J::Obj(v),
             ("settings.json", _) => return Err(erro("o arquivo está danificado")),
-            (_, J::Lista(l)) => {
+            (_, J::Lista(mut l)) => {
+                // Aqui os caminhos se guardam em minusculas, e a pasta da pessoa pode ter voltado com maiusculas.
+                if n == "icones.json" { for j in &mut l { if let J::Obj(v) = j { for (c, j) in v { if c == "Key" { if let J::Txt(t) = j { *t = t.to_lowercase(); } } } } } }
                 let antes = l.len();
                 let t = |j: &J, c: &str| j.em(c).and_then(|k| k.txt()).unwrap_or("").to_string();
                 let l: Vec<J> = l.into_iter().filter(|j| match n.as_str() { "icones.json" => !t(j, "Key").is_empty(), "pastas.json" => { let p = t(j, "Path"); daqui(&p) && Path::new(&p).is_dir() } _ => existe(&t(j, "Key")) }).collect();
@@ -128,6 +132,9 @@ mod testes {
         assert!(String::from_utf8_lossy(&cru[1].1).contains("%USERPROFILE%"));
         let p = conferir(cru, &|k| k != "sumido").unwrap();
         assert_eq!(p.faltam, 1);
+        let i = format!("[{{\"Key\":\"%USERPROFILE%\\\\pasta\",\"Name\":\"P\",\"Icon\":\"Jogos\"}}]");
+        let q = conferir(vec![("settings.json".into(), b"{}".to_vec()), ("icones.json".into(), i.into_bytes())], &|_| true).unwrap();
+        assert!(String::from_utf8_lossy(&q.arquivos[1].1).contains(&format!("{c}\\pasta").to_lowercase().replace('\\', "\\\\")));
         std::fs::write(b.join("settings.json"), "{}").unwrap(); std::fs::write(b.join("inicio.json"), "[]").unwrap(); std::fs::write(b.join("proprios/velho.png"), b"v").unwrap();
         aplicar_em(&b, &p).unwrap();
         assert!(std::fs::read_to_string(b.join("dock.json")).unwrap().contains(&caminho));
@@ -137,6 +144,8 @@ mod testes {
         let _ = std::fs::remove_dir_all(base);
     }
     #[test] fn recusa_o_que_nao_e_nosso() {
+        assert!(!existe("{6D809377-6AF0-444B-8957-A3773F02200E}\\..\\x.exe") && !existe("\\\\servidor\\x.exe") && !existe("{x}\\\\servidor\\x") && !existe("pasta\\x"));
+        if let Some(a) = super::super::busca::ler_apps().iter().find(|a| a.a.chave.starts_with('{') && a.a.chave.contains("}\\")) { assert!(existe(&a.a.chave), "{}", a.a.chave); }
         assert!(conferir(vec![("dock.json".into(), b"[]".to_vec())], &|_| true).is_err());
         assert!(conferir(vec![("settings.json".into(), b"[]".to_vec())], &|_| true).is_err());
         assert!(!figura("proprios/../../x.png") && !figura("proprios/0123.png") && !daqui("\\\\servidor\\x") && daqui("C:\\x"));

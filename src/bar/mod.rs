@@ -23,8 +23,8 @@ pub fn abrir() {
         let Ok(a) = peca::abrir(Molde { modo: Modo::Nada, oculta: false, titulo: "MacBar Anfitria".into(), casa: CASA, ..Default::default() }, Anfitria) else { return };
         APOIO.store(a.0, SeqCst);
         let d = [topo::abrir(), dock::abrir()];
-        // No ensaio, a tecla Windows segue com quem ja a tem.
-        if !crate::ajustes::TESTE.load(SeqCst) { tecla::ligar(); }
+        // No ensaio, so com `MACDESK_TECLAS`.
+        tecla::ligar();
         if !crate::ajustes::TESTE.load(SeqCst) || std::env::var_os("MACDESK_GENIO").is_some() { genio::ligar(); }
         original::ligar();
         let mut m = MSG::default();
