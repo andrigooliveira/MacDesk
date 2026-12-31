@@ -13,10 +13,11 @@ Ela **cobre** a área de trabalho do Windows, sem esconder nem mudar nada nela. 
 - Executar próprio no Win+R: sugere programas, pastas e recentes, e mostra os erros nele mesmo.
 - Pastas abrem no explorador padrão (o MacFiles, se for o caso).
 - MacTV dentro: o widget que troca entre conjuntos de telas, com editor, atalhos e som. O MacTV separado, se houver, sai e deixa os cenários para este.
+- MacTask dentro: o gerenciador de tarefas, também pelo botão direito da área de trabalho.
 
 ## Usar
 
-`MacDesk.exe` liga, e passa a abrir com o Windows. `MacDesk.exe --desligar` desliga, assim como "Voltar à área do Windows" no botão direito e a chave em Ajustes > Módulos do MacBar.
+`MacDesk.exe` liga, e passa a abrir com o Windows. `MacDesk.exe --sair` fecha tudo sem mudar as escolhas. `MacDesk.exe --desligar` desliga a área de trabalho, assim como "Voltar à área do Windows" no botão direito e a chave em Ajustes > Módulos do MacBar.
 
 ## Compilar
 

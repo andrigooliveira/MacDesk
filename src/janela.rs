@@ -46,6 +46,7 @@ pub const LIXO_CHEIO: &str = "S|M7,8L8.6,2.6L14,4.2L13,8Z;Y|M12,8L14.6,3.4L18.4,
 const ABRIR: &str = "S|M4.5,5H16.5A2.5,2.5 0 0 1 19,7.5V19.5A2.5,2.5 0 0 1 16.5,22H4.5A2.5,2.5 0 0 1 2,19.5V7.5A2.5,2.5 0 0 1 4.5,5Z;O~2.8|M9.5,14.5L20.3,3.7M13.2,3.4H20.6V10.8";
 pub const PROGRAMAS: &str = "B|M4.5,3H9.5A1.5,1.5 0 0 1 11,4.5V9.5A1.5,1.5 0 0 1 9.5,11H4.5A1.5,1.5 0 0 1 3,9.5V4.5A1.5,1.5 0 0 1 4.5,3Z;P|M17.2,2.4L21.6,6.8L17.2,11.2L12.8,6.8Z;G|M4.5,13H9.5A1.5,1.5 0 0 1 11,14.5V19.5A1.5,1.5 0 0 1 9.5,21H4.5A1.5,1.5 0 0 1 3,19.5V14.5A1.5,1.5 0 0 1 4.5,13Z;O|M14.5,13H19.5A1.5,1.5 0 0 1 21,14.5V19.5A1.5,1.5 0 0 1 19.5,21H14.5A1.5,1.5 0 0 1 13,19.5V14.5A1.5,1.5 0 0 1 14.5,13Z";
 const CORTAR: &str = "T~2.9|M7,2.4V15A2,2 0 0 0 9,17H21.6;D~2.9|M2.4,7H15A2,2 0 0 1 17,9V21.6";
+const TAREFAS: &str = "B|M3,5 A2,2 0 0 1 5,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 Z;W~1.9|M5.5,12.5 H8.5 L10.5,7.5 L13.5,16.5 L15.5,12.5 H18.5";
 pub const COPIAR: &str = "D|M5.6,2H13A2.6,2.6 0 0 1 15.6,4.6V13.8A2.6,2.6 0 0 1 13,16.4H5.6A2.6,2.6 0 0 1 3,13.8V4.6A2.6,2.6 0 0 1 5.6,2Z;S|M10.6,6.6H18.4A2.6,2.6 0 0 1 21,9.2V19.4A2.6,2.6 0 0 1 18.4,22H10.6A2.6,2.6 0 0 1 8,19.4V9.2A2.6,2.6 0 0 1 10.6,6.6Z;D~1.6|M11.4,11.4H17.6M11.4,14.6H17.6M11.4,17.8H15";
 const TEXTO: &str = "P|M7.5,2.5H16.5A5,5 0 0 1 21.5,7.5V16.5A5,5 0 0 1 16.5,21.5H7.5A5,5 0 0 1 2.5,16.5V7.5A5,5 0 0 1 7.5,2.5Z;W~2.4|M7.4,8.8V7.4H16.6V8.8M12,7.4V16.6M10.2,16.6H13.8";
 pub const LAPIS: &str = "O|M4,20L5.2,14.8L15.4,4.6L19.4,8.6L9.2,18.8Z;R|M16.4,3.6L17.8,2.2L21.8,6.2L20.4,7.6Z";
@@ -450,7 +451,7 @@ unsafe fn arrastar(h: HWND) {
 // ---- O menu ----
 
 #[derive(Clone)]
-pub enum Fazer { Nada, Abrir, AbrirCom, Recortar, Copiar, Caminho, Renomear, Apagar, Esvaziar, Desfazer, Propriedades, NovaPasta, Colar, Reler, Pilhas, Sim, Papel, Telas, Executar, Escolha(usize), Widget, Voltar, Ordem(Ordem), Tamanho(u32), DoPrograma(u32), Criar(u32) }
+pub enum Fazer { Nada, Abrir, AbrirCom, Recortar, Copiar, Caminho, Renomear, Apagar, Esvaziar, Desfazer, Propriedades, NovaPasta, Colar, Reler, Pilhas, Sim, Papel, Telas, Executar, Tarefas, Escolha(usize), Widget, Voltar, Ordem(Ordem), Tamanho(u32), DoPrograma(u32), Criar(u32) }
 
 /// Uma opcao do Windows ou de outro programa, no nosso desenho.
 fn de_fora(n: &Rc<Nativo>, c: Cru, acao: fn(u32) -> Fazer) -> menu::Item {
@@ -506,6 +507,8 @@ pub unsafe fn provar(muda: impl FnOnce() -> Option<telas::Antes>, grava: bool) -
 pub fn papel_mudou() { if let Some(e) = unsafe { da() } { unsafe { SetTimer(Some(alca(e.h)), PAPEL, 300, None); } } }
 static CONTROLE: AtomicIsize = AtomicIsize::new(0);
 /// O widget foi para o fundo, e a area precisa ficar embaixo dele.
+pub fn fechar() { if aberta() { unsafe { let _ = PostMessageW(Some(alca(CONTROLE.load(SeqCst))), WM_CLOSE, WPARAM(0), LPARAM(0)); } } }
+pub fn aberta() -> bool { CONTROLE.load(SeqCst) != 0 }
 pub fn widget_desceu() { let h = CONTROLE.load(SeqCst); if h != 0 { unsafe { let _ = PostMessageW(Some(alca(h)), DESCEU, WPARAM(0), LPARAM(0)); } } }
 fn itens_do_menu(e: &Estado, n: Option<&Rc<Nativo>>) -> Vec<menu::Item> {
     let i = |icone, texto: &str, ponta: &str, f| menu::Item { ponta: ponta.into(), ..item(icone, texto, false, f) };
@@ -540,7 +543,7 @@ fn itens_do_menu(e: &Estado, n: Option<&Rc<Nativo>>) -> Vec<menu::Item> {
     v.extend(andamento::a_desfazer().map(|n| i(DESFAZER, &format!("Desfazer {n}"), "Ctrl+Z", Fazer::Desfazer)));
     v.extend([risco(), item(CAMADAS, "Usar pilhas", e.aj.pilhas, Fazer::Pilhas), pai(REGUAS, "Organizar por", Rc::new(move || ordem.clone())), pai(MEDIDA, "Tamanho dos ícones", Rc::new(move || tamanho.clone())), i(GIRAR, "Atualizar", "F5", Fazer::Reler), risco()]);
     v.extend(f.vista);
-    v.extend([risco(), i(FIGURA, "Papel de parede…", "", Fazer::Papel), i(TELA, "Telas…", "", Fazer::Telas), i(ABRIR, "Executar…", "Win+R", Fazer::Executar)]);
+    v.extend([risco(), i(FIGURA, "Papel de parede…", "", Fazer::Papel), i(TELA, "Telas…", "", Fazer::Telas), i(ABRIR, "Executar…", "Win+R", Fazer::Executar), i(TAREFAS, "Gerenciador de tarefas", "", Fazer::Tarefas)]);
     v.push(i(PROGRAMAS, if crate::tv::janela::aberto() { "Personalizar widget…" } else { "Widget de telas…" }, "", Fazer::Widget));
     v.push(risco());
     v.extend(mais);
@@ -609,6 +612,7 @@ unsafe fn fazer(h: HWND, f: Fazer, p: POINT) {
             Fazer::Ordem(o) => e.organizar(o),
             Fazer::Tamanho(t) => { e.aj.tamanho = t; e.aj.guardar(); e.dispor(false); e.sujar_tudo(); }
             Fazer::Executar => crate::executar::abrir(),
+            Fazer::Tarefas => crate::casa::pedir_task(),
             Fazer::Papel => ajustar::abrir(ajustar::Pagina::Papel),
             Fazer::Telas => ajustar::abrir(ajustar::Pagina::Telas),
             Fazer::Widget => crate::casa::pedir_tv(if crate::tv::janela::aberto() { crate::tv::janela::Pedido::Widget } else { crate::tv::janela::Pedido::Cenarios }),
@@ -633,7 +637,7 @@ pub unsafe fn copiar_texto(h: HWND, t: &str) {
 
 fn ligar(e: &mut Estado) { e.aj.ligada = true; e.aj.guardar(); ajustes::abrir_junto(true); }
 /// A area do Windows ja esta embaixo: basta sair.
-fn desligar(e: &mut Estado) { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::tv_ligada()); unsafe { let _ = PostMessageW(Some(alca(e.h)), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
+fn desligar(e: &mut Estado) { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::algum()); unsafe { let _ = PostMessageW(Some(alca(e.h)), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
 
 fn monitores(e: &Estado) -> Vec<Monitor> {
     let v = papel::monitores(e.fonte.as_ref());
@@ -688,7 +692,7 @@ pub fn abrir(pedido: Pedido, ensaio: Option<(String, Vec<RECT>)>) -> windows::co
         let aj = Ajustes::abrir();
         let mut e = Box::new(Estado::novo(aj, ensaio.as_ref().map_or_else(casco::pastas, |x| vec![x.0.clone()]), ensaio.as_ref().map_or(vec![], |x| x.1.clone())));
         match pedido {
-            Pedido::Desligar => { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::tv_ligada()); return Ok(()); }
+            Pedido::Desligar => { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::algum()); return Ok(()); }
             Pedido::Executar => return Ok(()),
             Pedido::Iniciar if !e.aj.ligada && ensaio.is_none() => return Ok(()),
             Pedido::Ligar => ligar(&mut e),

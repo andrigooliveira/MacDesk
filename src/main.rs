@@ -1,7 +1,7 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod solto; mod tela; mod telas; mod tv;
-use casa::Pedido;
+mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod solto; mod tela; mod telas; mod tv;
+use casa::{Pedido, Task};
 use janela::Pedido as Area;
 use tv::janela::Pedido as Tv;
 use std::sync::atomic::Ordering::SeqCst;
@@ -29,15 +29,23 @@ fn main() {
         // Junto com o Windows: so o que a pessoa deixou ligado.
         ["--iniciar"] => casa::abrir(Pedido::Tudo, None),
         ["--desligar"] => casa::abrir(Pedido::Area(Area::Desligar), None),
+        // Fecha tudo, sem mudar o que a pessoa deixou ligado.
+        ["--sair"] => casa::abrir(Pedido::Sair, None),
+        ["--teste", "--sair"] => { teste(); casa::abrir(Pedido::Sair, None) }
         // So com o MacDesk ja ligado.
         ["--executar"] => casa::abrir(Pedido::Area(Area::Executar), None),
         // Ajustes a parte e uma pasta no lugar da area de trabalho, em janelas do tamanho pedido.
         ["--teste", "--desligar"] => { teste(); casa::abrir(Pedido::Area(Area::Desligar), None) }
+        ["--task"] => casa::abrir(Pedido::Task(Task::Mostrar), None),
+        // O MacTask reaberto como administrador: so ele, em um processo a parte, porque o resto nao deve ter esse poder.
+        ["--trocar", p] => { let _ = task::janela::abrir(false, false, p.parse().ok(), true, false); }
+        ["--teste", "--task", ref resto @ ..] => { teste(); casa::abrir(Pedido::Task(match resto { ["fora"] => Task::Fora, ["fundo"] => Task::Fundo, _ => Task::Mostrar }), None) }
         // O MacTV de ensaio: as trocas sao so de faz de conta.
         ["--teste", ref resto @ ..] if da_tv(resto).is_some() => { teste(); if let Some(p) = da_tv(resto) { casa::abrir(Pedido::Tv(p), None); } }
         ["--teste", pasta, ref resto @ ..] => { teste(); casa::abrir(Pedido::Tudo, Some((pasta.into(), telas(resto)))) }
         // So olha: nenhuma tela muda e nada e guardado.
         ["--telas"] => println!("{}som={:?}\nsaidas={:?}", tv::telas::relatorio(&tv::ajustes::Ajustes::abrir()), tv::som::atual(), tv::som::saidas()),
+        ["--foto-task", pasta, tema, ref paginas @ ..] => { let _ = task::janela::foto(pasta, tema == "claro", paginas); }
         ["--foto-tv", pasta] => { let _ = tv::janela::fotos(pasta); }
         // A janela de Propriedades destes arquivos, em uma imagem.
         ["--foto-info", destino, modo, ref c @ ..] => { let _ = info::foto(destino, &c.iter().map(|c| c.to_string()).collect::<Vec<_>>(), modo.contains('c'), modo.contains('a')); }

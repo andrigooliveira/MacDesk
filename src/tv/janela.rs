@@ -44,6 +44,7 @@ impl Pedido {
 }
 static WIDGET: AtomicIsize = AtomicIsize::new(0);
 pub fn aberto() -> bool { WIDGET.load(SeqCst) != 0 }
+pub fn fechar() { if aberto() { unsafe { let _ = PostMessageW(Some(HWND(WIDGET.load(SeqCst) as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)); } } }
 /// Onde o widget esta, para a area de trabalho desviar os icones.
 pub fn no_lugar() -> Option<RECT> { unsafe { let h = HWND(WIDGET.load(SeqCst) as *mut _); let mut r = RECT::default(); (aberto() && IsWindowVisible(h).as_bool() && GetWindowRect(h, &mut r).is_ok()).then_some(r) } }
 
@@ -111,7 +112,7 @@ impl Estado {
         self.ocupado = Some(id);
         self.redesenhar();
         let (aj, antes, alvo, vez) = (self.aj.clone(), self.antes.clone(), self.h, VEZ.fetch_add(1, SeqCst) + 1);
-        std::thread::spawn(move || {
+        crate::casa::linha("tv", move || {
             com();
             let r = telas::trocar(&c, &aj, true, c.aprovado).map(|_| ());
             // Pela metade nao fica: volta ao que era.
@@ -129,7 +130,7 @@ impl Estado {
         unsafe { let _ = KillTimer(Some(self.hwnd()), RELOGIO); }
         self.redesenhar();
         let (antes, era, alvo, vez) = (self.antes.clone(), self.som_era.clone(), self.h, VEZ.fetch_add(1, SeqCst) + 1);
-        std::thread::spawn(move || {
+        crate::casa::linha("tv", move || {
             com();
             let r = telas::restaurar(&antes);
             entregar(alvo, Fim { id, r, volta: true });
@@ -144,7 +145,7 @@ impl Estado {
         if let Ok(f) = telas::fotografar() { self.aprender(Some(id), &f); }
         self.aj.guardar();
         // So agora o Windows grava: antes, reiniciar o PC tambem desfazia.
-        if let Some(c) = self.aj.cenario(id).cloned() { let aj = self.aj.clone(); std::thread::spawn(move || { let _ = telas::trocar(&c, &aj, true, true); }); }
+        if let Some(c) = self.aj.cenario(id).cloned() { let aj = self.aj.clone(); crate::casa::linha("tv", move || { let _ = telas::trocar(&c, &aj, true, true); }); }
         unsafe { colocar(self); }
         self.redesenhar();
     }
@@ -411,6 +412,8 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             FEITO => { let f = Box::from_raw(l.0 as *mut Fim); e.chegou(*f); }
             PEDIDO => match w.0 { 1 => e.ir(l.0 as u32), 2 => editor::abrir(None), 3 => editor::abrir(Some(editor::WIDGET)), _ => { let _ = PostMessageW(Some(h), BANDEJA, WPARAM(0), LPARAM(WM_LBUTTONUP as isize)); } },
             BANDEJA => match l.0 as u32 { WM_LBUTTONUP => { e.erguido = true; empilhar(h); SetTimer(Some(h), BAIXAR, 8000, None); } WM_RBUTTONUP => menu(h), _ => {} },
+            // No meio de uma troca nao sai: ninguem ficaria para desfazer.
+            WM_CLOSE if e.ocupado.is_some() || e.pergunta.is_some() => {}
             WM_DESTROY => { WIDGET.store(0, SeqCst); bandeja(h, NIM_DELETE); let ed = e.ed.h; let p = ESTADO.swap(0, SeqCst) as *mut Estado; if ed != 0 { let _ = DestroyWindow(HWND(ed as *mut _)); } drop(Box::from_raw(p)); PostQuitMessage(0); }
             _ if m == barra_nova() => bandeja(h, NIM_ADD),
             _ => return padrao(),

@@ -449,7 +449,8 @@ pub unsafe fn abrir(caminhos: Vec<String>) {
         let (mut antes, mut n) = (HWND::default(), 0);
         while let Ok(h) = FindWindowExW(None, Some(antes), classe(), None) {
             if h.is_invalid() { break; }
-            if dela(h).is_some_and(|i| i.caminhos == caminhos) { let _ = SetForegroundWindow(h); return; }
+            // So as desta linha de execucao: o estado das outras nao e nosso para ler.
+            if GetWindowThreadProcessId(h, None) == windows::Win32::System::Threading::GetCurrentThreadId() && dela(h).is_some_and(|i| i.caminhos == caminhos) { let _ = SetForegroundWindow(h); return; }
             (antes, n) = (h, n + 1);
         }
         let Ok(eu) = GetModuleHandleW(None) else { return };

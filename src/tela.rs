@@ -14,11 +14,11 @@ pub type Tinta = D2D1_COLOR_F;
 pub const fn tinta(c: u32) -> Tinta { Tinta { a: (c >> 24) as f32 / 255.0, r: (c >> 16 & 255) as f32 / 255.0, g: (c >> 8 & 255) as f32 / 255.0, b: (c & 255) as f32 / 255.0 } }
 
 #[derive(Clone, Copy)]
-pub struct Tema { pub fundo: Tinta, pub texto: Tinta, pub fraco: Tinta, pub cartao: Tinta, pub borda: Tinta, pub sobre: Tinta, pub aberto: Tinta, pub trilho: Tinta, pub destaque: Tinta, pub alerta: Tinta, pub lado: Tinta }
+pub struct Tema { pub fundo: Tinta, pub texto: Tinta, pub fraco: Tinta, pub cartao: Tinta, pub borda: Tinta, pub sobre: Tinta, pub aberto: Tinta, pub trilho: Tinta, pub destaque: Tinta, pub alerta: Tinta, pub lado: Tinta, pub menu: Tinta }
 pub fn tema(claro: bool) -> Tema {
     let c = |escuro, cl| tinta(if claro { cl } else { escuro });
     Tema { fundo: c(0xFF1E1E20, 0xFFECECEF), texto: c(0xFFFFFFFF, 0xFF1D1D1F), fraco: c(0xA0FFFFFF, 0xA61D1D1F), cartao: c(0x16FFFFFF, 0xB8FFFFFF), borda: c(0x18FFFFFF, 0x18000000),
-        sobre: c(0x1EFFFFFF, 0x10000000), aberto: c(0x30FFFFFF, 0x1C000000), trilho: c(0x40FFFFFF, 0x28000000), destaque: tinta(0xFF0A84FF), alerta: c(0xFFFFB340, 0xFFB25000), lado: c(0xFF262628, 0xFFE2E2E7) }
+        sobre: c(0x1EFFFFFF, 0x10000000), aberto: c(0x30FFFFFF, 0x1C000000), trilho: c(0x40FFFFFF, 0x28000000), destaque: tinta(0xFF0A84FF), alerta: c(0xFFFFB340, 0xFFB25000), lado: c(0xFF262628, 0xFFE2E2E7), menu: c(0xFF2B2B2E, 0xFFF4F4F6) }
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -35,7 +35,7 @@ impl Area {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Lado { Esq, Meio, Dir }
 
-pub struct Tela { pub rt: ID2D1DCRenderTarget, fabrica: ID2D1Factory, pincel: ID2D1SolidColorBrush, dw: IDWriteFactory, simbolos: Vec<u16>, formatos: std::cell::RefCell<Vec<(u32, IDWriteTextFormat)>> }
+pub struct Tela { pub rt: ID2D1DCRenderTarget, pub fabrica: ID2D1Factory, pub imagens: std::cell::RefCell<std::collections::HashMap<usize, ID2D1Bitmap>>, pincel: ID2D1SolidColorBrush, dw: IDWriteFactory, simbolos: Vec<u16>, formatos: std::cell::RefCell<Vec<(u32, IDWriteTextFormat)>> }
 
 impl Tela {
     /// `alfa`: para a janela que deixa ver o que esta atras.
@@ -45,7 +45,7 @@ impl Tela {
             let p = D2D1_RENDER_TARGET_PROPERTIES { r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE, pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: if alfa { D2D1_ALPHA_MODE_PREMULTIPLIED } else { D2D1_ALPHA_MODE_IGNORE } }, dpiX: 96.0, dpiY: 96.0, ..Default::default() };
             let rt = fabrica.CreateDCRenderTarget(&p)?;
             let pincel = rt.CreateSolidColorBrush(&tinta(0xFFFFFFFF), None)?;
-            Ok(Tela { rt, fabrica, pincel, dw: DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?, 
+            Ok(Tela { rt, fabrica, imagens: Default::default(), pincel, dw: DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?, 
                 // O Windows 10 so tem a fonte antiga, com os mesmos codigos.
                 simbolos: largo(if std::path::Path::new(&std::env::var("SystemRoot").unwrap_or_default()).join("Fonts\\SegoeIcons.ttf").exists() { "Segoe Fluent Icons" } else { "Segoe MDL2 Assets" }), formatos: Default::default() })
         }
@@ -61,7 +61,7 @@ impl Tela {
             self.rt.EndDraw(None, None)
         }
     }
-    fn cor(&self, c: Tinta) -> &ID2D1SolidColorBrush { unsafe { self.pincel.SetColor(&c); } &self.pincel }
+    pub fn cor(&self, c: Tinta) -> &ID2D1SolidColorBrush { unsafe { self.pincel.SetColor(&c); } &self.pincel }
     pub fn cheio(&self, a: Area, raio: f32, c: Tinta) { unsafe { self.rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: a.d2d(), radiusX: raio, radiusY: raio }, self.cor(c)); } }
     pub fn contorno(&self, a: Area, raio: f32, c: Tinta, grossura: f32) {
         let m = grossura / 2.0;

@@ -4,8 +4,8 @@ use crate::tv::telas::{self, Registro, Tela};
 use crate::tv::widget::Visual;
 use std::path::PathBuf;
 /// O modulo abre com o programa.
-pub fn abre_junto() -> bool { crate::casa::tv_ligada() }
-pub fn abrir_junto(ligar: bool) -> bool { crate::casa::ligar_tv(ligar); abre_junto() == ligar }
+pub fn abre_junto() -> bool { crate::casa::ligado("tv") }
+pub fn abrir_junto(ligar: bool) -> bool { crate::casa::ligar("tv", ligar); abre_junto() == ligar }
 
 pub const MAXIMO: usize = 8;
 /// Um conjunto de telas ligadas, com o que mais muda junto.

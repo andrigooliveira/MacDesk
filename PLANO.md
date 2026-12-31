@@ -15,13 +15,17 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 | Etapa | O que entra | Hoje | Linhas |
 |---|---|---|---|
 | 1 ✓ | Base comum e MacTV | Rust | 2.300 |
-| 2 | MacTask | Rust | 3.700 |
+| 2 ✓ | MacTask | Rust | 3.700 |
 | 3 | MacView | .NET | 4.600 |
 | 4 | MacSnap | .NET | 7.900 |
 | 5 | MacFiles | .NET | 8.300 |
 | 6 | MacBar | .NET | 17.400 |
 
 As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fica por último por ser o maior e o que mais aparece, mas as peças novas do shell (Alt+Tab, avisos) já nascem aqui.
+
+## Exceção
+
+O MacTask como administrador abre em um processo à parte, só ele: o resto não deve ter esse poder.
 
 ## Fora, por enquanto: MacRGB
 
