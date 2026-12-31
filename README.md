@@ -1,0 +1,26 @@
+# MacDesk
+
+A área de trabalho no visual dos apps Mac: papel de parede, ícones, pilhas e menu próprios. Escrito em Rust, sem dependências além do Windows.
+
+Ela **cobre** a área de trabalho do Windows, sem esconder nem mudar nada nela. Desligou, fechou ou caiu, a do Windows já está ali.
+
+- Mostra os mesmos arquivos da área de trabalho e o mesmo papel de parede, em cada monitor.
+- Lembra o lugar de cada ícone por monitor. Se um monitor é desligado, os ícones dele ficam emprestados no principal e voltam depois.
+- Pilhas por tipo, tamanho e ordem dos ícones: botão direito no fundo.
+- O menu do botão direito é todo nosso, com as opções dos outros programas dentro dele.
+- Janelas próprias para Papel de parede (galeria, encaixe, cor, troca automática), Telas (mapa para arrastar, resolução, frequência, escala, orientação) e Propriedades. Mudança de tela sem resposta em 15 segundos se desfaz.
+- Copiar, mover, renomear e apagar com janela própria: andamento com pausa, perguntas de conflito e Ctrl+Z. O que não cabe na Lixeira nunca é apagado de vez sem perguntar.
+- Executar próprio no Win+R: sugere programas, pastas e recentes, e mostra os erros nele mesmo.
+- Pastas abrem no explorador padrão (o MacFiles, se for o caso).
+- Widgets, como o MacTV, ficam por cima dela.
+
+## Usar
+
+`MacDesk.exe` liga, e passa a abrir com o Windows. `MacDesk.exe --desligar` desliga, assim como "Voltar à área do Windows" no botão direito e a chave em Ajustes > Módulos do MacBar.
+
+## Compilar
+
+    cargo test
+    cargo build --release
+
+Prova sem tocar na área de verdade: `MacDesk.exe --teste <pasta> x,y,largura,altura` abre uma janela com outros ajustes; `MacDesk.exe --teste --desligar` a fecha.

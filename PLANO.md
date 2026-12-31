@@ -1,0 +1,33 @@
+# Tudo em um processo só, em Rust
+
+Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só. A base é o MacDesk.
+
+## Regras
+
+- Cada app vira um módulo (`src/tv/`, `src/task/`...), com uma chave para ligar e desligar. Módulo desligado não carrega nada.
+- Dentro do programa, um módulo chama o outro direto: nada de arquivos de recado, atalhos cruzados ou procurar a janela do outro app.
+- Um só de cada: desenho (`tela.rs`, hoje com quatro cópias diferentes), menus, tema, ajustes, ícone na bandeja, escuta da tecla Windows, atualização e instalador.
+- O app antigo só sai do PC quando o módulo fizer tudo o que ele faz hoje e tiver passado um tempo em uso. Os ajustes da pessoa são trazidos.
+- Uma falha não pode levar tudo junto: hoje um erro fecha o programa inteiro (`panic = "abort"`). Antes de juntar o segundo módulo, o erro de um fica nele, e o programa se reabre sozinho se cair.
+
+## Ordem
+
+| Etapa | O que entra | Hoje | Linhas |
+|---|---|---|---|
+| 1 | Base comum e MacTV | Rust | 2.300 |
+| 2 | MacTask | Rust | 3.700 |
+| 3 | MacView | .NET | 4.600 |
+| 4 | MacSnap | .NET | 7.900 |
+| 5 | MacFiles | .NET | 8.300 |
+| 6 | MacBar | .NET | 17.400 |
+
+As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fica por último por ser o maior e o que mais aparece, mas as peças novas do shell (Alt+Tab, avisos) já nascem aqui.
+
+## Fora, por enquanto: MacRGB
+
+As luzes precisam de um serviço de administrador, e o Kaspersky já apagou o MacRGB do PC. Junto, um alerta desses derrubaria a barra, a área de trabalho e os arquivos. Fica separado até o alerta ser resolvido.
+
+## A decidir
+
+- Nome do programa único.
+- O que fazer com os apps já publicados separados.
