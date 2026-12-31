@@ -202,7 +202,7 @@ pub fn abrir(aba: Option<usize>) {
     let m = tomada::sob_o_mouse();
     let (l, a) = (((LARGO * m.k) as i32).min(larg(m.livre)), ((ALTO * m.k) as i32).min(alt(m.livre)));
     let (x, y) = (m.livre.left + (larg(m.livre) - l) / 2, m.livre.top + (alt(m.livre) - a) / 2);
-    if let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ajustes do MacBar".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, fixa: true, modo: Modo::Placa, oculta: false, casa: CASA, ..Default::default() }, Opcoes::nova(aba.unwrap_or(ABA.get()))) { ABERTA.set(j.0); j.mostrar(true); }
+    if let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ajustes do MacBar".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Opcoes::nova(aba.unwrap_or(ABA.get()))) { ABERTA.set(j.0); j.mostrar(true); }
 }
 /// Abre no MacFiles uma janela de escolher por cima desta, e a resposta volta para ca.
 pub fn perguntar(j: Jan, e: impl FnOnce() -> Escolha + Send + 'static, f: impl FnOnce(String) + Send + 'static) {

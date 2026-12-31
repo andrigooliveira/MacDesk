@@ -344,7 +344,7 @@ impl Estado {
         unsafe {
             let mut r = RECT::default();
             let _ = GetClientRect(self.alca(), &mut r);
-            self.placa = Placa::nova(self.alca(), r.right as u32, r.bottom as u32).ok();
+            self.placa = Placa::nova(self.alca(), r.right as u32, r.bottom as u32, false).ok();
         }
         if self.placa.is_some() { self.mostrar(); } else { self.marcar(ANIMA, 1000); }
     }
@@ -382,7 +382,7 @@ pub fn abrir(caminho: Option<String>, fora: bool) -> Result<()> {
         let _ = SetWindowPos(h, None, x, y, w, a, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         let mut r = RECT::default();
         let _ = GetClientRect(h, &mut r);
-        let placa = Placa::nova(h, r.right as u32, r.bottom as u32);
+        let placa = Placa::nova(h, r.right as u32, r.bottom as u32, false);
         let pronta = placa.is_ok();
         if let Some(e) = da(h) {
             e.placa = placa.ok();

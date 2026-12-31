@@ -43,14 +43,14 @@ pub struct Casa { pub classe: &'static str, pub icone: usize, pub claro: fn() ->
 pub const DO_SNAP: Casa = Casa { classe: "MacSnap.Janela", icone: 5, claro: ajustes::claro, tema: ajustes::tema };
 #[derive(Clone, Copy, PartialEq)]
 pub enum Modo { Nada, Camada, Placa }
-pub struct Molde { pub titulo: String, pub onde: RECT, pub k: f32, pub modo: Modo,
+pub struct Molde { pub titulo: String, pub onde: RECT, pub k: f32, pub modo: Modo, /** Com `Modo::Placa`: desenha sem o driver de video. Para janelas so de texto e icones. */ pub leve: bool,
     /// Janela de verdade, com lugar na barra de tarefas; senao, um painel por cima de tudo.
     pub comum: bool, pub foco: bool, pub passa: bool,
     /// Some das capturas e gravacoes, mas continua a vista.
     pub oculta: bool, pub minimo: (f32, f32), pub fixa: bool, pub casa: Casa }
-impl Default for Molde { fn default() -> Self { Molde { titulo: "MacSnap".into(), onde: RECT::default(), k: 1.0, modo: Modo::Camada, comum: false, foco: false, passa: false, oculta: true, minimo: (0.0, 0.0), fixa: false, casa: DO_SNAP } } }
+impl Default for Molde { fn default() -> Self { Molde { titulo: "MacSnap".into(), onde: RECT::default(), k: 1.0, modo: Modo::Camada, leve: false, comum: false, foco: false, passa: false, oculta: true, minimo: (0.0, 0.0), fixa: false, casa: DO_SNAP } } }
 
-struct Caixa { peca: RefCell<Box<dyn Peca>>, modo: Modo, tela: Option<Tela>, placa: RefCell<Option<Placa>>, k: Cell<f32>, forca: Cell<u8>, molde: (bool, (f32, f32), bool), pedido: Cell<bool>, so: Cell<Option<RECT>>, dentro: Cell<bool>, dica: RefCell<Option<(String, Area)>>, casa: Casa }
+struct Caixa { peca: RefCell<Box<dyn Peca>>, modo: Modo, leve: bool, tela: Option<Tela>, placa: RefCell<Option<Placa>>, k: Cell<f32>, forca: Cell<u8>, molde: (bool, (f32, f32), bool), pedido: Cell<bool>, so: Cell<Option<RECT>>, dentro: Cell<bool>, dica: RefCell<Option<(String, Area)>>, casa: Casa }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Jan(pub isize);
 const PINTAR: u32 = WM_APP + 40; const LINHA: u32 = WM_APP + 41; pub const BANDEJA: u32 = WM_APP + 42;
@@ -132,7 +132,7 @@ pub fn abrir(m: Molde, p: impl Peca + 'static) -> Result<Jan> {
         let t = largo(&m.titulo);
         let h = CreateWindowExW(ex, if m.comum { PCWSTR(classe.as_ptr()) } else { w!("MacDesk.Snap") }, PCWSTR(t.as_ptr()), estilo, m.onde.left, m.onde.top, larg(m.onde), alt(m.onde), None, None, Some(eu.into()), None)?;
         let k = if m.comum { GetDpiForWindow(h) as f32 / 96.0 } else { m.k };
-        let c = Caixa { peca: RefCell::new(Box::new(p)), modo: m.modo, tela: if m.modo == Modo::Camada { Some(Tela::nova(true)?) } else { None }, placa: RefCell::new(None), k: Cell::new(k), forca: Cell::new(255), molde: (m.comum, m.minimo, m.fixa), pedido: Cell::new(false), so: Cell::new(None), dentro: Cell::new(false), dica: RefCell::new(None), casa: m.casa };
+        let c = Caixa { peca: RefCell::new(Box::new(p)), modo: m.modo, leve: m.leve, tela: if m.modo == Modo::Camada { Some(Tela::nova(true)?) } else { None }, placa: RefCell::new(None), k: Cell::new(k), forca: Cell::new(255), molde: (m.comum, m.minimo, m.fixa), pedido: Cell::new(false), so: Cell::new(None), dentro: Cell::new(false), dica: RefCell::new(None), casa: m.casa };
         SetWindowLongPtrW(h, GWLP_USERDATA, Rc::into_raw(Rc::new(c)) as isize);
         // No ensaio, da para ver como ficou.
         if m.oculta && !(crate::ajustes::TESTE.load(SeqCst) && std::env::var_os("MACDESK_VER").is_some()) { let _ = SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE); }
@@ -163,7 +163,7 @@ fn pintar(j: Jan, c: &Caixa) {
             let mut g = c.placa.borrow_mut();
             // Na segunda vez a placa e outra: o que foi guardado nela nao serve mais.
             for _ in 0..2 {
-                if g.is_none() { *g = Placa::nova(j.h(), w as u32, h as u32).ok(); p.evento(j, E::Placa); }
+                if g.is_none() { *g = Placa::nova(j.h(), w as u32, h as u32, c.leve).ok(); p.evento(j, E::Placa); }
                 let Some(q) = g.as_ref() else { break };
                 if q.pintar(k, (c.casa.tema)().fundo, |d| p.pintar(d, w as f32 / k, h as f32 / k)).is_ok() { break; }
                 *g = None;

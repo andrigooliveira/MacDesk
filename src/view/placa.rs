@@ -16,7 +16,8 @@ pub struct Placa { pub tela: Tela, d3d: ID3D11Device, ctx: ID2D1DeviceContext, t
 /// Onde o tocador desenha, e a mesma imagem para nos.
 pub struct Filme { pub alvo: IDirect3DSurface, pub imagem: ID2D1Bitmap }
 impl Placa {
-    pub fn nova(h: HWND, w: u32, a: u32) -> Result<Placa> {
+    /// `leve`: pelo motor do proprio Windows, sem a placa. A de verdade ocupa uns 55 MB por janela, e uns 20 nao voltam mais: o driver nunca sai do programa. So quem mostra video ou foto grande precisa dela.
+    pub fn nova(h: HWND, w: u32, a: u32, leve: bool) -> Result<Placa> {
         unsafe {
             let criar = |tipo, video: bool| -> Result<ID3D11Device> {
                 let mut d = None;
@@ -25,7 +26,7 @@ impl Placa {
                 d.ok_or_else(|| E_FAIL.into())
             };
             // Sem placa que sirva, o Windows faz as vezes dela.
-            let d3d = criar(D3D_DRIVER_TYPE_HARDWARE, true).or_else(|_| criar(D3D_DRIVER_TYPE_HARDWARE, false)).or_else(|_| criar(D3D_DRIVER_TYPE_WARP, false))?;
+            let d3d = if leve { criar(D3D_DRIVER_TYPE_WARP, false) } else { criar(D3D_DRIVER_TYPE_HARDWARE, true) }.or_else(|_| criar(D3D_DRIVER_TYPE_HARDWARE, false)).or_else(|_| criar(D3D_DRIVER_TYPE_WARP, false))?;
             // O tocador usa a mesma placa das linhas dele.
             if let Ok(m) = d3d.cast::<ID3D11Multithread>() { let _ = m.SetMultithreadProtected(true); }
             let dxgi: IDXGIDevice = d3d.cast()?;

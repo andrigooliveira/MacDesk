@@ -84,7 +84,7 @@ pub fn abrir(aba: usize) {
     let m = tomada::sob_o_mouse();
     let (l, a) = ((LARGO * m.k) as i32, ((ALTO * m.k) as i32).min(alt(m.livre)));
     let (x, y) = (m.livre.left + (larg(m.livre) - l) / 2, m.livre.top + (alt(m.livre) - a) / 2);
-    if let Ok(j) = super::peca::abrir(Molde { titulo: "Ajustes do MacSnap".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, comum: true, fixa: true, modo: Modo::Placa, oculta: false, ..Default::default() }, Opcoes::nova(aba)) { ABERTA.set(j.0); j.mostrar(true); }
+    if let Ok(j) = super::peca::abrir(Molde { titulo: "Ajustes do MacSnap".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, ..Default::default() }, Opcoes::nova(aba)) { ABERTA.set(j.0); j.mostrar(true); }
 }
 impl Opcoes {
     fn nova(aba: usize) -> Opcoes { Opcoes { aba, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, ouvindo: None, recado: None, recorte: atalhos::recorte_nosso(), inicio: crate::casa::ligado("snap") } }

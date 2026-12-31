@@ -88,7 +88,7 @@ fn janela(v: Vec<isize>, onde: RECT, k: f32, mut p: Previa, l: f32) -> windows::
     for (n, q) in v.iter().zip(&mut p.v) { match espelhar(vazia, *n) { Some((e, ..)) => soltar(e), None => q.2 = true } }
     vazia.fechar();
     let cartoes: Vec<Area> = (0..v.len()).map(|i| p.cartao(i)).collect();
-    let j = peca::abrir(Molde { titulo: "MacBar Prévias".into(), onde, k, modo: Modo::Placa, oculta: false, casa: CASA, ..Default::default() }, p)?;
+    let j = peca::abrir(Molde { titulo: "MacBar Prévias".into(), onde, k, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, p)?;
     redonda(j);
     let mut e = vec![];
     for (n, c) in v.iter().zip(cartoes) {
@@ -110,7 +110,7 @@ fn fechar_grande() { if let Some(g) = GRANDE.take() { soltar(g.espelho); g.j.fec
 fn abrir_grande(de: isize, mon: Monitor, base: i32) {
     if GRANDE.with_borrow(|g| g.as_ref().is_some_and(|g| g.de == de)) || dona().is_none() { return; }
     fechar_grande();
-    let Ok(j) = peca::abrir(Molde { titulo: "MacBar Visão".into(), onde: RECT { left: mon.area.left, top: mon.area.top, right: mon.area.left + 1, bottom: mon.area.top + 1 }, k: mon.k, modo: Modo::Placa, passa: true, oculta: false, casa: CASA, ..Default::default() }, Nada) else { return };
+    let Ok(j) = peca::abrir(Molde { titulo: "MacBar Visão".into(), onde: RECT { left: mon.area.left, top: mon.area.top, right: mon.area.left + 1, bottom: mon.area.top + 1 }, k: mon.k, modo: Modo::Placa, leve: true, passa: true, oculta: false, casa: CASA, ..Default::default() }, Nada) else { return };
     let Some((e, w, a)) = espelhar(j, de) else { return j.fechar() };
     let r = grande(w, a, mon, base);
     situar(e, RECT { left: 0, top: 0, right: larg(r), bottom: r.bottom - r.top }, None, 255);

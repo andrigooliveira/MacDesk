@@ -72,7 +72,7 @@ pub fn andar(n: i32) {
     let onde = lugar(&g, &mon);
     LISTA.set(v);
     GRADE.set((g, Some(mon)));
-    let Ok(j) = peca::abrir(Molde { titulo: "MacBar Janelas".into(), onde, k: mon.k, modo: Modo::Placa, oculta: false, casa: CASA, ..Default::default() }, Troca { solto: 0, sobre: None }) else { return };
+    let Ok(j) = peca::abrir(Molde { titulo: "MacBar Janelas".into(), onde, k: mon.k, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Troca { solto: 0, sobre: None }) else { return };
     previas::redonda(j);
     ABERTA.set(Some((j, vec![])));
     j.tempo(APRONTAR, 10); j.tempo(ESPERA, 120); j.tempo(VIGIA, 100);
@@ -213,7 +213,7 @@ mod testes {
         LISTA.set((0..6).map(|n| Uma { n, titulo: format!("Janela {n}"), sem: true, saindo: None }).collect());
         let g = repartir(6, 2560.0, 1440.0); GRADE.set((g, None));
         let (w, h) = g.tamanho();
-        let j = peca::abrir(Molde { onde: RECT { left: 0, top: 0, right: w as i32, bottom: h as i32 }, k: 1.0, modo: Modo::Placa, casa: CASA, ..Default::default() }, Troca { solto: 0, sobre: None }).unwrap();
+        let j = peca::abrir(Molde { onde: RECT { left: 0, top: 0, right: w as i32, bottom: h as i32 }, k: 1.0, modo: Modo::Placa, leve: true, casa: CASA, ..Default::default() }, Troca { solto: 0, sobre: None }).unwrap();
         for v in ["primeiro", "segundo"] { let q = Instant::now(); j.pintar_ja(); println!("{v}: {:?}", q.elapsed()); }
         j.fechar(); peca::drenar();
     }

@@ -96,7 +96,7 @@ fn abrir() {
     let (manda, recebe) = mpsc::channel::<Um>();
     crate::casco::em_outra_linha(move || for u in recebe { let i = icones::de_arquivo(&u.aqui, &nome(&u.de), u.pasta, px); if !super::entregar(Box::new(move || com(move |t, j| { t.figuras.insert(u.aqui, i); j.redesenhar(); }))) { return; } });
     let t = Lixeira { pede: Some(manda), ..Lixeira::nova(px) };
-    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Lixeira".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (620.0, 360.0), modo: Modo::Placa, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
+    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Lixeira".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (620.0, 360.0), modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
     ABERTA.set(j.0);
     j.mostrar(true);
     j.tempo(OLHA, 1500);

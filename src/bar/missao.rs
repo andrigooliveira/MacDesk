@@ -45,7 +45,7 @@ fn abrir() {
     let mut foco = None;
     let dona = |n: isize| { use windows::Win32::Graphics::Gdi::*; let m = unsafe { MonitorFromWindow(h(n), MONITOR_DEFAULTTONEAREST).0 as isize }; mons.iter().position(|x| x.h == m).unwrap_or(0) };
     for (i, m) in mons.iter().enumerate() {
-        let molde = |titulo: &str, modo, foco| Molde { titulo: titulo.into(), onde: m.area, k: m.k, modo, foco, oculta: false, casa: CASA, ..Default::default() };
+        let molde = |titulo: &str, modo, foco| Molde { titulo: titulo.into(), onde: m.area, k: m.k, leve: modo == Modo::Placa, modo, foco, oculta: false, casa: CASA, ..Default::default() };
         let Ok(fundo) = peca::abrir(molde("MacBar Missão Fundo", Modo::Placa, false), Fundo) else { continue };
         area_de_trabalho(fundo, m);
         let mut p = Palco { mon: *m, fundo, v: vec![], escolhido: None, fecha: false, vai: true, desde: Instant::now(), voa: true, acende: None, frente: 0, botoes: vec![] };

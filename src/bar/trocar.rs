@@ -58,7 +58,7 @@ pub fn abrir(quem: Option<(String, String)>) {
     crate::casco::em_outra_linha(move || for p in recebe { let i = carregar(&p, px); if !super::entregar(Box::new(move || com(move |t, j| { t.figuras.insert(p, i); j.redesenhar(); }))) { return; } });
     let mut t = Trocar::nova(px);
     t.pede = Some(manda); t.quer = quem;
-    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ícones dos programas".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (760.0, 480.0), modo: Modo::Placa, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
+    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ícones dos programas".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (760.0, 480.0), modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
     ABERTA.set(j.0);
     unsafe { DragAcceptFiles(j.h(), true); }
     j.mostrar(true);
