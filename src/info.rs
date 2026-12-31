@@ -58,6 +58,15 @@ pub fn curto(n: u64) -> String {
 fn tamanho(n: u64) -> String { if n < 1024 { curto(n) } else { format!("{} ({} bytes)", curto(n), milhar(n)) } }
 pub fn quantos(n: u64, um: &str, varios: &str) -> String { format!("{} {}", milhar(n), if n == 1 { um } else { varios }) }
 fn conteudo(s: &Soma) -> String { format!("{}, {}", quantos(s.arquivos, "arquivo", "arquivos"), quantos(s.pastas, "pasta", "pastas")) }
+/// "30/12/2026 22:15", para onde ha pouco lugar.
+pub fn data_curta(t: u64) -> Option<String> {
+    unsafe {
+        let (mut s, mut l) = (SYSTEMTIME::default(), SYSTEMTIME::default());
+        FileTimeToSystemTime(&FILETIME { dwLowDateTime: t as u32, dwHighDateTime: (t >> 32) as u32 }, &mut s).ok()?;
+        SystemTimeToTzSpecificLocalTime(None, &s, &mut l).ok()?;
+        Some(format!("{:02}/{:02}/{} {:02}:{:02}", l.wDay, l.wMonth, l.wYear, l.wHour, l.wMinute))
+    }
+}
 pub fn data(t: u64) -> Option<String> {
     if t == 0 { return None; }
     const MESES: [&str; 12] = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];

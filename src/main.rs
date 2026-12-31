@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod solto; mod tela; mod telas; mod tv;
+mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
 use tv::janela::Pedido as Tv;
@@ -40,6 +40,10 @@ fn main() {
         // O MacTask reaberto como administrador: so ele, em um processo a parte, porque o resto nao deve ter esse poder.
         ["--trocar", p] => { let _ = task::janela::abrir(false, false, p.parse().ok(), true, false); }
         ["--teste", "--task", ref resto @ ..] => { teste(); casa::abrir(Pedido::Task(match resto { ["fora"] => Task::Fora, ["fundo"] => Task::Fundo, _ => Task::Mostrar }), None) }
+        ["--ver"] => casa::ver(""),
+        ["--ver", c] => casa::ver(c),
+        ["--teste", "--ver", c] => { teste(); casa::FORA.store(true, SeqCst); casa::ver(c); }
+        ["--foto-view", destino, tema, c, ref casos @ ..] => { let _ = view::janela::fotos(destino, tema == "claro", c, casos); }
         // O MacTV de ensaio: as trocas sao so de faz de conta.
         ["--teste", ref resto @ ..] if da_tv(resto).is_some() => { teste(); if let Some(p) = da_tv(resto) { casa::abrir(Pedido::Tv(p), None); } }
         ["--teste", pasta, ref resto @ ..] => { teste(); casa::abrir(Pedido::Tudo, Some((pasta.into(), telas(resto)))) }

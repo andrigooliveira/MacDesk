@@ -11,12 +11,15 @@ fn rc() -> Option<PathBuf> {
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=assets/logo.ico");
+    for i in ["logo", "task", "tv", "view"] { println!("cargo:rerun-if-changed=assets/{i}.ico"); }
     let versao = std::env::var("CARGO_PKG_VERSION").unwrap();
     let saida = std::env::var("OUT_DIR").unwrap();
-    let icone = Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("assets/logo.ico").display().to_string().replace('\\', "/");
+    let icone = Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("assets").display().to_string().replace('\\', "/");
     let n = format!("{},0", versao.replace('.', ","));
-    let texto = format!(r#"1 ICON "{icone}"
+    let texto = format!(r#"1 ICON "{icone}/logo.ico"
+2 ICON "{icone}/task.ico"
+3 ICON "{icone}/tv.ico"
+4 ICON "{icone}/view.ico"
 1 VERSIONINFO
 FILEVERSION {n}
 PRODUCTVERSION {n}

@@ -259,7 +259,7 @@ impl Estado {
         let (k, rt) = (j.mon.k, &j.tela.rt);
         let mudar = Matrix3x2::translation(-r.left as f32, -r.top as f32);
         unsafe {
-            rt.BindDC(dc, &RECT { left: 0, top: 0, right: r.right - r.left, bottom: r.bottom - r.top })?;
+            j.tela.prender(dc, &RECT { left: 0, top: 0, right: r.right - r.left, bottom: r.bottom - r.top })?;
             rt.BeginDraw();
             rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             rt.SetTransform(&mudar);
@@ -451,7 +451,7 @@ unsafe fn arrastar(h: HWND) {
 // ---- O menu ----
 
 #[derive(Clone)]
-pub enum Fazer { Nada, Abrir, AbrirCom, Recortar, Copiar, Caminho, Renomear, Apagar, Esvaziar, Desfazer, Propriedades, NovaPasta, Colar, Reler, Pilhas, Sim, Papel, Telas, Executar, Tarefas, Escolha(usize), Widget, Voltar, Ordem(Ordem), Tamanho(u32), DoPrograma(u32), Criar(u32) }
+pub enum Fazer { Nada, Abrir, AbrirCom, Recortar, Copiar, Caminho, Renomear, Apagar, Esvaziar, Desfazer, Propriedades, NovaPasta, Colar, Reler, Pilhas, Sim, VerNoView, Papel, Telas, Executar, Tarefas, Escolha(usize), Widget, Voltar, Ordem(Ordem), Tamanho(u32), DoPrograma(u32), Criar(u32) }
 
 /// Uma opcao do Windows ou de outro programa, no nosso desenho.
 fn de_fora(n: &Rc<Nativo>, c: Cru, acao: fn(u32) -> Fazer) -> menu::Item {
@@ -519,6 +519,7 @@ fn itens_do_menu(e: &Estado, n: Option<&Rc<Nativo>>) -> Vec<menu::Item> {
         let (um, sistema) = (e.sel.len() == 1, e.itens.iter().any(|i| i.sistema() && e.sel.contains(&i.chave)));
         let pasta = e.itens.iter().any(|i| i.tipo == Tipo::Pasta && e.sel.contains(&i.chave));
         let mut v = vec![i(ABRIR, "Abrir", "Enter", Fazer::Abrir)];
+        if um && !pasta && e.itens.iter().any(|i| e.sel.contains(&i.chave) && crate::view::arquivos::serve(&i.caminho)) { v.push(i(crate::view::icones::FOTO, "Ver no MacView", "", Fazer::VerNoView)); }
         match f.abrir_com { Some(a) => v.push(pai(PROGRAMAS, "Abrir com", a)), None if um && !pasta && !sistema => v.push(i(PROGRAMAS, "Abrir com…", "", Fazer::AbrirCom)), _ => {} }
         if um && e.cheia && e.sel.contains(&LIXEIRA.to_lowercase()) { v.push(i(LIXO_VAZIO, "Esvaziar a Lixeira…", "", Fazer::Esvaziar)); }
         v.push(risco());
@@ -612,6 +613,7 @@ unsafe fn fazer(h: HWND, f: Fazer, p: POINT) {
             Fazer::Ordem(o) => e.organizar(o),
             Fazer::Tamanho(t) => { e.aj.tamanho = t; e.aj.guardar(); e.dispor(false); e.sujar_tudo(); }
             Fazer::Executar => crate::executar::abrir(),
+            Fazer::VerNoView => if let Some(c) = caminhos.first() { crate::casa::ver(c); },
             Fazer::Tarefas => crate::casa::pedir_task(),
             Fazer::Papel => ajustar::abrir(ajustar::Pagina::Papel),
             Fazer::Telas => ajustar::abrir(ajustar::Pagina::Telas),

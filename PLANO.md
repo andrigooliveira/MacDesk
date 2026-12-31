@@ -16,7 +16,7 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 |---|---|---|---|
 | 1 ✓ | Base comum e MacTV | Rust | 2.300 |
 | 2 ✓ | MacTask | Rust | 3.700 |
-| 3 | MacView | .NET | 4.600 |
+| 3 ✓ | MacView | .NET | 4.600 |
 | 4 | MacSnap | .NET | 7.900 |
 | 5 | MacFiles | .NET | 8.300 |
 | 6 | MacBar | .NET | 17.400 |
@@ -26,10 +26,6 @@ As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fic
 ## Exceção
 
 O MacTask como administrador abre em um processo à parte, só ele: o resto não deve ter esse poder.
-
-## Fora, por enquanto: MacRGB
-
-As luzes precisam de um serviço de administrador, e o Kaspersky já apagou o MacRGB do PC. Junto, um alerta desses derrubaria a barra, a área de trabalho e os arquivos. Fica separado até o alerta ser resolvido.
 
 ## A decidir
 

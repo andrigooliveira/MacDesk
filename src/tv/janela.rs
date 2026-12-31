@@ -324,7 +324,7 @@ unsafe fn pintar(e: &Estado, onde: Option<POINT>) {
 unsafe fn bandeja(h: HWND, o_que: NOTIFY_ICON_MESSAGE) {
     unsafe {
         let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: h, uID: 1, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: BANDEJA, ..Default::default() };
-        if let Ok(eu) = GetModuleHandleW(None) { n.hIcon = LoadIconW(Some(eu.into()), PCWSTR(1 as *const u16)).unwrap_or_default(); }
+        if let Ok(eu) = GetModuleHandleW(None) { n.hIcon = LoadIconW(Some(eu.into()), PCWSTR(3 as *const u16)).unwrap_or_default(); }
         for (d, c) in n.szTip.iter_mut().zip("MacTV".encode_utf16()) { *d = c; }
         let _ = Shell_NotifyIconW(o_que, &n);
     }

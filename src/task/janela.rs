@@ -453,7 +453,7 @@ pub fn abrir(teste: bool, fora: bool, pagina: Option<usize>, trocar: bool, fundo
         let admin = elevado();
         if admin { ver_tudo(); }
         let eu = GetModuleHandleW(None)?;
-        let icone = LoadIconW(Some(eu.into()), PCWSTR(1 as *const u16)).unwrap_or_default();
+        let icone = LoadIconW(Some(eu.into()), PCWSTR(2 as *const u16)).unwrap_or_default();
         RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, style: CS_DBLCLKS, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hCursor: LoadCursorW(None, IDC_ARROW)?, hIcon: icone, hIconSm: icone, lpszClassName: classe, ..Default::default() });
         let (manda, recebe) = channel();
         let mut j = Box::new(Estado::novo(manda, teste, tema_claro(), pagina)?);
@@ -504,7 +504,7 @@ unsafe fn da<'a>(h: HWND) -> Option<&'a mut Estado> { unsafe { (GetWindowLongPtr
 unsafe fn icone_da_bandeja(h: HWND, o_que: NOTIFY_ICON_MESSAGE, dica: &str, balao: Option<&str>) {
     unsafe {
         let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: h, uID: 1, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: BANDEJA, ..Default::default() };
-        if let Ok(eu) = GetModuleHandleW(None) { n.hIcon = LoadIconW(Some(eu.into()), PCWSTR(1 as *const u16)).unwrap_or_default(); }
+        if let Ok(eu) = GetModuleHandleW(None) { n.hIcon = LoadIconW(Some(eu.into()), PCWSTR(2 as *const u16)).unwrap_or_default(); }
         // Sempre sobra o zero do fim.
         let por = |d: &mut [u16], t: &str| for (d, c) in d.iter_mut().rev().skip(1).rev().zip(t.encode_utf16()) { *d = c; };
         por(&mut n.szTip, dica);

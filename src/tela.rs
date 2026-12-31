@@ -6,7 +6,7 @@ use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::Win32::Graphics::Gdi::*;
-use windows::core::{Result, w};
+use windows::core::{Interface, Result, w};
 use windows_numerics::{Matrix3x2, Vector2};
 
 pub type Tinta = D2D1_COLOR_F;
@@ -35,7 +35,7 @@ impl Area {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Lado { Esq, Meio, Dir }
 
-pub struct Tela { pub rt: ID2D1DCRenderTarget, pub fabrica: ID2D1Factory, pub imagens: std::cell::RefCell<std::collections::HashMap<usize, ID2D1Bitmap>>, pincel: ID2D1SolidColorBrush, dw: IDWriteFactory, simbolos: Vec<u16>, formatos: std::cell::RefCell<Vec<(u32, IDWriteTextFormat)>> }
+pub struct Tela { pub rt: ID2D1RenderTarget, dc: Option<ID2D1DCRenderTarget>, pub fabrica: ID2D1Factory, pub imagens: std::cell::RefCell<std::collections::HashMap<usize, ID2D1Bitmap>>, pincel: ID2D1SolidColorBrush, dw: IDWriteFactory, simbolos: Vec<u16>, formatos: std::cell::RefCell<Vec<(u32, IDWriteTextFormat)>> }
 
 impl Tela {
     /// `alfa`: para a janela que deixa ver o que esta atras.
@@ -44,15 +44,23 @@ impl Tela {
             let fabrica: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
             let p = D2D1_RENDER_TARGET_PROPERTIES { r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE, pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: if alfa { D2D1_ALPHA_MODE_PREMULTIPLIED } else { D2D1_ALPHA_MODE_IGNORE } }, dpiX: 96.0, dpiY: 96.0, ..Default::default() };
             let rt = fabrica.CreateDCRenderTarget(&p)?;
+            Ok(Tela { dc: Some(rt.clone()), ..Tela::de(rt.cast()?)? })
+        }
+    }
+    /// Os mesmos desenhos em outro lugar, como a placa de video.
+    pub fn de(rt: ID2D1RenderTarget) -> Result<Tela> {
+        unsafe {
+            let fabrica = rt.GetFactory()?;
             let pincel = rt.CreateSolidColorBrush(&tinta(0xFFFFFFFF), None)?;
-            Ok(Tela { rt, fabrica, imagens: Default::default(), pincel, dw: DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?, 
+            Ok(Tela { rt, dc: None, fabrica, imagens: Default::default(), pincel, dw: DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?, 
                 // O Windows 10 so tem a fonte antiga, com os mesmos codigos.
                 simbolos: largo(if std::path::Path::new(&std::env::var("SystemRoot").unwrap_or_default()).join("Fonts\\SegoeIcons.ttf").exists() { "Segoe Fluent Icons" } else { "Segoe MDL2 Assets" }), formatos: Default::default() })
         }
     }
+    pub fn prender(&self, dc: HDC, r: &RECT) -> Result<()> { unsafe { self.dc.as_ref().ok_or(E_NOTIMPL)?.BindDC(dc, r) } }
     pub fn pintar(&self, dc: HDC, w: i32, h: i32, escala: f32, fundo: Tinta, f: impl FnOnce()) -> Result<()> {
         unsafe {
-            self.rt.BindDC(dc, &RECT { left: 0, top: 0, right: w, bottom: h })?;
+            self.prender(dc, &RECT { left: 0, top: 0, right: w, bottom: h })?;
             self.rt.BeginDraw();
             self.rt.SetTransform(&Matrix3x2::scale(escala, escala));
             self.rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
@@ -94,7 +102,7 @@ impl Tela {
     fn camada(&self, c: &str) -> Result<()> {
         let (estilo, desenho) = c.split_once('|').unwrap_or(("", c));
         let (cor, traco) = estilo.split_once('~').map_or((estilo, None), |(c, g)| (c, g.parse::<f32>().ok()));
-        let (cima, baixo) = match cor { "F" => (0xFFFFE395, 0xFFFFC93C), "H" => (0xFFF2B02E, 0xFFD98F0B), "T" => (0xFF5FE3D0, 0xFF0E8A86), "P" => (0xFFCDA6FF, 0xFF7B46D6), "B" => (0xFF5CC8FF, 0xFF0067C0), "S" => (0xFFC4EEFF, 0xFF58BEF7), "D" => (0xFF2F86E8, 0xFF0B4A9E), "G" => (0xFF7BE08A, 0xFF1B9A4C), "O" => (0xFFFFC15C, 0xFFF0741A), "R" => (0xFFFF8A80, 0xFFD13438), "K" => (0xFFFF9AD0, 0xFFD6408F), "Y" => (0xFFFFE680, 0xFFF5B301), "M" => (0xFF8F99A6, 0xFF4D5662), _ => (0xFFFFFFFF, 0xFFE8EEF6) };
+        let (cima, baixo) = match cor { "F" => (0xFFFFE395, 0xFFFFC93C), "H" => (0xFFF2B02E, 0xFFD98F0B), "T" => (0xFF5FE3D0, 0xFF0E8A86), "P" => (0xFFCDA6FF, 0xFF7B46D6), "B" => (0xFF5CC8FF, 0xFF0067C0), "S" => (0xFFC4EEFF, 0xFF58BEF7), "D" => (0xFF2F86E8, 0xFF0B4A9E), "G" => (0xFF7BE08A, 0xFF1B9A4C), "O" => (0xFFFFC15C, 0xFFF0741A), "R" => (0xFFFF8A80, 0xFFD13438), "K" => (0xFFFF9AD0, 0xFFD6408F), "Y" => (0xFFFFE680, 0xFFF5B301), "N" => (0xFFDDE2E8, 0xFF98A2AF), "M" => (0xFF8F99A6, 0xFF4D5662), _ => (0xFFFFFFFF, 0xFFE8EEF6) };
         unsafe {
             let g = self.fabrica.CreatePathGeometry()?;
             let s = g.Open()?;

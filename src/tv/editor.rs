@@ -372,7 +372,7 @@ pub fn abrir(qual: Option<u32>) {
         if e.ed.h == 0 {
             let Ok(eu) = GetModuleHandleW(None) else { return };
             let classe = if TESTE.load(SeqCst) { w!("MacTV.Cenarios.Teste") } else { w!("MacTV.Cenarios") };
-            let icone = LoadIconW(Some(eu.into()), PCWSTR(1 as *const u16)).unwrap_or_default();
+            let icone = LoadIconW(Some(eu.into()), PCWSTR(3 as *const u16)).unwrap_or_default();
             // Na segunda vez a classe ja existe, e tudo bem.
             RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), hIcon: icone, hIconSm: icone, lpszClassName: classe, ..Default::default() });
             let m = MonitorFromWindow(e.hwnd(), MONITOR_DEFAULTTOPRIMARY);

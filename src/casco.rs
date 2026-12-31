@@ -283,6 +283,7 @@ pub fn abrir_com(caminho: &str) {
     em_outra_linha(move || unsafe { let _ = SHOpenWithDialog(None, &OPENASINFO { pcszFile: PCWSTR(c.as_ptr()), pcszClass: PCWSTR::null(), oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_EXEC }); });
 }
 pub fn miniatura(caminho: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_THUMBNAILONLY).or_else(|| pontos(caminho, px, SIIGBF_ICONONLY)) }
+pub fn so_miniatura(caminho: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK) }
 /// Para as fotos: a mesma imagem que a oficina entregaria, na hora.
 pub fn na_hora(p: Pedido) -> Chegada {
     let m = if p.miniatura { pontos(&p.caminho, p.px, SIIGBF_THUMBNAILONLY) } else { None };

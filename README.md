@@ -14,6 +14,7 @@ Ela **cobre** a área de trabalho do Windows, sem esconder nem mudar nada nela. 
 - Pastas abrem no explorador padrão (o MacFiles, se for o caso).
 - MacTV dentro: o widget que troca entre conjuntos de telas, com editor, atalhos e som. O MacTV separado, se houver, sai e deixa os cenários para este.
 - MacTask dentro: o gerenciador de tarefas, também pelo botão direito da área de trabalho.
+- MacView dentro, reescrito: fotos e vídeos pela placa de vídeo. Abre com `MacDesk.exe --ver arquivo` ou por "Ver no MacView", no botão direito. Por enquanto só em português.
 
 ## Usar
 
