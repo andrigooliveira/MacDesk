@@ -29,8 +29,8 @@ pub fn ler(sabidos: &[Aviso]) -> Option<Vec<Aviso>> {
     for a in v.iter_mut().filter(|a| !a.app.is_empty()) { a.icone = match lidos.iter().find(|l| l.0 == a.app) { Some(l) => l.1.clone(), None => { let i = icones::ler(&a.app, &a.nome, 64); lidos.push((a.app.clone(), i.clone())); i } }; }
     Some(v)
 }
-type Marca = [(u64, std::time::SystemTime); 2];
-fn marca() -> Option<Marca> {
+pub type Marca = [(u64, std::time::SystemTime); 2];
+pub fn marca() -> Option<Marca> {
     let p = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Microsoft\\Windows\\Notifications");
     let um = |n: &str| { let m = std::fs::metadata(p.join(n)).ok()?; Some((m.len(), m.modified().ok()?)) };
     Some([um("wpndatabase.db")?, um("wpndatabase.db-wal")?])

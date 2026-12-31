@@ -318,6 +318,10 @@ pub fn avisar(n: Nota, pedido: bool) { com(move |t, j| t.avisar(n, pedido, j)); 
 pub fn chegou_som(s: Option<(f32, bool)>) { com(move |t, j| { t.c.e.som = s; j.redesenhar(); }); }
 pub fn chegou_musica(m: Option<Musica>) { com(move |t, j| { t.c.e.musica = m; t.bater(j); t.rosto(j); }); }
 pub fn chegou_sinal(a: Aviso) { com(move |t, j| { let levado = t.c.leva.map(|l| t.c.sinais[l.0].chave.clone()); if bandeja::aplicar(&mut t.c.sinais, a, bandeja::dono) { t.reaver(levado); j.redesenhar(); } }); }
+/// A central de acoes ou os avisos, por um atalho.
+pub fn cair(avisos: bool) { com(move |t, j| if avisos { t.painel(Qual::Avisos, Q::Relogio, true, j) } else { t.painel(Qual::Central, Q::Central, true, j) }); }
+/// Um balao na bandeja, sem o Explorer para mostra-lo.
+pub fn balao(b: bandeja::Balao) { com(move |t, _| { let s = b.dono(&t.c.sinais).cloned(); peca::adiar(move || { let n = bandeja::dono(b.janela); let nome = alheias::programa_inteiro(b.janela).map_or(n, |e| programas::nome(&programas::normal(&e))); super::banner::balao(s, nome, b.titulo, b.texto, b.tipo); }); }); }
 pub fn fechou_painel() { com(|t, j| { t.c.aberto = None; t.espiando = false; j.redesenhar(); }); }
 /// Bloquear, repouso, reiniciar, desligar e finalizar a sessao, nesta ordem.
 pub fn energia(n: usize) { com(move |t, _| t.fazer([Op::Bloquear, Op::Dormir, Op::Desligar("Reiniciar o computador agora?", "/r /t 0"), Op::Desligar("Desligar o computador agora?", "/s /t 0"), Op::Desligar("Finalizar a sessão agora?", "/l")][n])); }

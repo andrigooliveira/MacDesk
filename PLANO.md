@@ -87,8 +87,9 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Fechar sozinho (`conferir`, ajuste "Manter o Explorer do Windows fechado", ligado de fábrica): 20 s sem janela que precise dele; 2 min depois de ele abrir, na primeira vez em cada entrada no Windows; no máximo 4 vezes em 10 min; Ctrl+Alt+B o deixa aberto até o MacDesk abrir de novo.
 - [x] Lugar reservado da barra e da dock, também para outros programas, e anúncios da bandeja aceitos.
 - [x] Programas que abrem com o Windows, uma vez por entrada e só com `--no-lugar` (lista conferida, nunca executada). Faltam `RunOnce` e os da loja.
-- [ ] Avisos próprios na tela.
-- [ ] Atalhos: Win+E, Win+D, Win+R, Win+V, Win+Shift+S, Alt+Tab, encaixe de janelas, teclas de volume.
+- [x] Avisos na tela (`src/bar/banner.rs`): sem o Explorer eles continuam chegando à central, e nós os mostramos no canto; também os balões da bandeja. Respeitam o "Não perturbe", a escolha de cada programa e a tela cheia. Faltam: som do aviso, botões e resposta dentro dele (o Windows não os entrega a outro programa).
+- [x] Atalhos só com o Explorer fechado (`src/bar/atalhos.rs`): Alt+Tab (`alternar.rs`), Win+Tab, E, D, M, Shift+M, V (`colar.rs`), S, A, N, I, 1 a 9, Shift+S, volume e mídia. Win+K, P, L, U e as setas continuaram com dono sem ele.
+- [ ] Atalhos sem dono e ainda sem substituto: Win+ponto (emojis), Win+X, Win+G, Win+H, Win+Ctrl+setas (áreas de trabalho virtuais).
 - [ ] Configurações do Windows: o pedido fica parado até existir um Explorer (provado). Aplicativos da loja: a Calculadora falha na hora ("Classe não registrada"). `com_socorro` traz o Explorer de volta e insiste nos dois casos (falta provar ao vivo). Depois, telas próprias ou o Explorer só enquanto usar.
 - [ ] Painel de Controle, Lixeira e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.
 - [ ] Genie de abrir e voltar (serviço do Explorer) e avisos de mudança em pastas e na Lixeira.

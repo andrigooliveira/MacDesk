@@ -44,7 +44,7 @@ pub fn medir(n: isize, w: i32, a: i32, r: RECT) -> (RECT, f32, f32) {
 pub fn soltar(e: isize) { unsafe { let _ = DwmUnregisterThumbnail(e); } }
 pub fn situar(e: isize, onde: RECT, parte: Option<RECT>, forca: u8) { let p = DWM_THUMBNAIL_PROPERTIES { dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_OPACITY | DWM_TNP_VISIBLE | if parte.is_some() { DWM_TNP_RECTSOURCE } else { 0 }, rcDestination: onde, rcSource: parte.unwrap_or_default(), opacity: forca, fVisible: true.into(), ..Default::default() }; unsafe { let _ = DwmUpdateThumbnailProperties(e, &p); } }
 /// Onde a imagem fica no cartao e que pedaco dela aparece: de proporcao parecida, preenche cortando a sobra; bem diferente, cabe inteira.
-fn encaixar(w: i32, a: i32, l: f32, c: f32) -> (Area, RECT) {
+pub fn encaixar(w: i32, a: i32, l: f32, c: f32) -> (Area, RECT) {
     let (wf, af) = (w as f32, a as f32);
     let (cabe, cobre) = ((l / wf).min(c / af), (l / wf).max(c / af));
     if cobre / cabe > 1.2 { return (area((l - wf * cabe) / 2.0, (c - af * cabe) / 2.0, wf * cabe, af * cabe), RECT { left: 0, top: 0, right: w, bottom: a }); }
@@ -103,7 +103,7 @@ fn janela(v: Vec<isize>, onde: RECT, k: f32, mut p: Previa, l: f32) -> windows::
 }
 struct Nada;
 impl Peca for Nada { fn pintar(&mut self, _: &Tela, _: f32, _: f32) {} }
-fn redonda(j: Jan) { let v = DWMWCP_ROUND; unsafe { let _ = DwmSetWindowAttribute(j.h(), DWMWA_WINDOW_CORNER_PREFERENCE, &v as *const _ as *const _, 4); } }
+pub fn redonda(j: Jan) { let v = DWMWCP_ROUND; unsafe { let _ = DwmSetWindowAttribute(j.h(), DWMWA_WINDOW_CORNER_PREFERENCE, &v as *const _ as *const _, 4); } }
 
 fn fechar_grande() { if let Some(g) = GRANDE.take() { soltar(g.espelho); g.j.fechar(); } }
 /// A janela inteira, sem passar do tamanho real, no espaco acima dos cartoes. Nao a traz para a frente.

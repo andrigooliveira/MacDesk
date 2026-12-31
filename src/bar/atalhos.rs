@@ -1,0 +1,175 @@
+//! Os atalhos que eram do Explorer: valem so enquanto ele esta fechado por nos. Com ele aberto, tudo segue com o Windows.
+//! O gancho das teclas so compara combinacoes: nada do que se digita e guardado.
+use super::estado::{self, Toque};
+use super::{ajustes, alternar, colar, iniciar, missao, programas, som, tecla, topo};
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Mutex, OnceLock};
+use windows::Win32::Foundation::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Ato { Pasta, Area, Descer, Subir, Colar, Central, Avisos, Ajustes, Busca, Captura, Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, Desistir }
+#[derive(Clone, Copy, Default)]
+pub struct Junto { pub win: bool, pub ctrl: bool, pub shift: bool, pub alt: bool }
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Vez { Segue, Some, Faz(Ato), /** O Alt foi solto: ele ainda precisa chegar aos programas. */ Solta(Ato) }
+#[derive(Default)]
+pub struct Olho { alterna: bool, engolidas: Vec<u16> }
+
+fn qual(k: VIRTUAL_KEY, m: Junto) -> Option<Ato> {
+    match k {
+        VK_VOLUME_UP => return Some(Ato::Som(1)), VK_VOLUME_DOWN => return Some(Ato::Som(-1)), VK_VOLUME_MUTE => return Some(Ato::Mudo),
+        VK_MEDIA_PLAY_PAUSE => return Some(Ato::Toca(Toque::Pausa)), VK_MEDIA_NEXT_TRACK => return Some(Ato::Toca(Toque::Avanca)), VK_MEDIA_PREV_TRACK => return Some(Ato::Toca(Toque::Volta)),
+        VK_TAB if m.alt && !m.win && !m.ctrl => return Some(Ato::Andar(if m.shift { -1 } else { 1 })),
+        _ => {}
+    }
+    if !m.win || m.ctrl || m.alt { return None; }
+    if m.shift { return match k { VK_S => Some(Ato::Captura), VK_M => Some(Ato::Subir), _ => None }; }
+    match k {
+        VK_E => Some(Ato::Pasta), VK_D => Some(Ato::Area), VK_M => Some(Ato::Descer), VK_V => Some(Ato::Colar), VK_A => Some(Ato::Central), VK_N => Some(Ato::Avisos), VK_I => Some(Ato::Ajustes),
+        VK_S | VK_Q => Some(Ato::Busca), VK_TAB => Some(Ato::Missao), VIRTUAL_KEY(n @ 0x31..=0x39) => Some(Ato::Fixo((n - 0x30) as u8)), _ => None,
+    }
+}
+impl Olho {
+    /// `vale`: o Explorer esta fechado por nos.
+    pub fn ver(&mut self, k: VIRTUAL_KEY, solta: bool, m: Junto, vale: bool) -> Vez {
+        if solta {
+            if self.alterna && matches!(k, VK_LMENU | VK_RMENU | VK_MENU) { self.alterna = false; return Vez::Solta(Ato::Escolher); }
+            // Quem nao recebeu a tecla apertada tambem nao recebe a solta.
+            return match self.engolidas.iter().position(|e| *e == k.0) { Some(i) => { self.engolidas.swap_remove(i); Vez::Some } None => Vez::Segue };
+        }
+        let repete = self.engolidas.contains(&k.0);
+        let ato = if self.alterna && m.alt {
+            match k { VK_ESCAPE => { self.alterna = false; Some(Ato::Desistir) } VK_LEFT | VK_UP => Some(Ato::Andar(-1)), VK_RIGHT | VK_DOWN => Some(Ato::Andar(1)), VK_TAB => Some(Ato::Andar(if m.shift { -1 } else { 1 })), _ => None }
+        } else { self.alterna = false; if vale { qual(k, m) } else { None } };
+        let Some(a) = ato else { self.engolidas.retain(|e| *e != k.0); return Vez::Segue };
+        if !repete { self.engolidas.push(k.0); }
+        match a { Ato::Andar(_) => self.alterna = true, Ato::Som(_) => {} _ if repete => return Vez::Some, _ => {} }
+        Vez::Faz(a)
+    }
+}
+
+// ---- Do gancho ate a janela ----
+
+/// Codigo que nenhuma tecla usa. Com ele registrado como atalho, o Windows deixa a janela que se abre receber o foco.
+const NENHUMA: VIRTUAL_KEY = VIRTUAL_KEY(0x99);
+/// Entre apertar e soltar o Alt: sem outra tecla no meio, o programa abriria o menu dele.
+const MASCARA: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+pub const PRIMEIRO: usize = 20; const COM: [HOT_KEY_MODIFIERS; 4] = [MOD_WIN, HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_SHIFT.0), MOD_ALT, HOT_KEY_MODIFIERS(MOD_ALT.0 | MOD_SHIFT.0)];
+static FILA: Mutex<VecDeque<Ato>> = Mutex::new(VecDeque::new());
+thread_local! { static OLHO: RefCell<Olho> = RefCell::default(); }
+/// Na linha do gancho.
+pub fn registrar(sim: bool) { for (i, m) in COM.iter().enumerate() { let n = (PRIMEIRO + i) as i32; unsafe { let _ = if sim { RegisterHotKey(None, n, *m, NENHUMA.0 as u32) } else { UnregisterHotKey(None, n) }; } } }
+pub fn nosso(id: usize) -> bool { (PRIMEIRO..PRIMEIRO + COM.len()).contains(&id) }
+/// Leva os pedidos para a linha das janelas, na ordem.
+pub fn escoar() { while let Some(a) = { let a = FILA.lock().unwrap().pop_front(); a } { super::entregar(Box::new(move || fazer(a))); } }
+/// Verdadeiro para sumir com a tecla.
+pub fn ver(k: VIRTUAL_KEY, solta: bool) -> bool {
+    let baixo = |t: VIRTUAL_KEY| unsafe { GetAsyncKeyState(t.0 as i32) < 0 };
+    let m = Junto { win: baixo(VK_LWIN) || baixo(VK_RWIN), ctrl: baixo(VK_CONTROL), shift: baixo(VK_SHIFT), alt: baixo(VK_MENU) };
+    match OLHO.with_borrow_mut(|o| o.ver(k, solta, m, crate::sozinho::so())) {
+        Vez::Segue => false,
+        Vez::Some => true,
+        Vez::Faz(Ato::Som(n)) => { mexer_no_som(Volume::Passo(n)); true }
+        Vez::Faz(Ato::Mudo) => { mexer_no_som(Volume::Mudo); true }
+        Vez::Faz(Ato::Toca(t)) => { estado::tocar(t); true }
+        Vez::Faz(a) => { por(a); tecla::mandar(&[(NENHUMA, false), (NENHUMA, true)]); true }
+        Vez::Solta(a) => { por(a); tecla::mandar(&[(MASCARA, false), (MASCARA, true), (NENHUMA, false), (NENHUMA, true), (k, true)]) }
+    }
+}
+/// Se o atalho de mentira nao chegar, o pedido anda assim mesmo.
+fn por(a: Ato) { FILA.lock().unwrap().push_back(a); unsafe { SetTimer(None, 0, 80, None); } }
+
+enum Volume { Passo(i32), Mudo }
+/// Uma linha so para o som: com a tecla segurada, cada passo parte do anterior.
+fn mexer_no_som(v: Volume) {
+    static LINHA: OnceLock<Sender<Volume>> = OnceLock::new();
+    let _ = LINHA.get_or_init(|| {
+        let (manda, r) = mpsc::channel();
+        crate::casa::linha("bar", move || {
+            unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
+            for v in r { match v { Volume::Mudo => som::mudo_geral(), Volume::Passo(n) => if let Some((v, _)) = som::geral() { som::por_geral(degrau(v, n)); } } }
+        });
+        manda
+    }).send(v);
+}
+/// De dois em dois, como no Windows.
+fn degrau(v: f32, n: i32) -> f32 { ((v * 100.0).round() / 100.0 + n as f32 * 0.02).clamp(0.0, 1.0) }
+
+// ---- O que cada um faz ----
+
+thread_local! { /** As que o Win+D baixou, da frente para tras. */ static BAIXADAS: RefCell<Vec<isize>> = const { RefCell::new(vec![]) }; }
+fn fazer(a: Ato) {
+    match a {
+        Ato::Pasta => crate::casa::pedir_pasta(""), Ato::Ajustes => crate::casco::abrir("ms-settings:"), Ato::Captura => crate::casa::pedir(crate::casa::Pedido::Snap(crate::Snap::Recorte)),
+        Ato::Busca => iniciar::alternar(false), Ato::Missao => missao::alternar(), Ato::Colar => colar::alternar(), Ato::Central => topo::cair(false), Ato::Avisos => topo::cair(true),
+        Ato::Area => if !descer() { subir(); }, Ato::Descer => { descer(); } Ato::Subir => subir(),
+        Ato::Fixo(n) => fixo(n as usize),
+        Ato::Andar(n) => alternar::andar(n), Ato::Escolher => alternar::escolher(), Ato::Desistir => alternar::fechar(),
+        Ato::Som(_) | Ato::Mudo | Ato::Toca(_) => {}
+    }
+}
+/// Falso se nao havia nenhuma a vista.
+fn descer() -> bool {
+    let v: Vec<isize> = programas::abertas().into_iter().filter(|n| !programas::minimizada(*n)).collect();
+    if v.is_empty() { return false; }
+    // Todas de uma vez, sem o efeito de cada uma.
+    for n in &v { unsafe { let _ = ShowWindowAsync(HWND(*n as *mut _), SW_SHOWMINNOACTIVE); } }
+    BAIXADAS.with_borrow_mut(|b| { b.retain(|n| !v.contains(n)); b.splice(0..0, v); });
+    true
+}
+fn subir() {
+    let v: Vec<isize> = BAIXADAS.take().into_iter().filter(|n| crate::files::alheias::viva(*n) && programas::minimizada(*n)).collect();
+    for n in v.iter().rev() { unsafe { let _ = ShowWindowAsync(HWND(*n as *mut _), SW_RESTORE); } }
+    // Cada programa volta no tempo dele: a da frente por ultimo.
+    if let Some(n) = v.first().copied() { std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(150)); super::entregar(Box::new(move || crate::files::alheias::na_frente(n))); }); }
+}
+fn fixo(n: usize) {
+    let Some(f) = ajustes::fixos().into_iter().nth(n - 1) else { return };
+    let v: Vec<isize> = programas::abertas().into_iter().filter(|j| programas::chave_guardada(*j).eq_ignore_ascii_case(&f.chave)).collect();
+    let frente = unsafe { GetForegroundWindow().0 as isize };
+    match v[..] {
+        [] => programas::abrir(&f.chave),
+        // Ja na frente: a mais antiga das outras, ou minimiza a unica.
+        [j] if j == frente => programas::minimizar(j),
+        [j, .., u] if j == frente => programas::trazer(u),
+        [j, ..] => programas::trazer(j),
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    const NADA: Junto = Junto { win: false, ctrl: false, shift: false, alt: false }; const WIN: Junto = Junto { win: true, ..NADA }; const ALT: Junto = Junto { alt: true, ..NADA };
+    #[test] fn so_vale_sem_o_explorer() {
+        let mut o = Olho::default();
+        assert!(o.ver(VK_E, false, WIN, false) == Vez::Segue && o.ver(VK_E, true, WIN, false) == Vez::Segue && o.ver(VK_TAB, false, ALT, false) == Vez::Segue && o.ver(VK_VOLUME_UP, false, NADA, false) == Vez::Segue);
+    }
+    #[test] fn uma_vez_por_aperto() {
+        let mut o = Olho::default();
+        assert_eq!([o.ver(VK_E, false, WIN, true), o.ver(VK_E, false, WIN, true), o.ver(VK_E, true, NADA, true), o.ver(VK_E, false, NADA, true), o.ver(VK_E, true, NADA, true)], [Vez::Faz(Ato::Pasta), Vez::Some, Vez::Some, Vez::Segue, Vez::Segue]);
+        // O volume repete enquanto a tecla esta apertada.
+        assert_eq!([0; 3].map(|_| o.ver(VK_VOLUME_DOWN, false, NADA, true)), [Vez::Faz(Ato::Som(-1)); 3]);
+        // Se a solta se perdeu, a letra comum nao fica presa.
+        o.ver(VK_D, false, WIN, true);
+        assert!(o.ver(VK_D, false, NADA, true) == Vez::Segue && o.ver(VK_D, true, NADA, true) == Vez::Segue);
+    }
+    #[test] fn cada_combinacao() {
+        let f = |k, m| qual(k, m);
+        assert_eq!([f(VK_S, WIN), f(VK_S, Junto { shift: true, ..WIN }), f(VK_1, WIN), f(VK_9, WIN), f(VK_TAB, WIN)], [Some(Ato::Busca), Some(Ato::Captura), Some(Ato::Fixo(1)), Some(Ato::Fixo(9)), Some(Ato::Missao)]);
+        // Os que nao sao nossos: Win+L, Win+R, Win+Ctrl+D, Ctrl+Alt+Tab e o Alt sozinho.
+        assert_eq!([f(VK_L, WIN), f(VK_R, WIN), f(VK_D, Junto { ctrl: true, ..WIN }), f(VK_TAB, Junto { ctrl: true, ..ALT }), f(VK_TAB, NADA), f(VK_0, WIN)], [None; 6]);
+    }
+    #[test] fn o_alt_tab_do_comeco_ao_fim() {
+        let mut o = Olho::default();
+        assert_eq!([o.ver(VK_TAB, false, ALT, true), o.ver(VK_TAB, true, ALT, true), o.ver(VK_TAB, false, Junto { shift: true, ..ALT }, true), o.ver(VK_LMENU, true, ALT, true), o.ver(VK_LMENU, true, NADA, true)], [Vez::Faz(Ato::Andar(1)), Vez::Some, Vez::Faz(Ato::Andar(-1)), Vez::Solta(Ato::Escolher), Vez::Segue]);
+        let mut o = Olho::default();
+        o.ver(VK_TAB, false, ALT, true);
+        // O Explorer voltou no meio: termina do mesmo jeito. Depois do Esc, soltar o Alt nao escolhe nada.
+        assert_eq!([o.ver(VK_RIGHT, false, ALT, false), o.ver(VK_ESCAPE, false, ALT, false), o.ver(VK_ESCAPE, true, ALT, false), o.ver(VK_LMENU, true, ALT, false)], [Vez::Faz(Ato::Andar(1)), Vez::Faz(Ato::Desistir), Vez::Some, Vez::Segue]);
+    }
+    #[test] fn o_volume_anda_de_dois_em_dois() { assert!((degrau(0.4999, 1) - 0.52).abs() < 1e-6 && degrau(0.01, -1) == 0.0 && degrau(0.99, 1) == 1.0); }
+}

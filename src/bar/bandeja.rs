@@ -12,7 +12,9 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::w;
 
-const COM_AVISO: u32 = 1; const COM_FIGURA: u32 = 2; const COM_DICA: u32 = 4; const COM_ESTADO: u32 = 8; const COM_MARCA: u32 = 0x20;
+const COM_AVISO: u32 = 1; const COM_FIGURA: u32 = 2; const COM_DICA: u32 = 4; const COM_ESTADO: u32 = 8; const COM_BALAO: u32 = 0x10; const COM_MARCA: u32 = 0x20;
+/// O que a bandeja do Windows diz ao programa quando o balao dele some ou e clicado.
+pub const BALAO_SUMIU: u32 = WM_USER + 4; pub const BALAO_CLICADO: u32 = WM_USER + 5;
 pub const POR: u32 = 0; const MUDAR: u32 = 1; pub const TIRAR: u32 = 2; pub const VERSAO: u32 = 4;
 /// O que vai junto do nosso "TaskbarCreated": as nossas janelas o ignoram.
 pub const NOSSO: usize = 0x4D42;
@@ -46,6 +48,19 @@ fn ler(b: &[u8], aceito: bool, figura: impl Fn(isize) -> Option<Arc<Icone>>) -> 
     let t: Vec<u16> = b[32..288].chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect();
     Some(Aviso { o_que, com, janela: u(b, 12) as i32 as isize, id: u(b, 16), marca, chama: u(b, 24), versao: u(b, 808), some: u(b, 288) & u(b, 292) & 1 != 0,
         figura: if o_que != TIRAR && com & COM_FIGURA != 0 && i != 0 { figura(i) } else { None }, dica: if com & COM_DICA != 0 { String::from_utf16_lossy(&t) } else { String::new() } })
+}
+/// Um balao pedido junto com o anuncio.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Balao { pub janela: isize, id: u32, marca: u128, pub titulo: String, pub texto: String, pub tipo: u32 }
+impl Balao {
+    fn ler(b: &[u8]) -> Option<Balao> {
+        if b.len() < 960 || u(b, 20) & COM_BALAO == 0 || u(b, 4) > MUDAR { return None; }
+        let t = |de: usize, ate: usize| { let v: Vec<u16> = b[de..ate].chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect(); String::from_utf16_lossy(&v) };
+        let texto = t(296, 808);
+        // Vazio: o programa quer tirar o que estava la.
+        (!texto.trim().is_empty()).then(|| Balao { janela: u(b, 12) as i32 as isize, id: u(b, 16), marca: if u(b, 20) & COM_MARCA != 0 { marca(b, 944) } else { 0 }, titulo: t(812, 940), texto, tipo: u(b, 940) })
+    }
+    pub fn dono<'a>(&self, v: &'a [Sinal]) -> Option<&'a Sinal> { v.iter().find(|s| if self.marca != 0 { s.marca == self.marca } else { s.marca == 0 && s.janela == self.janela && s.id == self.id }) }
 }
 /// Poe o anuncio na lista. Verdadeiro se algo mudou na barra. `dono`: o programa de uma janela.
 pub fn aplicar(v: &mut Vec<Sinal>, a: Aviso, dono: impl Fn(isize) -> String) -> bool {
@@ -179,6 +194,7 @@ unsafe extern "system" fn mensagens(j: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             if c.dwData == 3 { if let Some(r) = onde(b) { return LRESULT(r); } }
             let sem = crate::sozinho::so() && REAL.load(SeqCst) == 0;
             let r = if sem { LRESULT(match c.dwData { 0 => crate::sozinho::pedido_de_fora(b), 1 => 1, _ => 0 }) } else { repassar(m, w, l) };
+            if sem && c.dwData == 1 { if let Some(b) = Balao::ler(b) { super::entregar(Box::new(move || super::topo::balao(b))); } }
             if c.dwData == 1 { if let Some(a) = ler(b, r.0 != 0, |i| crate::task::icones::de_hicon(HICON(i as *mut _)).map(|i| super::icones::pronto(crate::task::icones::LADO as u32, i.pontos.clone()))) {
                 let novo = a.o_que == POR;
                 super::entregar(Box::new(move || super::topo::chegou_sinal(a)));
@@ -204,6 +220,10 @@ fn onde(b: &[u8]) -> Option<isize> {
 /// Entrega o clique ao programa, como a bandeja do Windows faria.
 pub fn clicar(s: &Sinal, onde: RECT, recados: &[u32]) {
     *CLICADO.lock().unwrap() = Some(Clicado { janela: s.janela, id: s.id, marca: s.marca, onde });
+    dizer(s, recados);
+}
+/// Um recado da bandeja, no formato que o programa pediu.
+pub fn dizer(s: &Sinal, recados: &[u32]) {
     unsafe {
         let mut p = 0;
         GetWindowThreadProcessId(h(s.janela), Some(&mut p));
@@ -239,6 +259,18 @@ mod testes {
         assert!(aplicar(&mut v, ler(&anuncio(MUDAR, 4, 5, 9, "novo"), true, fig).unwrap(), exe) && v[0].dica == "novo" && v[0].aparece());
         assert!(ler(&anuncio(MUDAR, 4, 5, 9, "x"), false, fig).is_none() && ler(&[0; 40], true, fig).is_none() && ler(&anuncio(3, 0, 5, 9, ""), true, fig).is_none());
         assert!(aplicar(&mut v, ler(&anuncio(TIRAR, 0, 5, 9, ""), true, fig).unwrap(), exe) && v.len() == 1);
+    }
+    #[test] fn le_o_balao() {
+        let mut b = anuncio(MUDAR, COM_BALAO, 5, 9, "");
+        let mut p = |n: usize, t: &str| for (i, c) in t.encode_utf16().enumerate() { b[n + i * 2..n + 2 + i * 2].copy_from_slice(&c.to_le_bytes()); };
+        p(296, "Atualização pronta"); p(812, "Programa");
+        b[940] = 2;
+        let q = Balao::ler(&b).unwrap();
+        assert_eq!((q.titulo.as_str(), q.texto.as_str(), q.tipo, q.janela), ("Programa", "Atualização pronta", 2, 5));
+        let mut v = vec![];
+        aplicar(&mut v, ler(&anuncio(POR, 7, 5, 9, ""), true, fig).unwrap(), exe);
+        assert!(q.dono(&v).is_some() && Balao { id: 8, ..q }.dono(&v).is_none());
+        assert!(Balao::ler(&anuncio(MUDAR, COM_BALAO, 5, 9, "")).is_none() && Balao::ler(&anuncio(MUDAR, 7, 5, 9, "x")).is_none());
     }
     #[test] fn marcas_e_os_do_windows() {
         let mut b = anuncio(POR, 7 | COM_MARCA, 5, 1, "");

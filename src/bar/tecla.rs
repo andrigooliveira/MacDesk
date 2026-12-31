@@ -1,7 +1,7 @@
-//! A tecla Windows sozinha e o Ctrl+Esc abrem o nosso iniciar; e o atalho da busca. Win+E, Win+D e os outros seguem iguais.
+//! A tecla Windows sozinha e o Ctrl+Esc abrem o nosso iniciar; e o atalho da busca. Win+E, Win+D e os outros ficam em `atalhos`.
 //! So olha se outra tecla veio junto: nada do que se digita e guardado.
-use super::{ajustes, iniciar};
-use std::cell::RefCell;
+use super::{ajustes, atalhos, iniciar};
+use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -43,7 +43,7 @@ impl Olho {
         Faz::Chama
     }
 }
-thread_local! { static OLHO: RefCell<Olho> = RefCell::default(); }
+thread_local! { static OLHO: RefCell<Olho> = RefCell::default(); /** Se a tecla Windows abre o nosso iniciar. */ static DONO: Cell<bool> = const { Cell::new(false) }; }
 unsafe extern "system" fn tecla(c: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
         if c >= 0 {
@@ -51,8 +51,8 @@ unsafe extern "system" fn tecla(c: i32, w: WPARAM, l: LPARAM) -> LRESULT {
             if k.dwExtraInfo != NOSSA {
                 let (v, solta) = (VIRTUAL_KEY(k.vkCode as u16), matches!(w.0 as u32, WM_KEYUP | WM_SYSKEYUP));
                 let clicou = || [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().fold(false, |s, b| GetAsyncKeyState(b.0 as i32) != 0 || s);
-                match OLHO.with_borrow_mut(|o| o.ver(v, solta, &|t| GetAsyncKeyState(t.0 as i32) < 0, &clicou)) {
-                    Faz::Segue => {}
+                match if DONO.get() { OLHO.with_borrow_mut(|o| o.ver(v, solta, &|t| GetAsyncKeyState(t.0 as i32) < 0, &clicou)) } else { Faz::Segue } {
+                    Faz::Segue => if atalhos::ver(v, solta) { return LRESULT(1); },
                     Faz::Some => return LRESULT(1),
                     // A tecla que ninguem usa entra antes de a Windows ser solta: o menu do Windows entende como um atalho e nao abre.
                     Faz::Chama => { let mut t = vec![(NENHUMA, false), (NENHUMA, true)]; if v != VK_ESCAPE { t.push((v, true)); } if mandar(&t) { return LRESULT(1); } }
@@ -64,7 +64,7 @@ unsafe extern "system" fn tecla(c: i32, w: WPARAM, l: LPARAM) -> LRESULT {
 }
 /// Cada tecla, e se e para soltar.
 pub fn mandar(v: &[(VIRTUAL_KEY, bool)]) -> bool {
-    let t: Vec<INPUT> = v.iter().map(|(k, solta)| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: *k, dwFlags: if *solta { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) } | if *k == VK_LWIN || *k == VK_RWIN { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) }, dwExtraInfo: NOSSA, ..Default::default() } } }).collect();
+    let t: Vec<INPUT> = v.iter().map(|(k, solta)| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: *k, dwFlags: if *solta { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) } | if [VK_LWIN, VK_RWIN, VK_RMENU].contains(k) { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) }, dwExtraInfo: NOSSA, ..Default::default() } } }).collect();
     unsafe { SendInput(&t, size_of::<INPUT>() as i32) as usize == t.len() }
 }
 /// Como se le: "Ctrl+Alt+Espaço". Vazio quando nao ha.
@@ -104,10 +104,13 @@ pub fn ligar() {
         let _ = RegisterHotKey(None, 5, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_B.0 as u32);
         LINHA.store(GetCurrentThreadId(), SeqCst);
         let n = NENHUMA.0 as u32;
-        let g = if dono && RegisterHotKey(None, 1, MOD_WIN | MOD_NOREPEAT, n).is_ok() && RegisterHotKey(None, 2, MOD_CONTROL | MOD_NOREPEAT, n).is_ok() { SetWindowsHookExW(WH_KEYBOARD_LL, Some(tecla), GetModuleHandleW(None).ok().map(Into::into), 0).ok() } else { None };
+        DONO.set(dono && RegisterHotKey(None, 1, MOD_WIN | MOD_NOREPEAT, n).is_ok() && RegisterHotKey(None, 2, MOD_CONTROL | MOD_NOREPEAT, n).is_ok());
+        atalhos::registrar(true);
+        let g = SetWindowsHookExW(WH_KEYBOARD_LL, Some(tecla), GetModuleHandleW(None).ok().map(Into::into), 0).ok();
         for (i, a) in atalhos.into_iter().enumerate() { if let Some((m, k)) = a { let _ = RegisterHotKey(None, 3 + i as i32, m | MOD_NOREPEAT, k); } }
-        while GetMessageW(&mut m, None, 0, 0).as_bool() { if m.message == WM_HOTKEY { let i = m.wParam.0; super::entregar(Box::new(move || match i { 4 => super::missao::alternar(), 5 => super::original::alternar(), i => iniciar::alternar(i != 3) })); } }
+        while GetMessageW(&mut m, None, 0, 0).as_bool() { if m.message == WM_TIMER { let _ = KillTimer(None, m.wParam.0); atalhos::escoar(); } if m.message == WM_HOTKEY && atalhos::nosso(m.wParam.0) { atalhos::escoar(); } else if m.message == WM_HOTKEY { let i = m.wParam.0; super::entregar(Box::new(move || match i { 4 => super::missao::alternar(), 5 => super::original::alternar(), i => iniciar::alternar(i != 3) })); } }
         if let Some(g) = g { let _ = UnhookWindowsHookEx(g); }
+        atalhos::registrar(false);
         for i in 1..6 { let _ = UnregisterHotKey(None, i); }
         LINHA.store(0, SeqCst);
     });

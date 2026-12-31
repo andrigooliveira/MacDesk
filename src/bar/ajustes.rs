@@ -26,7 +26,7 @@ const DE_FABRICA: &[(&str, &str, f64, f64)] = &[
     ("DockEverywhere", "false", 0.0, 0.0), ("Genie", "true", 0.0, 0.0), ("GenieOpenTime", "300", 80.0, 1000.0), ("GenieMinimizeTime", "300", 80.0, 1000.0), ("GenieCloseTime", "300", 80.0, 1000.0),
     ("BarBlur", "true", 0.0, 0.0), ("MergeAppMenus", "true", 0.0, 0.0), ("Glass", "false", 0.0, 0.0), ("GlassDock", "true", 0.0, 0.0), ("GlassBar", "true", 0.0, 0.0), ("GlassPanels", "true", 0.0, 0.0), ("GlassSearch", "true", 0.0, 0.0), ("GlassStart", "true", 0.0, 0.0), ("GlassMenus", "true", 0.0, 0.0), ("GlassPreviews", "true", 0.0, 0.0),
     ("GlassTint", "0.2", 0.0, 0.9), ("GlassBlur", "6", 0.0, 30.0), ("GlassDepth", "90", 0.0, 160.0), ("GlassBezel", "16", 4.0, 40.0), ("GlassDispersion", "0.02", 0.0, 0.1),
-    ("MediaHover", "true", 0.0, 0.0), ("ShowScenes", "true", 0.0, 0.0), ("IslandNotices", "true", 0.0, 0.0), ("IslandMic", "true", 0.0, 0.0), ("MediaChars", "15", 10.0, 80.0), ("BarDate", "Full", 0.0, 0.0), ("Clock12", "false", 0.0, 0.0),
+    ("MediaHover", "true", 0.0, 0.0), ("ShowScenes", "true", 0.0, 0.0), ("IslandNotices", "true", 0.0, 0.0), ("IslandMic", "true", 0.0, 0.0), ("ToastBanners", "true", 0.0, 0.0), ("MediaChars", "15", 10.0, 80.0), ("BarDate", "Full", 0.0, 0.0), ("Clock12", "false", 0.0, 0.0),
 ];
 pub fn do_texto(t: &str) -> J { match t { "true" => J::Sim(true), "false" => J::Sim(false), t => t.parse().map_or_else(|_| J::Txt(t.into()), J::Num) } }
 fn padrao(n: &str) -> J { do_texto(DE_FABRICA.iter().find(|p| p.0 == n).map_or("", |p| p.1)) }
