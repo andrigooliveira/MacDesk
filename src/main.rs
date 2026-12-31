@@ -1,7 +1,10 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod casco; mod executar; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod solto; mod tela; mod telas;
-use janela::Pedido;
+mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod solto; mod tela; mod telas; mod tv;
+use casa::Pedido;
+use janela::Pedido as Area;
+use tv::janela::Pedido as Tv;
+use std::sync::atomic::Ordering::SeqCst;
 use windows::Win32::Foundation::RECT;
 
 /// "x,y,largura,altura", um por monitor de faz de conta.
@@ -15,20 +18,30 @@ fn main() {
         let _ = windows::Win32::System::LibraryLoader::SetDllDirectoryW(windows::core::w!(""));
         let _ = windows::Win32::System::Ole::OleInitialize(None);
     }
-    let a: Vec<String> = std::env::args().skip(1).collect();
-    let _ = match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
-        [] | ["--ligar"] => janela::abrir(Pedido::Ligar, None),
-        // Junto com o Windows: so se a pessoa deixou ligada.
-        ["--iniciar"] => janela::abrir(Pedido::Iniciar, None),
-        ["--desligar"] => janela::abrir(Pedido::Desligar, None),
+    let mut a: Vec<String> = std::env::args().skip(1).collect();
+    // Aberto de novo depois de uma queda.
+    if a.first().is_some_and(|s| s == "--voltar") && a.len() > 1 { casa::esperar_sair(&a[1]); a.drain(..2); }
+    let teste = || { ajustes::TESTE.store(true, SeqCst); tv::telas::TESTE.store(true, SeqCst); };
+    /// O que se pode pedir ao MacTV: um cenario, pelo numero, ou uma das janelas.
+    fn da_tv(a: &[&str]) -> Option<Tv> { match a { ["--tv"] => Some(Tv::Mostrar), ["--cenario", n] => n.parse().ok().map(Tv::Ir), ["--cenarios"] => Some(Tv::Cenarios), ["--widget"] => Some(Tv::Widget), _ => None } }
+    match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
+        [] | ["--ligar"] => casa::abrir(Pedido::Area(Area::Ligar), None),
+        // Junto com o Windows: so o que a pessoa deixou ligado.
+        ["--iniciar"] => casa::abrir(Pedido::Tudo, None),
+        ["--desligar"] => casa::abrir(Pedido::Area(Area::Desligar), None),
         // So com o MacDesk ja ligado.
-        ["--executar"] => janela::abrir(Pedido::Executar, None),
+        ["--executar"] => casa::abrir(Pedido::Area(Area::Executar), None),
         // Ajustes a parte e uma pasta no lugar da area de trabalho, em janelas do tamanho pedido.
-        ["--teste", "--desligar"] => { ajustes::TESTE.store(true, std::sync::atomic::Ordering::SeqCst); janela::abrir(Pedido::Desligar, None) }
-        ["--teste", pasta, ref resto @ ..] => { ajustes::TESTE.store(true, std::sync::atomic::Ordering::SeqCst); janela::abrir(Pedido::Iniciar, Some((pasta.into(), telas(resto)))) }
+        ["--teste", "--desligar"] => { teste(); casa::abrir(Pedido::Area(Area::Desligar), None) }
+        // O MacTV de ensaio: as trocas sao so de faz de conta.
+        ["--teste", ref resto @ ..] if da_tv(resto).is_some() => { teste(); if let Some(p) = da_tv(resto) { casa::abrir(Pedido::Tv(p), None); } }
+        ["--teste", pasta, ref resto @ ..] => { teste(); casa::abrir(Pedido::Tudo, Some((pasta.into(), telas(resto)))) }
+        // So olha: nenhuma tela muda e nada e guardado.
+        ["--telas"] => println!("{}som={:?}\nsaidas={:?}", tv::telas::relatorio(&tv::ajustes::Ajustes::abrir()), tv::som::atual(), tv::som::saidas()),
+        ["--foto-tv", pasta] => { let _ = tv::janela::fotos(pasta); }
         // A janela de Propriedades destes arquivos, em uma imagem.
-        ["--foto-info", destino, modo, ref c @ ..] => { let _ = info::foto(destino, &c.iter().map(|c| c.to_string()).collect::<Vec<_>>(), modo.contains('c'), modo.contains('a')); Ok(()) }
-        ["--foto", pasta, destino, ref resto @ ..] => { ajustes::TESTE.store(true, std::sync::atomic::Ordering::SeqCst); janela::fotos(pasta, destino, telas(resto)) }
-        _ => Ok(()),
-    };
+        ["--foto-info", destino, modo, ref c @ ..] => { let _ = info::foto(destino, &c.iter().map(|c| c.to_string()).collect::<Vec<_>>(), modo.contains('c'), modo.contains('a')); }
+        ["--foto", pasta, destino, ref resto @ ..] => { teste(); let _ = janela::fotos(pasta, destino, telas(resto)); }
+        ref resto => if let Some(p) = da_tv(resto) { casa::abrir(Pedido::Tv(p), None); },
+    }
 }

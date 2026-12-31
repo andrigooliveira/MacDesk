@@ -12,7 +12,7 @@ Ela **cobre** a área de trabalho do Windows, sem esconder nem mudar nada nela. 
 - Copiar, mover, renomear e apagar com janela própria: andamento com pausa, perguntas de conflito e Ctrl+Z. O que não cabe na Lixeira nunca é apagado de vez sem perguntar.
 - Executar próprio no Win+R: sugere programas, pastas e recentes, e mostra os erros nele mesmo.
 - Pastas abrem no explorador padrão (o MacFiles, se for o caso).
-- Widgets, como o MacTV, ficam por cima dela.
+- MacTV dentro: o widget que troca entre conjuntos de telas, com editor, atalhos e som. O MacTV separado, se houver, sai e deixa os cenários para este.
 
 ## Usar
 

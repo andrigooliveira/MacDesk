@@ -293,7 +293,7 @@ impl Painel {
         chave(l(4), m.principal, !m.principal);
         let y = c.y + c.h + 14.0;
         botao(&mut r, area(x, y, 190.0, 32.0), "Identificar os monitores", false, Toque::Identificar);
-        if unsafe { FindWindowW(w!("MacTV"), None) }.is_ok() { botao(&mut r, area(x + 198.0, y, 170.0, 32.0), "Cenários de telas…", false, Toque::Cenarios); }
+        botao(&mut r, area(x + 198.0, y, 170.0, 32.0), "Cenários de telas…", false, Toque::Cenarios);
         r
     }
     /// O papel deste monitor em miniatura, encaixado como na tela de verdade.
@@ -433,7 +433,7 @@ unsafe fn tocar(q: Toque) {
             }
             Toque::Principal => { let a = Ajuste { aparelho: p.telas[p.qual].aparelho.clone(), muda: Muda::Principal }; mudar(move || telas::mudar(&a, false), true); }
             Toque::Identificar => for (n, t) in p.telas.iter().enumerate() { numero(n + 1, t); },
-            Toque::Cenarios => { janela::no_mactv(2); }
+            Toque::Cenarios => { crate::casa::pedir_tv(crate::tv::janela::Pedido::Cenarios); }
             _ => {}
         }
         if let Some(p) = dele() { p.sobre = None; pintar(p, None); }

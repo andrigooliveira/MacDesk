@@ -3,9 +3,9 @@
 use crate::ajustes::tema_claro;
 use crate::janela::Fazer;
 use crate::tela::*;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap;
 use windows::Win32::Graphics::Gdi::*;
@@ -20,9 +20,12 @@ pub type Figura = Rc<(u32, u32, Vec<u8>)>;
 pub type Filhos = Rc<dyn Fn() -> Vec<Item>>;
 /// Texto vazio vira risco.
 #[derive(Clone)]
-pub struct Item { pub icone: &'static str, pub figura: Option<Figura>, pub texto: String, pub ponta: String, pub marcado: bool, pub inativo: bool, pub filhos: Option<Filhos>, pub acao: Fazer }
+pub struct Item { pub icone: &'static str, pub figura: Option<Figura>,
+    /// As duas cores e o simbolo de um cenario do MacTV.
+    pub azulejo: Option<((u32, u32), &'static str)>,
+    pub texto: String, pub ponta: String, pub marcado: bool, pub inativo: bool, pub filhos: Option<Filhos>, pub acao: Fazer }
 impl Item { fn serve(&self) -> bool { !self.texto.is_empty() && !self.inativo } }
-pub fn item(icone: &'static str, texto: impl Into<String>, marcado: bool, acao: Fazer) -> Item { Item { icone, figura: None, texto: texto.into(), ponta: String::new(), marcado, inativo: false, filhos: None, acao } }
+pub fn item(icone: &'static str, texto: impl Into<String>, marcado: bool, acao: Fazer) -> Item { Item { icone, figura: None, azulejo: None, texto: texto.into(), ponta: String::new(), marcado, inativo: false, filhos: None, acao } }
 pub fn pai(icone: &'static str, texto: impl Into<String>, filhos: Filhos) -> Item { Item { filhos: Some(filhos), ..item(icone, texto, false, Fazer::Nada) } }
 pub fn risco() -> Item { item("", "", false, Fazer::Nada) }
 /// Tira os riscos das pontas e os repetidos.
@@ -44,7 +47,8 @@ const ESPERA: usize = 2;
 
 struct Nivel { h: isize, itens: Vec<Item>, figuras: Vec<Option<ID2D1Bitmap>>, onde: POINT, k: f32, w: f32, a: f32, sobre: Option<usize>, aberto: Option<usize> }
 struct Aberto { tela: Tela, niveis: Vec<Nivel>, claro: bool, espera: Option<(usize, usize)>, prazo: Option<Instant>, fim: Option<Fazer> }
-static MENU: AtomicIsize = AtomicIsize::new(0);
+// Um por linha de execucao: cada modulo tem a sua.
+thread_local! { static MENU: Cell<isize> = const { Cell::new(0) }; }
 
 fn medir(d: &Tela, itens: &[Item]) -> (f32, f32) {
     let w = itens.iter().map(|i| RECUO + d.medida(&i.texto, 13.0, false) + if i.ponta.is_empty() { 0.0 } else { 28.0 + d.medida(&i.ponta, 12.0, false) } + if i.marcado || i.filhos.is_some() { 30.0 } else { 0.0 } + 11.0).fold(200.0f32, f32::max).min(420.0).ceil();
@@ -72,7 +76,7 @@ fn desenhar(d: &Tela, itens: &[Item], figuras: &[Option<ID2D1Bitmap>], w: f32, h
         if em { d.cheio(a, 8.0, t.destaque); }
         let (cor, fraca) = if em { (tinta(0xFFFFFFFF), tinta(0xC0FFFFFF)) } else if i.inativo && !(n == 0 && !i.icone.is_empty()) { (t.fraco, t.fraco) } else { (t.texto, t.fraco) };
         let q = area(a.x + 9.0, a.y + 6.0, 18.0, 18.0);
-        if !i.icone.is_empty() { d.colorido(i.icone, q); } else if let Some(Some(b)) = figuras.get(n) { d.por(b, q, if i.inativo { 0.5 } else { 1.0 }); }
+        if let Some((c, s)) = i.azulejo { d.azulejo(q, c, s); } else if !i.icone.is_empty() { d.colorido(i.icone, q); } else if let Some(Some(b)) = figuras.get(n) { d.por(b, q, if i.inativo { 0.5 } else { 1.0 }); }
         let mut dir = a.x + a.w - 11.0;
         if i.marcado { d.simbolo("\u{E73E}", area(dir - 14.0, a.y, 14.0, a.h), 12.0, cor); dir -= 24.0; }
         if i.filhos.is_some() { d.simbolo("\u{E76C}", area(dir - 10.0, a.y, 12.0, a.h), 9.0, fraca); dir -= 22.0; }
@@ -87,7 +91,7 @@ pub fn foto(arquivo: &str, d: &Tela, itens: &[Item], claro: bool) -> windows::co
     foto_bmp(arquivo, (w * 1.5) as i32, (h * 1.5) as i32, |dc, a, b| { let _ = d.pintar(dc, a, b, 1.5, tinta(0xFF5B7C99), || desenhar(d, itens, &prontas, w, h, Some(1), claro)); })
 }
 
-unsafe fn aberto<'a>() -> Option<&'a mut Aberto> { unsafe { (GetWindowLongPtrW(HWND(MENU.load(SeqCst) as *mut _), GWLP_USERDATA) as *mut Aberto).as_mut() } }
+unsafe fn aberto<'a>() -> Option<&'a mut Aberto> { unsafe { (GetWindowLongPtrW(HWND(MENU.get() as *mut _), GWLP_USERDATA) as *mut Aberto).as_mut() } }
 unsafe fn pintar(m: &Aberto, n: usize, onde: Option<POINT>) {
     let Some(v) = m.niveis.get(n) else { return };
     unsafe { entregar_desenho(HWND(v.h as *mut _), &m.tela, (v.w * v.k).ceil() as i32, (v.a * v.k).ceil() as i32, v.k, onde, || desenhar(&m.tela, &v.itens, &v.figuras, v.w, v.a, v.sobre, m.claro)); }
@@ -182,7 +186,7 @@ unsafe fn rodar(itens: Vec<Item>, prazo: Option<Duration>) -> Fazer {
         let mut m = Box::new(Aberto { tela, niveis: vec![n], claro: tema_claro(), espera: None, prazo: prazo.map(|p| Instant::now() + p), fim: None });
         if prazo.is_some() { m.niveis[0].sobre = Some(2); }
         SetWindowLongPtrW(j, GWLP_USERDATA, &mut *m as *mut Aberto as isize);
-        MENU.store(j.0 as isize, SeqCst);
+        MENU.set(j.0 as isize);
         pintar(&m, 0, Some(onde));
         let _ = ShowWindow(j, SW_SHOW);
         let _ = SetForegroundWindow(j);
@@ -197,7 +201,7 @@ unsafe fn rodar(itens: Vec<Item>, prazo: Option<Duration>) -> Fazer {
             DispatchMessageW(&g);
         }
         let r = aberto().and_then(|m| { podar(m, 0); m.fim.take() }).unwrap_or(Fazer::Nada);
-        MENU.store(0, SeqCst);
+        MENU.set(0);
         SetWindowLongPtrW(j, GWLP_USERDATA, 0);
         let _ = ReleaseCapture();
         let _ = DestroyWindow(j);
@@ -208,7 +212,7 @@ unsafe fn rodar(itens: Vec<Item>, prazo: Option<Duration>) -> Fazer {
 
 unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
-        let Some(e) = aberto().filter(|_| MENU.load(SeqCst) == h.0 as isize) else { return DefWindowProcW(h, m, w, l) };
+        let Some(e) = aberto().filter(|_| MENU.get() == h.0 as isize) else { return DefWindowProcW(h, m, w, l) };
         let ponto = |e: &Aberto| POINT { x: e.niveis[0].onde.x + (l.0 as i16) as i32, y: e.niveis[0].onde.y + ((l.0 >> 16) as i16) as i32 };
         match m {
             WM_MOUSEMOVE => {

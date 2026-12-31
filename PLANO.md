@@ -8,13 +8,13 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 - Dentro do programa, um módulo chama o outro direto: nada de arquivos de recado, atalhos cruzados ou procurar a janela do outro app.
 - Um só de cada: desenho (`tela.rs`, hoje com quatro cópias diferentes), menus, tema, ajustes, ícone na bandeja, escuta da tecla Windows, atualização e instalador.
 - O app antigo só sai do PC quando o módulo fizer tudo o que ele faz hoje e tiver passado um tempo em uso. Os ajustes da pessoa são trazidos.
-- Uma falha não pode levar tudo junto: hoje um erro fecha o programa inteiro (`panic = "abort"`). Antes de juntar o segundo módulo, o erro de um fica nele, e o programa se reabre sozinho se cair.
+- Uma falha não pode levar tudo junto: se o programa cair, ele se abre de novo. O módulo que quebra três vezes em cinco minutos fica de fora, e os outros seguem (`casa.rs`).
 
 ## Ordem
 
 | Etapa | O que entra | Hoje | Linhas |
 |---|---|---|---|
-| 1 | Base comum e MacTV | Rust | 2.300 |
+| 1 ✓ | Base comum e MacTV | Rust | 2.300 |
 | 2 | MacTask | Rust | 3.700 |
 | 3 | MacView | .NET | 4.600 |
 | 4 | MacSnap | .NET | 7.900 |

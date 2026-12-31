@@ -31,7 +31,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 use windows_numerics::Matrix3x2;
 
-const PEDIDO: u32 = WM_APP + 1; const IMAGEM: u32 = WM_APP + 2; const MUDOU: u32 = WM_APP + 3; const LIXO: u32 = WM_APP + 4; const NOMEAR: u32 = WM_APP + 5;
+const PEDIDO: u32 = WM_APP + 1; const IMAGEM: u32 = WM_APP + 2; const MUDOU: u32 = WM_APP + 3; const LIXO: u32 = WM_APP + 4; const NOMEAR: u32 = WM_APP + 5; const DESCEU: u32 = WM_APP + 6;
 const RELER: usize = 1; const REFAZER: usize = 2; const ANDAR: usize = 3; const PAPEL: usize = 4; const DESCER: usize = 5; const FRENTE: usize = 6; const AQUECER: usize = 7;
 const BRANCO: Tinta = tinta(0xFFFFFFFF);
 const MARGEM: f32 = 12.0;
@@ -64,7 +64,7 @@ const JANELA: &str = "S|M4.5,3H19.5A2.5,2.5 0 0 1 22,5.5V18.5A2.5,2.5 0 0 1 19.5
 pub const DESFAZER: &str = "O~2.8|M8.4,4.6L4,9L8.4,13.4M4.4,9H14.5A5,5 0 0 1 14.5,19H9";
 
 static ESTADO: AtomicIsize = AtomicIsize::new(0);
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Pedido { Ligar, Iniciar, Desligar, Executar }
 
 /// O que esta debaixo do mouse enquanto se arrasta: a chave e o caminho de um item, ou o fundo.
@@ -157,7 +157,7 @@ impl Estado {
     /// O widget do MacTV: icone novo nao nasce embaixo dele.
     fn widget(&self) -> Option<RECT> {
         if TESTE.load(SeqCst) { return None; }
-        unsafe { let h = FindWindowW(w!("MacTV"), None).ok().filter(|h| IsWindowVisible(*h).as_bool())?; let mut r = RECT::default(); GetWindowRect(h, &mut r).ok()?; Some(r) }
+        crate::tv::janela::no_lugar()
     }
     fn dispor(&mut self, anda: bool) {
         if self.janelas.is_empty() { return; }
@@ -455,7 +455,7 @@ pub enum Fazer { Nada, Abrir, AbrirCom, Recortar, Copiar, Caminho, Renomear, Apa
 /// Uma opcao do Windows ou de outro programa, no nosso desenho.
 fn de_fora(n: &Rc<Nativo>, c: Cru, acao: fn(u32) -> Fazer) -> menu::Item {
     let filhos = c.sub.map(|r| { let n = n.clone(); Rc::new(move || n.de_dentro(r).into_iter().map(|c| de_fora(&n, c, acao)).collect()) as menu::Filhos });
-    menu::Item { icone: "", figura: c.figura.map(Rc::new), texto: c.texto, ponta: c.ponta, marcado: c.marcado, inativo: c.inativo, filhos, acao: acao(c.id) }
+    menu::Item { icone: "", azulejo: None, figura: c.figura.map(Rc::new), texto: c.texto, ponta: c.ponta, marcado: c.marcado, inativo: c.inativo, filhos, acao: acao(c.id) }
 }
 /// As de fora, separadas: abrir com, enviar para e novo tem lugar certo; as dos programas ficam a vista; o resto, em "Mais opções".
 #[derive(Default)]
@@ -504,8 +504,9 @@ pub unsafe fn provar(muda: impl FnOnce() -> Option<telas::Antes>, grava: bool) -
     if unsafe { menu::confirmar(TELA, "Manter a tela assim?", "Manter", "Voltar como estava", 15) } { !grava || telas::firmar() } else { telas::voltar(&antes) }
 }
 pub fn papel_mudou() { if let Some(e) = unsafe { da() } { unsafe { SetTimer(Some(alca(e.h)), PAPEL, 300, None); } } }
-/// Abre uma das janelas do MacTV.
-pub fn no_mactv(n: usize) { unsafe { if let Ok(t) = FindWindowW(w!("MacTV"), None) { let _ = AllowSetForegroundWindow(ASFW_ANY); let _ = PostMessageW(Some(t), WM_APP + 3, WPARAM(n), LPARAM(0)); } } }
+static CONTROLE: AtomicIsize = AtomicIsize::new(0);
+/// O widget foi para o fundo, e a area precisa ficar embaixo dele.
+pub fn widget_desceu() { let h = CONTROLE.load(SeqCst); if h != 0 { unsafe { let _ = PostMessageW(Some(alca(h)), DESCEU, WPARAM(0), LPARAM(0)); } } }
 fn itens_do_menu(e: &Estado, n: Option<&Rc<Nativo>>) -> Vec<menu::Item> {
     let i = |icone, texto: &str, ponta: &str, f| menu::Item { ponta: ponta.into(), ..item(icone, texto, false, f) };
     let f = n.map(separar).unwrap_or_default();
@@ -540,7 +541,7 @@ fn itens_do_menu(e: &Estado, n: Option<&Rc<Nativo>>) -> Vec<menu::Item> {
     v.extend([risco(), item(CAMADAS, "Usar pilhas", e.aj.pilhas, Fazer::Pilhas), pai(REGUAS, "Organizar por", Rc::new(move || ordem.clone())), pai(MEDIDA, "Tamanho dos ícones", Rc::new(move || tamanho.clone())), i(GIRAR, "Atualizar", "F5", Fazer::Reler), risco()]);
     v.extend(f.vista);
     v.extend([risco(), i(FIGURA, "Papel de parede…", "", Fazer::Papel), i(TELA, "Telas…", "", Fazer::Telas), i(ABRIR, "Executar…", "Win+R", Fazer::Executar)]);
-    if e.widget().is_some() { v.push(i(PROGRAMAS, "Personalizar widget…", "", Fazer::Widget)); }
+    v.push(i(PROGRAMAS, if crate::tv::janela::aberto() { "Personalizar widget…" } else { "Widget de telas…" }, "", Fazer::Widget));
     v.push(risco());
     v.extend(mais);
     v.push(i(DESFAZER, "Voltar à área do Windows", "", Fazer::Voltar));
@@ -610,7 +611,7 @@ unsafe fn fazer(h: HWND, f: Fazer, p: POINT) {
             Fazer::Executar => crate::executar::abrir(),
             Fazer::Papel => ajustar::abrir(ajustar::Pagina::Papel),
             Fazer::Telas => ajustar::abrir(ajustar::Pagina::Telas),
-            Fazer::Widget => no_mactv(3),
+            Fazer::Widget => crate::casa::pedir_tv(if crate::tv::janela::aberto() { crate::tv::janela::Pedido::Widget } else { crate::tv::janela::Pedido::Cenarios }),
             Fazer::Reler => e.reler(),
             Fazer::Voltar => desligar(e),
         }
@@ -632,7 +633,7 @@ pub unsafe fn copiar_texto(h: HWND, t: &str) {
 
 fn ligar(e: &mut Estado) { e.aj.ligada = true; e.aj.guardar(); ajustes::abrir_junto(true); }
 /// A area do Windows ja esta embaixo: basta sair.
-fn desligar(e: &mut Estado) { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(false); unsafe { let _ = PostMessageW(Some(alca(e.h)), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
+fn desligar(e: &mut Estado) { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::tv_ligada()); unsafe { let _ = PostMessageW(Some(alca(e.h)), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
 
 fn monitores(e: &Estado) -> Vec<Monitor> {
     let v = papel::monitores(e.fonte.as_ref());
@@ -687,7 +688,7 @@ pub fn abrir(pedido: Pedido, ensaio: Option<(String, Vec<RECT>)>) -> windows::co
         let aj = Ajustes::abrir();
         let mut e = Box::new(Estado::novo(aj, ensaio.as_ref().map_or_else(casco::pastas, |x| vec![x.0.clone()]), ensaio.as_ref().map_or(vec![], |x| x.1.clone())));
         match pedido {
-            Pedido::Desligar => { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(false); return Ok(()); }
+            Pedido::Desligar => { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::tv_ligada()); return Ok(()); }
             Pedido::Executar => return Ok(()),
             Pedido::Iniciar if !e.aj.ligada && ensaio.is_none() => return Ok(()),
             Pedido::Ligar => ligar(&mut e),
@@ -701,6 +702,7 @@ pub fn abrir(pedido: Pedido, ensaio: Option<(String, Vec<RECT>)>) -> windows::co
         // Nunca aparece; recebe os avisos do Windows, e nao depende do Explorer.
         let h = CreateWindowExW(WS_EX_TOOLWINDOW, controle, w!("MacDesk"), WS_POPUP, 0, 0, 0, 0, None, None, Some(eu.into()), None)?;
         e.h = h.0 as isize;
+        CONTROLE.store(e.h, SeqCst);
         if !TESTE.load(SeqCst) { crate::tecla::escutar(h, PEDIDO, 3); }
         e.oficina = Some(casco::oficina(h, IMAGEM));
         let mut vigiadas = e.pastas.clone();
@@ -794,6 +796,7 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
             IMAGEM => { let c = Box::from_raw(l.0 as *mut Chegada); e.chegou(*c); }
             MUDOU => { SetTimer(Some(h), if w.0 < e.pastas.len() { RELER } else { PAPEL }, if w.0 < e.pastas.len() { 120 } else { 700 }, None); }
             LIXO => { let c = casco::lixeira_cheia(); if c != e.cheia { e.cheia = c; e.sujar_este(&LIXEIRA.to_lowercase()); } }
+            DESCEU => { SetTimer(Some(h), DESCER, 40, None); }
             NOMEAR => if e.caixa == l.0 { e.nomeou(w.0 == 1); },
             WM_TIMER => match w.0 {
                 RELER => { parar(RELER); e.reler(); }
@@ -824,6 +827,7 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
             WM_SETTINGCHANGE => { if w.0 == SPI_SETDESKWALLPAPER.0 as usize { SetTimer(Some(h), PAPEL, 400, None); } else { SetTimer(Some(h), REFAZER, 400, None); SetTimer(Some(h), RELER, 500, None); } }
             WM_CLOSE => { let _ = DestroyWindow(h); }
             WM_DESTROY => {
+                CONTROLE.store(0, SeqCst);
                 e.saindo = true;
                 let v: Vec<isize> = e.janelas.iter().map(|j| j.h).collect();
                 for j in v { let _ = RevokeDragDrop(alca(j)); let _ = DestroyWindow(alca(j)); }

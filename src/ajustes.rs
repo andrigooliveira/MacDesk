@@ -31,6 +31,9 @@ pub fn abrir_junto(ligar: bool) {
     }
 }
 
+/// Um app que virou modulo nao abre mais sozinho. Diz se ele abria.
+pub fn tirar_do_inicio(app: &str) -> bool { !TESTE.load(SeqCst) && unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, PCWSTR(largo(RUN).as_ptr()), PCWSTR(largo(app).as_ptr())).is_ok() } }
+
 /// Onde um icone foi posto: o monitor, a coluna contada da direita e a linha.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Guardado { pub monitor: String, pub col: i32, pub lin: i32 }
@@ -69,7 +72,7 @@ impl Ajustes {
         }
         a
     }
-    fn pasta() -> PathBuf { if TESTE.load(SeqCst) { std::env::temp_dir().join("MacDesk-teste") } else { PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("MacDesk") } }
+    pub fn pasta() -> PathBuf { if TESTE.load(SeqCst) { std::env::temp_dir().join("MacDesk-teste") } else { PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("MacDesk") } }
     pub fn abrir() -> Ajustes { Ajustes::ler(&std::fs::read_to_string(Self::pasta().join("area.txt")).unwrap_or_default()) }
     /// Escreve ao lado e troca: uma queda no meio nao perde os lugares.
     pub fn guardar(&self) {

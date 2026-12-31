@@ -14,10 +14,11 @@ pub type Tinta = D2D1_COLOR_F;
 pub const fn tinta(c: u32) -> Tinta { Tinta { a: (c >> 24) as f32 / 255.0, r: (c >> 16 & 255) as f32 / 255.0, g: (c >> 8 & 255) as f32 / 255.0, b: (c & 255) as f32 / 255.0 } }
 
 #[derive(Clone, Copy)]
-pub struct Tema { pub texto: Tinta, pub fraco: Tinta, pub sobre: Tinta, pub destaque: Tinta }
+pub struct Tema { pub fundo: Tinta, pub texto: Tinta, pub fraco: Tinta, pub cartao: Tinta, pub borda: Tinta, pub sobre: Tinta, pub aberto: Tinta, pub trilho: Tinta, pub destaque: Tinta, pub alerta: Tinta, pub lado: Tinta }
 pub fn tema(claro: bool) -> Tema {
     let c = |escuro, cl| tinta(if claro { cl } else { escuro });
-    Tema { texto: c(0xFFFFFFFF, 0xFF1D1D1F), fraco: c(0xA0FFFFFF, 0xA61D1D1F), sobre: c(0x1EFFFFFF, 0x10000000), destaque: tinta(0xFF0A84FF) }
+    Tema { fundo: c(0xFF1E1E20, 0xFFECECEF), texto: c(0xFFFFFFFF, 0xFF1D1D1F), fraco: c(0xA0FFFFFF, 0xA61D1D1F), cartao: c(0x16FFFFFF, 0xB8FFFFFF), borda: c(0x18FFFFFF, 0x18000000),
+        sobre: c(0x1EFFFFFF, 0x10000000), aberto: c(0x30FFFFFF, 0x1C000000), trilho: c(0x40FFFFFF, 0x28000000), destaque: tinta(0xFF0A84FF), alerta: c(0xFFFFB340, 0xFFB25000), lado: c(0xFF262628, 0xFFE2E2E7) }
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -110,6 +111,17 @@ impl Tela {
         }
         Ok(())
     }
+    /// Desenha deslocado e em outra escala, dentro do que ja vale.
+    pub fn em(&self, x: f32, y: f32, k: f32, f: impl FnOnce()) {
+        unsafe {
+            let mut antes = Matrix3x2::default();
+            self.rt.GetTransform(&mut antes);
+            self.rt.SetTransform(&(Matrix3x2::scale(k, k) * Matrix3x2::translation(x, y) * antes));
+            f();
+            self.rt.SetTransform(&antes);
+        }
+    }
+    pub fn cartao(&self, a: Area, t: &Tema) { self.cheio(a, 12.0, t.cartao); self.contorno(a, 12.0, t.borda, 1.0); }
     /// Pontos BGRA ja multiplicados pela transparencia.
     pub fn imagem(&self, w: u32, h: u32, pontos: &[u8]) -> Option<ID2D1Bitmap> {
         let p = D2D1_BITMAP_PROPERTIES { pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED }, dpiX: 96.0, dpiY: 96.0 };
