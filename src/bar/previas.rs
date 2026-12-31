@@ -21,7 +21,7 @@ pub fn fechar() { fechar_grande(); if let Some(a) = ABERTA.take() { for e in a.e
 pub fn segura(p: POINT, caminho: i32) -> bool { ABERTA.with_borrow(|a| a.as_ref().is_some_and(|a| p.x >= a.area.left - 8 && p.x < a.area.right + 8 && p.y >= a.area.top - 8 && p.y < a.area.bottom + caminho)) }
 
 /// Liga uma janela a outra e diz a medida da imagem. Vale para as minimizadas: o Windows guarda a ultima imagem delas.
-fn espelhar(em: Jan, de: isize) -> Option<(isize, i32, i32)> {
+pub fn espelhar(em: Jan, de: isize) -> Option<(isize, i32, i32)> {
     unsafe {
         let e = DwmRegisterThumbnail(em.h(), h(de)).ok()?;
         let t = DwmQueryThumbnailSourceSize(e).unwrap_or_default();
@@ -31,8 +31,8 @@ fn espelhar(em: Jan, de: isize) -> Option<(isize, i32, i32)> {
         None
     }
 }
-fn soltar(e: isize) { unsafe { let _ = DwmUnregisterThumbnail(e); } }
-fn situar(e: isize, onde: RECT, parte: Option<RECT>) { let p = DWM_THUMBNAIL_PROPERTIES { dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_OPACITY | DWM_TNP_VISIBLE | if parte.is_some() { DWM_TNP_RECTSOURCE } else { 0 }, rcDestination: onde, rcSource: parte.unwrap_or_default(), opacity: 255, fVisible: true.into(), ..Default::default() }; unsafe { let _ = DwmUpdateThumbnailProperties(e, &p); } }
+pub fn soltar(e: isize) { unsafe { let _ = DwmUnregisterThumbnail(e); } }
+pub fn situar(e: isize, onde: RECT, parte: Option<RECT>, forca: u8) { let p = DWM_THUMBNAIL_PROPERTIES { dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_OPACITY | DWM_TNP_VISIBLE | if parte.is_some() { DWM_TNP_RECTSOURCE } else { 0 }, rcDestination: onde, rcSource: parte.unwrap_or_default(), opacity: forca, fVisible: true.into(), ..Default::default() }; unsafe { let _ = DwmUpdateThumbnailProperties(e, &p); } }
 /// Onde a imagem fica no cartao e que pedaco dela aparece: de proporcao parecida, preenche cortando a sobra; bem diferente, cabe inteira.
 fn encaixar(w: i32, a: i32, l: f32, c: f32) -> (Area, RECT) {
     let (wf, af) = (w as f32, a as f32);
@@ -85,7 +85,7 @@ fn janela(v: Vec<isize>, onde: RECT, k: f32, mut p: Previa, l: f32) -> windows::
         let Some((q, w, a)) = espelhar(j, *n) else { continue };
         let (o, parte) = encaixar(w, a, l, (l * 0.5625).round());
         let (x, y) = (c.x + DENTRO + o.x, c.y + TITULO + o.y);
-        situar(q, RECT { left: (x * k).round() as i32, top: (y * k).round() as i32, right: ((x + o.w) * k).round() as i32, bottom: ((y + o.h) * k).round() as i32 }, Some(parte));
+        situar(q, RECT { left: (x * k).round() as i32, top: (y * k).round() as i32, right: ((x + o.w) * k).round() as i32, bottom: ((y + o.h) * k).round() as i32 }, Some(parte), 255);
         e.push(q);
     }
     j.mostrar(false);
@@ -103,7 +103,7 @@ fn abrir_grande(de: isize, mon: Monitor, base: i32) {
     let Ok(j) = peca::abrir(Molde { titulo: "MacBar Visão".into(), onde: RECT { left: mon.area.left, top: mon.area.top, right: mon.area.left + 1, bottom: mon.area.top + 1 }, k: mon.k, modo: Modo::Placa, passa: true, oculta: false, casa: CASA, ..Default::default() }, Nada) else { return };
     let Some((e, w, a)) = espelhar(j, de) else { return j.fechar() };
     let r = grande(w, a, mon, base);
-    situar(e, RECT { left: 0, top: 0, right: larg(r), bottom: r.bottom - r.top }, None);
+    situar(e, RECT { left: 0, top: 0, right: larg(r), bottom: r.bottom - r.top }, None, 255);
     redonda(j);
     unsafe { use windows::Win32::UI::WindowsAndMessaging::*; let _ = SetWindowPos(j.h(), None, r.left, r.top, larg(r), r.bottom - r.top, SWP_NOACTIVATE | SWP_NOZORDER); }
     GRANDE.set(Some(Grande { de, j, espelho: e }));

@@ -48,10 +48,11 @@ Ainda sem teste ao vivo:
 - [ ] Dock: animação genie, vidro e desfoque, uma por monitor, espaço reservado quando nunca some, avisos do Windows nos números.
 - [x] Barra do topo: menus, relógio, bandeja com arrastar, ilha da música, som, rede, bateria, recolher e lugar reservado (`topo.rs`, `estado.rs`, `bandeja.rs`). Vista só em foto. No ensaio ela não reserva lugar nem lê a bandeja, para não brigar com o MacBar em uso; `MACDESK_BARRA=1` liga os dois.
 - [x] Painéis da barra: central, Wi-Fi, Bluetooth, som, avisos com calendário e música (`painel.rs`, `som.rs`, `redes.rs`, `avisos.rs`). Vistos só em foto, com dados inventados; a leitura deste PC foi conferida. Falta provar ao vivo: ligar e desligar rádios, conectar em rede nova, conectar um fone, tirar avisos, abrir com o mouse na ilha, a capa e o tempo da música.
-- [ ] Barra: avisos na ilha (volume, bateria, microfone), vidro e desfoque, menus juntos aos do programa, atalhos e o aviso de versão nova.
+- [x] Avisos na ilha: volume, bateria, fones e controles, quem usa o microfone (`estado.rs`, `microfone.rs`). Vistos só em foto. Falta provar ao vivo: o volume pelas teclas, conectar um fone, um programa com o microfone aberto.
+- [ ] Barra: vidro e desfoque, menus juntos aos do programa, atalhos e o aviso de versão nova.
 - [x] Menu Iniciar e busca (`iniciar.rs`, `busca.rs`, `tecla.rs`): fixados que se arrastam, todos os aplicativos, arquivos recentes, contas, ajustes, arquivos pelo índice do Windows e a web. Vistos só em foto. Falta provar ao vivo: a tecla Windows sozinha, Ctrl+Esc e o atalho da busca (só ligam fora do ensaio), abrir, arrastar, os menus, o foco e a energia.
-- [ ] Mission Control.
-- [ ] Timer e pomodoro pela busca: junto com os avisos na ilha, que é onde aparecem.
+- [x] Mission Control (`missao.rs`): botão direito da dock e Win+F3. Só o arranjo e o desenho da frente foram conferidos; as miniaturas ao vivo, o voo, o foco entre monitores e o atalho ainda não.
+- [x] Timer e pomodoro pela busca, com a contagem na ilha e no painel dela (`timer.rs`). Falta ouvir o som do fim.
 - [ ] Ajustes, troca de ícones e cópia de segurança.
 - [ ] Esconder a barra do Windows, com a volta dela garantida se o programa cair.
 

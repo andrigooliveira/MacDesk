@@ -67,6 +67,24 @@ pub fn mandar(v: &[(VIRTUAL_KEY, bool)]) -> bool {
     let t: Vec<INPUT> = v.iter().map(|(k, solta)| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: *k, dwFlags: if *solta { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) } | if *k == VK_LWIN || *k == VK_RWIN { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) }, dwExtraInfo: NOSSA, ..Default::default() } } }).collect();
     unsafe { SendInput(&t, size_of::<INPUT>() as i32) as usize == t.len() }
 }
+/// Como se le: "Ctrl+Alt+Espaço". Vazio quando nao ha.
+pub fn nome(t: &str) -> String {
+    let v: Vec<u32> = t.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+    let [m, k] = v[..] else { return String::new() };
+    if k == 0 { return String::new(); }
+    let antes: String = [(8, "Win+"), (2, "Ctrl+"), (1, "Alt+"), (4, "Shift+")].iter().filter(|x| m & x.0 != 0).map(|x| x.1).collect();
+    let tecla = match k {
+        0x20 => "Espaço".into(), 0x13 => "Pause".into(), 0x70..=0x87 => format!("F{}", k - 0x6F),
+        k => unsafe {
+            // Pontuacao e acentos: o simbolo da tecla. O bit alto so avisa que e um acento.
+            let s = char::from_u32(MapVirtualKeyW(k, MAPVK_VK_TO_CHAR) & 0xFFFF).filter(|c| *c > ' ' && (0xBA..=0xE2).contains(&k));
+            let mut b = [0u16; 64];
+            let longe = matches!(k, 0x21..=0x2E | 0x5D | 0x6F);
+            match s { Some(c) => c.to_string(), None => { GetKeyNameTextW((MapVirtualKeyW(k, MAPVK_VK_TO_VSC) << 16) as i32 | if longe { 1 << 24 } else { 0 }, &mut b); crate::ajustes::de_largo(&b) } }
+        },
+    };
+    antes + &tecla
+}
 /// "modificadores,tecla". Uma tecla de escrever sozinha pararia de funcionar em todos os programas.
 fn atalho(t: &str) -> Option<(HOT_KEY_MODIFIERS, u32)> {
     let (m, k) = t.split_once(',')?;
@@ -76,7 +94,8 @@ fn atalho(t: &str) -> Option<(HOT_KEY_MODIFIERS, u32)> {
 /// Linha so para isto: o Windows espera por ela a cada tecla. O aviso volta como um atalho registrado porque so assim a janela que se abre pode receber o foco.
 pub fn ligar() {
     if LINHA.load(SeqCst) != 0 { return; }
-    let (dono, busca) = (ajustes::sim("OwnStart"), atalho(&ajustes::txt("SearchHotkey")));
+    let dono = ajustes::sim("OwnStart");
+    let atalhos = ["SearchHotkey", "MissionHotkey"].map(|n| atalho(&ajustes::txt(n)));
     crate::casa::linha("bar", move || unsafe {
         let mut m = MSG::default();
         // Cria a fila de mensagens antes de alguem mandar parar.
@@ -84,10 +103,10 @@ pub fn ligar() {
         LINHA.store(GetCurrentThreadId(), SeqCst);
         let n = NENHUMA.0 as u32;
         let g = if dono && RegisterHotKey(None, 1, MOD_WIN | MOD_NOREPEAT, n).is_ok() && RegisterHotKey(None, 2, MOD_CONTROL | MOD_NOREPEAT, n).is_ok() { SetWindowsHookExW(WH_KEYBOARD_LL, Some(tecla), GetModuleHandleW(None).ok().map(Into::into), 0).ok() } else { None };
-        if let Some((m, k)) = busca { let _ = RegisterHotKey(None, 3, m | MOD_NOREPEAT, k); }
-        while GetMessageW(&mut m, None, 0, 0).as_bool() { if m.message == WM_HOTKEY { let inicio = m.wParam.0 != 3; super::entregar(Box::new(move || iniciar::alternar(inicio))); } }
+        for (i, a) in atalhos.into_iter().enumerate() { if let Some((m, k)) = a { let _ = RegisterHotKey(None, 3 + i as i32, m | MOD_NOREPEAT, k); } }
+        while GetMessageW(&mut m, None, 0, 0).as_bool() { if m.message == WM_HOTKEY { let i = m.wParam.0; super::entregar(Box::new(move || match i { 4 => super::missao::alternar(), i => iniciar::alternar(i != 3) })); } }
         if let Some(g) = g { let _ = UnhookWindowsHookEx(g); }
-        for i in 1..4 { let _ = UnregisterHotKey(None, i); }
+        for i in 1..5 { let _ = UnregisterHotKey(None, i); }
         LINHA.store(0, SeqCst);
     });
 }
@@ -117,5 +136,6 @@ mod testes {
         // Ctrl+Shift+Esc e o gerenciador de tarefas.
         assert_eq!(passar(&[(VK_CONTROL, false), (VK_SHIFT, false), (VK_ESCAPE, false)], false), [Segue; 3]);
     }
+    #[test] fn o_nome_do_atalho() { assert_eq!([nome("3,32"), nome("8,114"), nome("0,0"), nome("")], ["Ctrl+Alt+Espaço", "Win+F3", "", ""]); }
     #[test] fn le_o_atalho() { assert_eq!((atalho("3,32"), atalho("0,65"), atalho("0,112").is_some(), atalho("0,0"), atalho("x")), (Option::Some((HOT_KEY_MODIFIERS(3), 32)), None, true, None, None)); }
 }

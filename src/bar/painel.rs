@@ -27,7 +27,7 @@ use windows::core::GUID;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Qual { Central, Som, Rede, Dentes, Avisos, Musica }
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum A { Voltar, Ir(Qual), Abrir(&'static str), Win(u16), SemFio, Dentes, Aviao, Legendas, Cena(u32), Geral, MudoGeral, Programa(usize), MudoDe(usize), Saida(usize), Procurar, Rede(usize), Mais(usize), Senha, Sozinha, Cancelar, Entrar, Par(usize), Limpar, LimparDe(usize), Tirar(usize), Aviso(usize), Mes(i32), Hoje, Toca(Toque), Fonte, Pular }
+enum A { Voltar, Ir(Qual), Abrir(&'static str), Win(u16), SemFio, Dentes, Aviao, Legendas, Cena(u32), Geral, MudoGeral, Programa(usize), MudoDe(usize), Saida(usize), Procurar, Rede(usize), Mais(usize), Senha, Sozinha, Cancelar, Entrar, Par(usize), Limpar, LimparDe(usize), Tirar(usize), Aviso(usize), Mes(i32), Hoje, Toca(Toque), Fonte, Pular, Pausa, Cancela }
 
 // ---- O que se le ----
 
@@ -180,6 +180,7 @@ thread_local! { static ABERTO: Cell<Option<(Jan, Q, u32)>> = const { Cell::new(N
 const RECADO: usize = 1; const PULAR: usize = 3;
 /// `de`: de qual abertura veio, para o que chega atrasado nao cair no painel seguinte.
 fn com(de: u32, f: impl FnOnce(&mut Painel, Jan) + 'static) { if let Some((j, _, v)) = ABERTO.get() { if v == de && j.viva() { RECADOS.with_borrow_mut(|r| r.push((de, Box::new(f)))); j.avisar(RECADO); } } }
+pub fn redesenhar() { if let Some((j, ..)) = ABERTO.get() { if j.viva() { j.redesenhar(); } } }
 pub fn aberto() -> Option<Q> { ABERTO.get().filter(|a| a.0.viva()).map(|a| a.1) }
 pub fn fechar() { if let Some((j, ..)) = ABERTO.take() { j.fechar(); super::topo::fechou_painel(); } }
 /// O mouse esta no painel, ou no vao entre ele e a barra?
@@ -219,7 +220,7 @@ pub fn abrir(qual: Qual, dono: Q, mon: Monitor, x: i32, topo: i32, meio: bool, f
 impl Painel {
     fn mandar(&mut self, o: Ordem) { self.mandadas += 1; let _ = self.manda.send(o); }
     fn ir(&mut self, q: Qual) { self.qual = q; self.rola = 0.0; self.pede = None; self.b = Botoes::default(); self.mandar(Ordem::Ler(q)); }
-    fn montar(&mut self, f: &mut Folha) { let volta = !self.trilha.is_empty(); let r = match self.qual { Qual::Central => self.central(f), Qual::Som => self.som(f, volta), Qual::Rede => self.rede(f, volta), Qual::Dentes => self.dentes(f, volta), Qual::Avisos => self.avisos(f), Qual::Musica => self.musica(f) }; self.resta = r; }
+    fn montar(&mut self, f: &mut Folha) { let volta = !self.trilha.is_empty(); let r = match self.qual { Qual::Central => self.central(f), Qual::Som => self.som(f, volta), Qual::Rede => self.rede(f, volta), Qual::Dentes => self.dentes(f, volta), Qual::Avisos => self.avisos(f), Qual::Musica => self.ilha(f) }; self.resta = r; }
 
     fn central(&self, f: &mut Folha) -> f32 {
         let (d, x, y) = (&self.d, f.x, f.y);
@@ -451,6 +452,33 @@ impl Painel {
         f.y += c.h;
     }
 
+    /// Tudo o que esta na ilha agora, um embaixo do outro.
+    fn ilha(&self, f: &mut Folha) -> f32 {
+        let (conta, mic) = (super::timer::agora(), super::topo::mic());
+        let mut ja = self.d.musica.is_some() && ajustes::sim("BarMedia");
+        if ja || conta.is_none() && mic.is_none() { ja = true; self.musica(f); }
+        let laranja = tinta(if f.claro { 0xFFA84800 } else { 0xFFFF9F0A });
+        if let Some(c) = conta {
+            if std::mem::replace(&mut ja, true) { f.risco(); }
+            let (x, y) = (f.x + 4.0, f.y);
+            f.d.simbolo("\u{E916}", area(x, y, 28.0, 48.0), 20.0, laranja);
+            f.texto(&if c.pausado() { format!("{} · Pausado", c.nome()) } else { c.nome().into() }, area(x + 40.0, y + 2.0, f.w - 120.0, 16.0), 11.5, false, f.t.fraco);
+            f.texto(&super::timer::escrito(c.falta()), area(x + 40.0, y + 17.0, f.w - 120.0, 30.0), 22.0, true, f.t.texto);
+            f.redondo(f.x + f.w - 70.0, y + 8.0, 32.0, if c.pausado() { "\u{E768}" } else { "\u{E769}" }, A::Pausa, "Pausar ou continuar o timer");
+            f.redondo(f.x + f.w - 36.0, y + 8.0, 32.0, "\u{E711}", A::Cancela, "Cancelar o timer");
+            f.y += 48.0;
+        }
+        if let Some(m) = mic {
+            if ja { f.risco(); }
+            let (x, y) = (f.x + 4.0, f.y);
+            match &m.icone { Some(i) => icones::por(f.d, i, area(x, y + 4.0, 28.0, 28.0), 1.0), None => f.d.simbolo("\u{E720}", area(x, y + 4.0, 28.0, 28.0), 20.0, f.t.texto) }
+            f.texto(&m.nome, area(x + 40.0, y, f.w - 80.0, 19.0), 13.0, true, f.t.texto);
+            f.texto("Usando o microfone", area(x + 40.0, y + 18.0, f.w - 80.0, 16.0), 11.5, false, f.t.fraco);
+            f.d.simbolo("\u{E720}", area(f.x + f.w - 32.0, y, 24.0, 36.0), 14.0, laranja);
+            f.y += 36.0;
+        }
+        0.0
+    }
     fn musica(&self, f: &mut Folha) -> f32 {
         let Some(m) = &self.d.musica else { f.y += 12.0; f.d.texto("Nada tocando", area(f.x, f.y, f.w, 18.0), 13.0, false, Lado::Meio, f.t.fraco); f.y += 30.0; return 0.0 };
         let c = area(f.x + 4.0, f.y + 2.0, 56.0, 56.0);
@@ -544,6 +572,7 @@ impl Painel {
             A::Hoje => self.mes = (self.hoje.0, self.hoje.1),
             A::Toca(t) => { if let (Toque::Pausa, Some(m)) = (t, &mut self.d.musica) { m.toca = !m.toca; } self.mandar(Ordem::Toca(t)); }
             A::Fonte => if let Some(m) = self.d.musica.clone() { peca::adiar(move || { super::topo::dispensar(); fechar(); super::topo::abrir_fonte(m.fonte, m.titulo); }); },
+            A::Pausa => peca::adiar(super::timer::pausar), A::Cancela => peca::adiar(super::timer::cancelar),
             A::Geral | A::Programa(_) | A::Pular | A::Senha => {}
         }
         j.redesenhar();
@@ -650,6 +679,10 @@ pub fn fotos(destino: &str, k: f32, tom: &str) -> windows::core::Result<()> {
         let w = largura(q) + (DENTRO + HALO) * 2.0;
         peca::foto(&format!("{destino}\\painel-{nome}-{tom}.bmp"), &mut p, w, match q { Qual::Musica => 220.0, Qual::Dentes => 330.0, _ => 640.0 }, k, fundo)?;
     }
+    super::timer::de_mentira(true);
+    let mut p = novo(Qual::Musica, mon, manda.clone()); p.d = dados();
+    peca::foto(&format!("{destino}\\painel-timer-{tom}.bmp"), &mut p, largura(Qual::Musica) + (DENTRO + HALO) * 2.0, 290.0, k, fundo)?;
+    super::timer::de_mentira(false);
     let mut p = novo(Qual::Rede, mon, manda);
     p.d.radios = Radios { sem_fio: Some(false), dentes: None, aviao: Some(true) };
     peca::foto(&format!("{destino}\\painel-vazio-{tom}.bmp"), &mut p, 360.0, 220.0, k, fundo)

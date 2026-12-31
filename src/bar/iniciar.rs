@@ -314,7 +314,7 @@ impl Janela {
     }
     fn opcoes(&mut self, a: A, _: Jan) {
         let Some(x) = self.achado(a) else { return };
-        if matches!(x.tipo, Tipo::Conta | Tipo::Web) { return; }
+        if matches!(x.tipo, Tipo::Conta | Tipo::Timer | Tipo::Web) { return; }
         let (da_busca, app) = (matches!(a, A::Achado(_)), x.tipo == Tipo::App);
         // Na busca, os fixados do iniciar vem do arquivo.
         let fixos = if self.inicio { self.fixos.clone() } else { ajustes::fixos_de("inicio.json").unwrap_or_else(ajustes::fixos) };
@@ -398,7 +398,7 @@ impl Janela {
     // ---- O desenho ----
 
     fn icone(&self, d: &Tela, x: &Achado, a: Area, c: Tinta) {
-        let s = match x.tipo { Tipo::Conta => "\u{E8EF}", Tipo::Ajuste => "\u{E713}", Tipo::Web => "\u{E774}", _ => "" };
+        let s = match x.tipo { Tipo::Conta => "\u{E8EF}", Tipo::Timer => "\u{E916}", Tipo::Ajuste => "\u{E713}", Tipo::Web => "\u{E774}", _ => "" };
         if !s.is_empty() { return d.simbolo(s, a, 20.0, c); }
         let i = ICONES.with_borrow(|v| v.get(&x.chave).cloned());
         match i {

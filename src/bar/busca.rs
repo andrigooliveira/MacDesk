@@ -11,7 +11,7 @@ use windows::Win32::UI::Shell::*;
 use windows::core::{BSTR, GUID, HSTRING, PCWSTR, Result};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Tipo { Conta, App, Ajuste, Arquivo, Web }
+pub enum Tipo { Conta, Timer, App, Ajuste, Arquivo, Web }
 /// `chave`: o que abrir. Em uma conta, o resultado.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Achado { pub tipo: Tipo, pub chave: String, pub nome: String, pub detalhe: String }
@@ -99,6 +99,7 @@ pub fn rapidos(texto: &str, apps: &[App], usados: &[Achado]) -> Vec<(&'static st
     if q.is_empty() { return vec![]; }
     let mut r = vec![];
     if let Some(v) = conta(texto) { r.push(("Resultado", achado(Tipo::Conta, numero(v, false), numero(v, true), "Enter copia o resultado"))); }
+    r.extend(super::timer::achar(texto).into_iter().map(|a| ("Timer", a)));
     let mut v: Vec<(f32, &App)> = apps.iter().map(|a| (nota(&a.plano, &q).min(if a.mais.is_empty() { 99.0 } else { nota(a.mais, &q) + 4.0 }) - if usados.iter().any(|u| u.chave == a.a.chave) { 0.5 } else { 0.0 } + if a.desinstala() { 5.0 } else { 0.0 }, a)).filter(|a| a.0 < 50.0).collect();
     v.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.plano.len().cmp(&b.1.plano.len())));
     r.extend(v.into_iter().take(6).map(|a| ("Aplicativos", a.1.a.clone())));
@@ -219,6 +220,7 @@ pub fn abrir(a: &Achado, anota: bool) {
         Tipo::Ajuste => casco::abrir(&format!("ms-settings:{}", a.chave)),
         Tipo::Arquivo if Path::new(&a.chave).is_dir() => programas::abrir(&a.chave),
         Tipo::Arquivo | Tipo::Web => casco::abrir(&a.chave),
+        Tipo::Timer => super::timer::fazer(&a.chave),
         Tipo::Conta => unsafe { crate::janela::copiar_texto(Default::default(), &a.chave) },
     }
 }

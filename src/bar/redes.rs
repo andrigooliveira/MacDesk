@@ -160,6 +160,12 @@ pub fn pareados() -> Vec<Pareado> {
     v.sort_by_key(|p| (!p.ligado, p.nome.to_lowercase()));
     v
 }
+/// Fones, caixas e controles ligados agora. Teclado e mouse dormem e acordam o dia todo, entao ficam de fora.
+pub fn ligados() -> Vec<(GUID, String, &'static str)> {
+    let Ok(f) = BluetoothDevice::GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus::Connected) else { return vec![] };
+    DeviceInformation::FindAllAsyncAqsFilterAndAdditionalProperties(&f, &lista(&[CAIXA, MAIOR, MENOR])).and_then(|a| a.join()).into_iter().flatten()
+        .filter_map(|d| Some((valor(&d, CAIXA)?.GetGuid().ok()?, d.Name().ok()?.to_string(), simbolo(numero(&d, MAIOR).unwrap_or(0), numero(&d, MENOR).unwrap_or(0))))).filter(|d| ["\u{E7F5}", "\u{E7F6}", "\u{E7FC}"].contains(&d.2)).collect()
+}
 /// O nome de um aparelho ligado agora.
 pub fn com_quem() -> Option<String> {
     [BluetoothDevice::GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus::Connected), BluetoothLEDevice::GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus::Connected)].into_iter().flatten()
@@ -184,5 +190,5 @@ mod testes {
         assert!(!Sinal { jeito: 6, ..s("x", 9, "", false) }.simples() && !Sinal { jeito: 10, ..s("x", 9, "", false) }.pede_senha());
     }
     /// So le.
-    #[test] fn le_deste_computador() { let (a, v) = sinais(); let p = pareados(); println!("{:?}, {:?}, {} redes, {} pareados", radios(), a, v.len(), p.len()); assert!(a != Achou::Lendo && v.iter().filter(|s| s.ligada).count() <= 1); }
+    #[test] fn le_deste_computador() { let (a, v) = sinais(); let p = pareados(); let c = Instant::now(); let l = ligados(); println!("{} ligados em {} ms", l.len(), c.elapsed().as_millis()); println!("{:?}, {:?}, {} redes, {} pareados", radios(), a, v.len(), p.len()); assert!(a != Achou::Lendo && v.iter().filter(|s| s.ligada).count() <= 1); }
 }

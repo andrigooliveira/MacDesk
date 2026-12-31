@@ -384,7 +384,7 @@ impl Dock {
         let s = |t: &str| t.to_string();
         let Some(i) = i else {
             let trava = ajustes::sim("LockDock");
-            return vec![("tasks", s("MacTask"), Op::Tarefas), ("gear", s("Configurações do Windows"), Op::Configurar), ("terminal", s("Terminal"), Op::Terminal), ("run", s("Executar…"), Op::Executar), ("", s(""), Op::Nada),
+            return vec![("mission", s("Mission Control"), Op::Missao), ("tasks", s("MacTask"), Op::Tarefas), ("gear", s("Configurações do Windows"), Op::Configurar), ("terminal", s("Terminal"), Op::Terminal), ("run", s("Executar…"), Op::Executar), ("", s(""), Op::Nada),
                 (if trava { "unlock" } else { "lock" }, s(if trava { "Destravar ordem dos ícones" } else { "Travar ordem dos ícones" }), Op::Travar)];
         };
         let c = &self.f.v[i];
@@ -422,6 +422,7 @@ impl Dock {
                 let v = self.fixados(); montar(&mut self.f, &v); self.andar(j); }
             Op::Pasta(i, c, v) => if let Some(x) = self.f.v.get(i) { pilha::por_modo(&x.chave, c, v); },
             Op::Travar => ajustes::por("LockDock", J::Sim(!ajustes::sim("LockDock"))),
+            Op::Missao => peca::adiar(super::missao::alternar),
             Op::Tarefas => crate::casa::pedir_task(),
             Op::Configurar => crate::casco::abrir("ms-settings:"),
             Op::Terminal => crate::casco::abrir("wt.exe"),
@@ -432,7 +433,7 @@ impl Dock {
     fn ler_e_andar(&mut self, j: Jan) { self.ler(j); self.andar(j); }
 }
 #[derive(Clone, Copy)]
-enum Op { Nada, Abrir(usize), Trazer(isize), Encerrar(usize), Fixar(usize), Tirar(usize), Pasta(usize, &'static str, &'static str), Travar, Tarefas, Configurar, Terminal, Executar, Esvaziar }
+enum Op { Nada, Abrir(usize), Trazer(isize), Encerrar(usize), Fixar(usize), Tirar(usize), Pasta(usize, &'static str, &'static str), Travar, Missao, Tarefas, Configurar, Terminal, Executar, Esvaziar }
 
 impl Peca for Dock {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32) { if d.imagens.borrow().len() > self.f.v.len() * 2 + 20 { d.imagens.borrow_mut().clear(); } self.f.pintar(d, w, h, self.desce, &ajustes::tema()); }
@@ -462,7 +463,7 @@ impl Peca for Dock {
                 self.calar(); pilha::fechar();
                 let v = self.opcoes(self.sob());
                 self.menu = true; self.andar(j);
-                peca::adiar(move || { let ops: Vec<Op> = v.iter().map(|o| o.2).collect(); let itens: Vec<Item> = limpar(v.into_iter().enumerate().map(|(i, (d, t, _))| if t.is_empty() { risco() } else { item(desenhos::de(d), t, false, Fazer::Escolha(i)) }).collect()); let r = menu(itens); com(move |d, j| { d.menu = false; d.sobre = false; d.andar(j); if let Some(i) = r { d.fazer(ops[i], j); } }); });
+                peca::adiar(move || { let ops: Vec<Op> = v.iter().map(|o| o.2).collect(); let itens: Vec<Item> = limpar(v.into_iter().enumerate().map(|(i, (d, t, _))| if t.is_empty() { risco() } else { Item { ponta: if d == "mission" { super::tecla::nome(&ajustes::txt("MissionHotkey")) } else { String::new() }, ..item(desenhos::de(d), t, false, Fazer::Escolha(i)) } }).collect()); let r = menu(itens); com(move |d, j| { d.menu = false; d.sobre = false; d.andar(j); if let Some(i) = r { d.fazer(ops[i], j); } }); });
             }
             E::Tema => self.andar(j),
             E::Cru(WM_DESTROY, ..) => { for g in GANCHOS.replace([0; 4]) { unsafe { let _ = UnhookWinEvent(HWINEVENTHOOK(g as *mut _)); } } JANELA.set(0); }

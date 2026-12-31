@@ -22,12 +22,20 @@ fn enumerador() -> Result<IMMDeviceEnumerator> { unsafe { CoCreateInstance(&MMDe
 fn aparelho() -> Result<IAudioEndpointVolume> { unsafe { enumerador()?.GetDefaultAudioEndpoint(eRender, eMultimedia)?.Activate(CLSCTX_ALL, None) } }
 /// De 0 a 1, e se esta mudo.
 pub fn geral() -> Option<(f32, bool)> { let a = aparelho().ok()?; unsafe { Some((a.GetMasterVolumeLevelScalar().ok()?, a.GetMute().ok()?.as_bool())) } }
+/// Avisa na hora em que o volume muda, por qualquer programa ou tecla.
+#[windows::core::implement(windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback)]
+struct Ouvinte(std::sync::mpsc::Sender<()>);
+impl windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback_Impl for Ouvinte_Impl { fn OnNotify(&self, _: *mut AUDIO_VOLUME_NOTIFICATION_DATA) -> Result<()> { let _ = self.0.send(()); Ok(()) } }
+pub struct Escuta(IAudioEndpointVolume, windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback);
+impl Drop for Escuta { fn drop(&mut self) { unsafe { let _ = self.0.UnregisterControlChangeNotify(&self.1); } } }
+/// Vale para a saida em uso agora: ao trocar, e preciso pedir de novo.
+pub fn escutar(quem: std::sync::mpsc::Sender<()>) -> Option<Escuta> { let a = aparelho().ok()?; let o: windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback = Ouvinte(quem).into(); unsafe { a.RegisterControlChangeNotify(&o).ok()?; } Some(Escuta(a, o)) }
 pub fn por_geral(v: f32) { if let Ok(a) = aparelho() { unsafe { let _ = a.SetMasterVolumeLevelScalar(v.clamp(0.0, 1.0), std::ptr::null()); if v > 0.0 { let _ = a.SetMute(false, std::ptr::null()); } } } }
 pub fn mudo_geral() { if let Ok(a) = aparelho() { unsafe { let m = a.GetMute().is_ok_and(|m| m.as_bool()); let _ = a.SetMute(!m, std::ptr::null()); } } }
 pub fn saidas() -> Vec<Saida> { let a = crate::tv::som::atual(); crate::tv::som::saidas().into_iter().map(|(id, nome)| Saida { atual: a.as_ref() == Some(&id), id, nome }).collect() }
 pub fn usar(id: &str) { crate::tv::som::usar(id); }
 
-fn exe_de(pid: u32) -> String {
+pub fn exe_de(pid: u32) -> String {
     unsafe {
         let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return String::new() };
         let (mut b, mut n) = ([0u16; 1024], 1024);
