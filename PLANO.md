@@ -19,7 +19,7 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 | 3 ✓ | MacView | .NET | 4.600 |
 | 4 ✓ | MacSnap | .NET | 7.900 |
 | 5 ✓ | MacFiles | .NET | 8.300 |
-| 6 (escrita; falta o ensaio) | MacBar | .NET | 17.400 |
+| 6 ✓ (instalada em 31/12/2026) | MacBar | .NET | 17.400 |
 
 As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fica por último por ser o maior e o que mais aparece, mas as peças novas do shell (Alt+Tab, avisos) já nascem aqui.
 
@@ -59,9 +59,9 @@ Ainda sem teste ao vivo:
 ### Falta na etapa 6
 
 - Ensaiado com janelas em 31/12/2026, por cima do MacBar separado: menus e painéis da barra, dock (aumento, prévia, menus, esconder), pasta em leque, Iniciar, busca, Mission Control, Ajustes, troca de ícone, salvar em arquivo, genie e vidro. Memória própria: 17 MB ao abrir, até 43 MB depois de usar tudo (Explorer: 64 a 68; MacBar separado: 52 a 60).
-- Só dá para ensaiar com o MacBar separado fechado: esconder a barra do Windows e encerrar o programa à força para ver se ela volta, a bandeja, o lugar reservado, a tecla Windows e os atalhos.
-- Ainda sem ensaio: importar um arquivo de ajustes, imagem própria como ícone, rádios, energia, arrastar na dock e no Iniciar, dock em outro monitor, menus da Adobe, timer.
-- Só depois: ligar no lugar do MacBar separado (`--ligar` com o módulo "bar"), trazer a abertura com o Windows e tirar o antigo do início.
+- Com o MacBar separado fechado: a barra do Windows some e volta (0,3 s depois de encerrar o programa à força), lugar reservado, bandeja à vista, tecla Windows, Ctrl+Esc, busca, Mission Control, Ctrl+Alt+B, importar, imagem própria, arrastar na dock e no Iniciar.
+- Ainda sem ensaio: clicar nos ícones da bandeja, rádios, energia, dock em outro monitor, menus da Adobe, timer, jogo em tela cheia.
+- No PC dele: módulo "bar" ligado em `modulos.txt`; o MacBar separado segue em `D:\Programas\MacBar`, fora do início. A volta está em `saida\volta` (`MacDesk-antes-do-bar.exe`, `MacBar.lnk`, `modulos.txt`, `macbar-ajustes`).
 - Vidro nos menus, aviso de versão nova, idiomas.
 
 ## Exceções
