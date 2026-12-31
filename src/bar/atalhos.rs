@@ -12,7 +12,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Ato { Pasta, Area, Descer, Subir, Colar, Central, Avisos, Ajustes, Busca, Captura, Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), /** Win+setas. */ Encaixa(Seta), /** A janela vai para a tela deste lado. */ Tela(i32), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, Desistir }
+pub enum Ato { Pasta, Area, Descer, Subir, Colar, Central, Avisos, Ajustes, Busca, Captura, Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), /** Win+setas. */ Encaixa(Seta), /** A janela vai para a tela deste lado. */ Tela(i32), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, /** A janela marcada no Alt+Tab. */ Encerrar, Desistir }
 #[derive(Clone, Copy, Default)]
 pub struct Junto { pub win: bool, pub ctrl: bool, pub shift: bool, pub alt: bool }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -44,7 +44,7 @@ impl Olho {
         }
         let repete = self.engolidas.contains(&k.0);
         let ato = if self.alterna && m.alt {
-            match k { VK_ESCAPE => { self.alterna = false; Some(Ato::Desistir) } VK_LEFT | VK_UP => Some(Ato::Andar(-1)), VK_RIGHT | VK_DOWN => Some(Ato::Andar(1)), VK_TAB => Some(Ato::Andar(if m.shift { -1 } else { 1 })), _ => None }
+            match k { VK_ESCAPE => { self.alterna = false; Some(Ato::Desistir) } VK_LEFT | VK_UP => Some(Ato::Andar(-1)), VK_RIGHT | VK_DOWN => Some(Ato::Andar(1)), VK_TAB => Some(Ato::Andar(if m.shift { -1 } else { 1 })), VK_Q | VK_W | VK_DELETE if !m.ctrl && !m.win => Some(Ato::Encerrar), _ => None }
         } else { self.alterna = false; if vale { qual(k, m) } else { None } };
         let Some(a) = ato else { self.engolidas.retain(|e| *e != k.0); return Vez::Segue };
         if !repete { self.engolidas.push(k.0); }
@@ -111,7 +111,7 @@ fn fazer(a: Ato) {
         Ato::Busca => iniciar::alternar(false), Ato::Missao => missao::alternar(), Ato::Colar => colar::alternar(), Ato::Central => topo::cair(false), Ato::Avisos => topo::cair(true),
         Ato::Area => if !descer() { subir(); }, Ato::Descer => { descer(); } Ato::Subir => subir(),
         Ato::Fixo(n) => fixo(n as usize), Ato::Encaixa(s) => encaixe::pedir(Pedido::Seta(s)), Ato::Tela(l) => encaixe::pedir(Pedido::Tela(l)),
-        Ato::Andar(n) => alternar::andar(n), Ato::Escolher => alternar::escolher(), Ato::Desistir => alternar::fechar(),
+        Ato::Andar(n) => alternar::andar(n), Ato::Escolher => alternar::escolher(), Ato::Encerrar => alternar::encerrar(), Ato::Desistir => alternar::fechar(),
         Ato::Som(_) | Ato::Mudo | Ato::Toca(_) => {}
     }
 }
@@ -174,6 +174,14 @@ mod testes {
         o.ver(VK_TAB, false, ALT, true);
         // O Explorer voltou no meio: termina do mesmo jeito. Depois do Esc, soltar o Alt nao escolhe nada.
         assert_eq!([o.ver(VK_RIGHT, false, ALT, false), o.ver(VK_ESCAPE, false, ALT, false), o.ver(VK_ESCAPE, true, ALT, false), o.ver(VK_LMENU, true, ALT, false)], [Vez::Faz(Ato::Andar(1)), Vez::Faz(Ato::Desistir), Vez::Some, Vez::Segue]);
+    }
+    #[test] fn fecha_sem_sair_do_alt_tab() {
+        let mut o = Olho::default();
+        // Fora da lista, Alt+Q e Alt+W sao do programa.
+        assert_eq!(o.ver(VK_Q, false, ALT, true), Vez::Segue);
+        o.ver(VK_TAB, false, ALT, true);
+        // Segurar fecha uma so; Ctrl+Alt+Del segue para o Windows.
+        assert_eq!([o.ver(VK_Q, false, ALT, true), o.ver(VK_Q, false, ALT, true), o.ver(VK_Q, true, ALT, true), o.ver(VK_DELETE, false, ALT, true), o.ver(VK_DELETE, true, ALT, true), o.ver(VK_DELETE, false, Junto { ctrl: true, ..ALT }, true), o.ver(VK_LMENU, true, ALT, true)], [Vez::Faz(Ato::Encerrar), Vez::Some, Vez::Some, Vez::Faz(Ato::Encerrar), Vez::Some, Vez::Segue, Vez::Solta(Ato::Escolher)]);
     }
     #[test] fn o_volume_anda_de_dois_em_dois() { assert!((degrau(0.4999, 1) - 0.52).abs() < 1e-6 && degrau(0.01, -1) == 0.0 && degrau(0.99, 1) == 1.0); }
 }
