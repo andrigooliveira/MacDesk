@@ -100,13 +100,14 @@ pub fn ligar() {
         let mut m = MSG::default();
         // Cria a fila de mensagens antes de alguem mandar parar.
         let _ = PeekMessageW(&mut m, None, 0, 0, PM_NOREMOVE);
+        let _ = RegisterHotKey(None, 5, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_B.0 as u32);
         LINHA.store(GetCurrentThreadId(), SeqCst);
         let n = NENHUMA.0 as u32;
         let g = if dono && RegisterHotKey(None, 1, MOD_WIN | MOD_NOREPEAT, n).is_ok() && RegisterHotKey(None, 2, MOD_CONTROL | MOD_NOREPEAT, n).is_ok() { SetWindowsHookExW(WH_KEYBOARD_LL, Some(tecla), GetModuleHandleW(None).ok().map(Into::into), 0).ok() } else { None };
         for (i, a) in atalhos.into_iter().enumerate() { if let Some((m, k)) = a { let _ = RegisterHotKey(None, 3 + i as i32, m | MOD_NOREPEAT, k); } }
-        while GetMessageW(&mut m, None, 0, 0).as_bool() { if m.message == WM_HOTKEY { let i = m.wParam.0; super::entregar(Box::new(move || match i { 4 => super::missao::alternar(), i => iniciar::alternar(i != 3) })); } }
+        while GetMessageW(&mut m, None, 0, 0).as_bool() { if m.message == WM_HOTKEY { let i = m.wParam.0; super::entregar(Box::new(move || match i { 4 => super::missao::alternar(), 5 => super::original::alternar(), i => iniciar::alternar(i != 3) })); } }
         if let Some(g) = g { let _ = UnhookWindowsHookEx(g); }
-        for i in 1..5 { let _ = UnregisterHotKey(None, i); }
+        for i in 1..6 { let _ = UnregisterHotKey(None, i); }
         LINHA.store(0, SeqCst);
     });
 }

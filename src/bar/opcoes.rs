@@ -140,7 +140,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
             let mut mouse = vec![k("volume", "Mudar o volume, sobre o ícone dele", "Roda do mouse"), k("clock", "Mudar o mês do calendário", "Roda do mouse"), k("gear", "Ver o menu da barra ou da dock", "Botão direito")];
             if ajustes::sim("MiddleClickOpens") { mouse.push(k("window", "Abrir outra janela do programa, na dock", "Botão do meio")); }
             vec![
-                Titulo("Em qualquer lugar"), Grupo(vec![k("start", "Abrir o menu iniciar", "Windows ou Ctrl+Esc"), l("search", "Atalho da busca", C::Tecla("SearchHotkey")), l("mission", "Atalho do Mission Control", C::Tecla("MissionHotkey"))]),
+                Titulo("Em qualquer lugar"), Grupo(vec![k("start", "Abrir o menu iniciar", "Windows ou Ctrl+Esc"), l("search", "Atalho da busca", C::Tecla("SearchHotkey")), l("mission", "Atalho do Mission Control", C::Tecla("MissionHotkey")), k("dock", "Mostrar ou esconder a barra do Windows", "Ctrl+Alt+B")]),
                 Nota("Para trocar os da busca e do Mission Control, clique neles e aperte as teclas. Backspace deixa sem atalho."),
                 Titulo("Na busca"), Grupo(vec![k("cursor", "Escolher um resultado", "↑ e ↓"), k("open", "Abrir o escolhido", "Enter"), k("folder", "Mostrar o arquivo na pasta", "Ctrl+Enter"), k("menu", "Ver mais opções", "Menu"), k("hide", "Limpar o texto ou fechar", "Esc")]),
                 Titulo("No menu iniciar"), Grupo(vec![k("cursor", "Escolher um programa", "Setas"), k("open", "Abrir o escolhido", "Enter"), k("apps", "Trocar entre fixados e todos", "Tab"), k("hide", "Voltar ou fechar", "Esc")]),

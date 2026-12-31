@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod avisos; pub mod baixar; pub mod bandeja; pub mod busca; pub mod copia; pub mod desenhos; pub mod dock; pub mod estado; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod opcoes; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod trocar; pub mod vidro;
+pub mod ajustes; pub mod avisos; pub mod baixar; pub mod bandeja; pub mod busca; pub mod copia; pub mod desenhos; pub mod dock; pub mod estado; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod microfone; pub mod missao; pub mod nomes; pub mod opcoes; pub mod original; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod trocar; pub mod vidro;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -26,9 +26,11 @@ pub fn abrir() {
         // No ensaio, a tecla Windows segue com quem ja a tem.
         if !crate::ajustes::TESTE.load(SeqCst) { tecla::ligar(); }
         if !crate::ajustes::TESTE.load(SeqCst) || std::env::var_os("MACDESK_GENIO").is_some() { genio::ligar(); }
+        original::ligar();
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); peca::drenar(); }
         tecla::desligar();
+        original::desligar();
         genio::desligar();
         for d in d.into_iter().flatten().chain(dock::outras()) { let _ = DestroyWindow(d.h()); }
         APOIO.store(0, SeqCst);

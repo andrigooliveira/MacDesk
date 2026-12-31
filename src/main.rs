@@ -48,6 +48,8 @@ fn main() {
         ["--foto-snap", destino, tema, k] => { teste(); snap::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)); }
         ["--foto-files", destino, tema, k] => { teste(); if let Err(e) = files::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
         ["--foto-bar", destino, tema, k] => { teste(); if let Err(e) = bar::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
+        // So espera o programa terminar para devolver a barra do Windows.
+        ["--vigia", n, ref resto @ ..] => { if *resto == ["teste"] { teste(); } bar::original::vigiar(n); }
         ["--teste", "--bar"] => { teste(); casa::bar(); }
         ["--files"] | ["--pasta"] => casa::pasta(""),
         ["--pasta", c] => casa::pasta(c),

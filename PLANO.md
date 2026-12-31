@@ -19,7 +19,7 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 | 3 ✓ | MacView | .NET | 4.600 |
 | 4 ✓ | MacSnap | .NET | 7.900 |
 | 5 ✓ | MacFiles | .NET | 8.300 |
-| 6 (começado: dock) | MacBar | .NET | 17.400 |
+| 6 (escrita; falta o ensaio) | MacBar | .NET | 17.400 |
 
 As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fica por último por ser o maior e o que mais aparece, mas as peças novas do shell (Alt+Tab, avisos) já nascem aqui.
 
@@ -54,9 +54,17 @@ Ainda sem teste ao vivo:
 - [x] Mission Control (`missao.rs`): botão direito da dock e Win+F3. Só o arranjo e o desenho da frente foram conferidos; as miniaturas ao vivo, o voo, o foco entre monitores e o atalho ainda não.
 - [x] Timer e pomodoro pela busca, com a contagem na ilha e no painel dela (`timer.rs`). Falta ouvir o som do fim.
 - [x] Ajustes (dez seções, com busca), troca de ícones (coleção, imagem própria, SVG) e cópia em arquivo `.macbar`. Falta: vidro nos menus, aviso de versão nova (fica para a atualização única).
-- [ ] Esconder a barra do Windows, com a volta dela garantida se o programa cair.
+- [x] Esconder a barra do Windows (`original.rs`), com a volta garantida: ao fechar, ao cair, ao desligar o PC e, se o programa for encerrado à força, por um vigia (um processo mínimo que só espera por isso). Ctrl+Alt+B mostra e esconde. Provado só com janelas de mentira. No ensaio fica desligado; `MACDESK_ESCONDER=1` liga.
 
-## Exceção
+### Falta na etapa 6
+
+- Ensaio com janelas de verdade de tudo o que está acima, com a tela liberada pela pessoa. Encerrar o programa à força com a barra do Windows escondida e ver se ela volta.
+- Só depois: ligar no lugar do MacBar separado (`--ligar` com o módulo "bar"), trazer a abertura com o Windows e tirar o antigo do início.
+- Vidro nos menus, aviso de versão nova, idiomas.
+
+## Exceções
+
+O vigia da barra do Windows, acima.
 
 O MacTask como administrador abre em um processo à parte, só ele: o resto não deve ter esse poder.
 

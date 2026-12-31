@@ -91,6 +91,7 @@ pub fn abrir(p: Pedido, ensaio: Ensaio) {
         let Ok(h) = CreateWindowExW(WS_EX_TOOLWINDOW, classe(), w!("MacDesk"), WS_POPUP, 0, 0, 0, 0, None, None, Some(eu.into()), None) else { return };
         CASA.store(h.0 as isize, SeqCst);
         amparar();
+        if !ligado("bar") && p != Pedido::Bar { bar::original::sobrou(); }
         atender(p);
         if VIVOS.load(SeqCst) == 0 { return; }
         let mut m = MSG::default();
@@ -177,6 +178,8 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                 atender(if ver { Pedido::Ver } else { Pedido::Files });
                 return LRESULT(1);
             }
+            // O computador vai desligar ou a pessoa vai sair.
+            WM_ENDSESSION if w.0 != 0 => bar::original::socorro(),
             // O ultimo a sair fecha a casa.
             SAIU => if VIVOS.fetch_sub(1, SeqCst) == 1 { PostQuitMessage(0); },
             _ => return DefWindowProcW(h, m, w, l),
@@ -201,6 +204,7 @@ fn caiu(porque: &str) {
     static JA: AtomicBool = AtomicBool::new(false);
     if JA.swap(true, SeqCst) { return; }
     files::socorro();
+    crate::bar::original::socorro();
     crate::bar::genio::socorro();
     let quem = std::thread::current().name().filter(|n| ["area", "view"].contains(n) || MODULOS.contains(n)).unwrap_or("outra").to_string();
     let _ = std::fs::create_dir_all(Ajustes::pasta());

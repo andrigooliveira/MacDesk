@@ -334,7 +334,7 @@ pub fn abrir_fonte(fonte: String, titulo: String) {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Op { Nada, Abrir(&'static str), Tarefas, Ajustes, Dormir, Desligar(&'static str, &'static str), Bloquear, Sair, Nova, Ocultar, Encerrar, Minimizar, Zoom, Fechar, Trazer(isize) }
+enum Op { Nada, Abrir(&'static str), Tarefas, Ajustes, DoWindows, Dormir, Desligar(&'static str, &'static str), Bloquear, Sair, Nova, Ocultar, Encerrar, Minimizar, Zoom, Fechar, Trazer(isize) }
 type Linha = (&'static str, String, &'static str, bool, Op);
 
 impl Topo {
@@ -553,10 +553,11 @@ impl Topo {
     fn linhas(&self, q: Q) -> Vec<Linha> {
         let l = |d, t: &str, o| (d, t.to_string(), "", true, o);
         let nada = || ("", String::new(), "", true, Op::Nada);
+        let do_windows = ("dock", if super::original::escondida() { "Mostrar Barra do Windows" } else { "Esconder Barra do Windows" }.to_string(), "Ctrl+Alt+B", true, Op::DoWindows);
         match q {
             Q::Janelas => vec![l("info", "Sobre Este PC", Op::Abrir("ms-settings:about")), nada(), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), l("sliders", "Ajustes do MacBar…", Op::Ajustes), l("store", "Loja de Aplicativos…", Op::Abrir("ms-windows-store:")), nada(),
                 l("tasks", "Forçar Encerrar…", Op::Tarefas), nada(), l("moon", "Repouso", Op::Dormir), l("restart", "Reiniciar…", Op::Desligar("Reiniciar o computador agora?", "/r /t 0")), l("power", "Desligar…", Op::Desligar("Desligar o computador agora?", "/s /t 0")), nada(),
-                ("lock", "Bloquear Tela".into(), "Win+L", true, Op::Bloquear), l("signout", "Finalizar Sessão…", Op::Desligar("Finalizar a sessão agora?", "/l")), nada(), l("close", "Sair do MacBar", Op::Sair)],
+                ("lock", "Bloquear Tela".into(), "Win+L", true, Op::Bloquear), l("signout", "Finalizar Sessão…", Op::Desligar("Finalizar a sessão agora?", "/l")), nada(), do_windows, l("close", "Sair do MacBar", Op::Sair)],
             Q::App => { let (n, ha) = (&self.c.nome, !self.janelas().is_empty()); vec![l("newwindow", "Nova Janela", Op::Nova), nada(), ("hide", format!("Ocultar {n}"), "", ha, Op::Ocultar), nada(), ("close", format!("Encerrar {n}"), "", ha, Op::Encerrar)] }
             Q::Janela => {
                 let (v, ha) = (self.janelas(), self.ativa != 0);
@@ -566,7 +567,7 @@ impl Topo {
             }
             Q::Bateria => { let Some((p, tomada)) = self.c.e.bateria else { return vec![] }; vec![("battery", format!("{p}%, na {}", if tomada { "tomada" } else { "bateria" }), "", false, Op::Nada), nada(), l("gear", "Ajustes de Bateria…", Op::Abrir("ms-settings:powersleep"))] }
             // O botao direito em qualquer lugar.
-            _ => vec![l("tasks", "MacTask", Op::Tarefas), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), nada(), l("sliders", "Ajustes do MacBar…", Op::Ajustes)],
+            _ => vec![l("tasks", "MacTask", Op::Tarefas), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), do_windows, nada(), l("sliders", "Ajustes do MacBar…", Op::Ajustes)],
         }
     }
     fn menu(&mut self, q: Option<Q>, j: Jan) {
@@ -590,6 +591,7 @@ impl Topo {
             Op::Nada => {}
             Op::Abrir(e) => crate::casco::abrir(e),
             Op::Tarefas => crate::casa::pedir_task(),
+            Op::DoWindows => super::original::alternar(),
             Op::Ajustes => peca::adiar(|| super::opcoes::abrir(None)),
             // No ensaio, o computador segue ligado.
             Op::Dormir | Op::Desligar(..) | Op::Bloquear if !de_verdade() => {}

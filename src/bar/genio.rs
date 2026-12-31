@@ -254,7 +254,7 @@ fn revelar(n: isize) {
     anotar();
 }
 /// Devolve as que ficaram invisiveis numa queda.
-fn devolver() { let Ok(t) = std::fs::read_to_string(arquivo()) else { return }; for n in t.lines().filter_map(|l| l.parse().ok()).filter(|n| viva(*n)) { encapotar(n, false); } let _ = std::fs::remove_file(arquivo()); }
+pub fn devolver() { let Ok(t) = std::fs::read_to_string(arquivo()) else { return }; for n in t.lines().filter_map(|l| l.parse().ok()).filter(|n| viva(*n)) { encapotar(n, false); } let _ = std::fs::remove_file(arquivo()); }
 /// O programa esta caindo: devolve ja, com um limite de tempo. O que faltar, o arquivo conta na volta.
 pub fn socorro() {
     let Some(v) = ESCONDIDAS.try_lock().ok().and_then(|mut e| e.take()).filter(|v| !v.is_empty()) else { return };
