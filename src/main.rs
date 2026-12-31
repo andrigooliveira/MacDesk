@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod casa; mod casco; mod executar; mod files; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
+mod ajustar; mod ajustes; mod andamento; mod bar; mod casa; mod casco; mod executar; mod files; mod task; mod tecla; mod grade; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
 use snap::app::Pedido as Snap;
@@ -47,6 +47,8 @@ fn main() {
         ["--teste", "--snap", ref resto @ ..] => { teste(); casa::abrir(Pedido::Snap(match resto { ["ajustes"] => Snap::Ajustes, ["recorte"] => Snap::Recorte, ["inicial"] => Snap::Mostrar, _ => Snap::Fundo }), None) }
         ["--foto-snap", destino, tema, k] => { teste(); snap::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)); }
         ["--foto-files", destino, tema, k] => { teste(); if let Err(e) = files::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
+        ["--foto-bar", destino, tema, k] => { teste(); if let Err(e) = bar::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
+        ["--teste", "--bar"] => { teste(); casa::bar(); }
         ["--files"] | ["--pasta"] => casa::pasta(""),
         ["--pasta", c] => casa::pasta(c),
         ["--teste", "--files", ref resto @ ..] => { teste(); casa::pasta(resto.first().unwrap_or(&"")); }

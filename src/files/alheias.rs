@@ -47,7 +47,8 @@ pub fn na_frente(n: isize) {
         let _ = SetForegroundWindow(h(n));
     }
 }
-pub fn programa(n: isize) -> Option<String> {
+pub fn programa(n: isize) -> Option<String> { std::path::Path::new(&programa_inteiro(n)?).file_stem().map(|n| n.to_string_lossy().to_lowercase()) }
+pub fn programa_inteiro(n: isize) -> Option<String> {
     unsafe {
         let mut p = 0;
         GetWindowThreadProcessId(h(n), Some(&mut p));
@@ -56,6 +57,6 @@ pub fn programa(n: isize) -> Option<String> {
         let r = QueryFullProcessImageNameW(q, PROCESS_NAME_WIN32, windows::core::PWSTR(b.as_mut_ptr()), &mut t);
         let _ = CloseHandle(q);
         r.ok()?;
-        std::path::Path::new(&de_largo(&b)).file_stem().map(|n| n.to_string_lossy().to_lowercase())
+        Some(de_largo(&b))
     }
 }

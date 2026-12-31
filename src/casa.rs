@@ -1,7 +1,7 @@
 //! A casa dos modulos: um processo so, com uma linha de execucao para cada um. Um pedido de fora chega aqui e vai para quem e dele.
 //! Se algo quebra, o programa se abre de novo; quem quebra tres vezes seguidas fica de fora, para os outros seguirem.
 use crate::ajustes::{self, Ajustes, TESTE, largo};
-use crate::{files, janela, snap, task, tv, view};
+use crate::{bar, files, janela, snap, task, tv, view};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,7 +17,7 @@ use windows::core::{PCWSTR, w};
 
 /// O que um pedido leva: de quem e, o que e, e um numero.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pedido { Area(janela::Pedido), Tv(tv::janela::Pedido), Task(Task), Snap(snap::app::Pedido), /** O caminho espera na fila. */ Files, Ver, Tudo, Sair }
+pub enum Pedido { Area(janela::Pedido), Tv(tv::janela::Pedido), Task(Task), Snap(snap::app::Pedido), /** O caminho espera na fila. */ Files, Bar, Ver, Tudo, Sair }
 /// O MacTask abre na frente, so perto do relogio ou, no ensaio, longe da tela.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Task { Mostrar, Fundo, Fora }
@@ -31,10 +31,10 @@ static ENSAIO: OnceLock<Ensaio> = OnceLock::new();
 
 fn classe() -> PCWSTR { if TESTE.load(SeqCst) { w!("MacDesk.Casa.Teste") } else { w!("MacDesk.Casa") } }
 impl Pedido {
-    fn numeros(self) -> (WPARAM, LPARAM) { match self { Pedido::Area(p) => (WPARAM(p as usize), LPARAM(0)), Pedido::Tv(p) => { let (a, b) = p.numero(); (WPARAM(1 << 8 | a), LPARAM(b)) } Pedido::Tudo => (WPARAM(2 << 8), LPARAM(0)), Pedido::Task(q) => (WPARAM(3 << 8 | q as usize), LPARAM(0)), Pedido::Sair => (WPARAM(4 << 8), LPARAM(0)), Pedido::Ver => (WPARAM(5 << 8), LPARAM(0)), Pedido::Files => (WPARAM(7 << 8), LPARAM(0)), Pedido::Snap(q) => (WPARAM(6 << 8 | q as usize), LPARAM(0)) } }
+    fn numeros(self) -> (WPARAM, LPARAM) { match self { Pedido::Area(p) => (WPARAM(p as usize), LPARAM(0)), Pedido::Tv(p) => { let (a, b) = p.numero(); (WPARAM(1 << 8 | a), LPARAM(b)) } Pedido::Tudo => (WPARAM(2 << 8), LPARAM(0)), Pedido::Task(q) => (WPARAM(3 << 8 | q as usize), LPARAM(0)), Pedido::Sair => (WPARAM(4 << 8), LPARAM(0)), Pedido::Ver => (WPARAM(5 << 8), LPARAM(0)), Pedido::Files => (WPARAM(7 << 8), LPARAM(0)), Pedido::Bar => (WPARAM(8 << 8), LPARAM(0)), Pedido::Snap(q) => (WPARAM(6 << 8 | q as usize), LPARAM(0)) } }
     fn de(w: WPARAM, l: LPARAM) -> Option<Pedido> {
         use janela::Pedido::*;
-        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (7, _) => Some(Pedido::Files), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
+        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (7, _) => Some(Pedido::Files), (8, _) => Some(Pedido::Bar), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
     }
 }
 
@@ -112,6 +112,10 @@ pub fn pasta(caminho: &str) { PASTA.lock().unwrap().push_back(caminho.into()); a
 pub fn abrir_no_view(c: &str) { VER.lock().unwrap().push_back(c.into()); let (a, b) = Pedido::Ver.numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
 /// O Executar, se a area de trabalho estiver ligada para mostra-lo.
 pub fn pedir_executar() -> bool { let c = CASA.load(SeqCst); if c == 0 || !janela::aberta() { return false; } let (a, b) = Pedido::Area(janela::Pedido::Executar).numeros(); unsafe { PostMessageW(Some(HWND(c as *mut _)), PEDIR, a, b).is_ok() } }
+/// De dentro: a janela de um modulo, pelo nome que ela tem na dock.
+pub fn mostrar_modulo(m: &str) { match m { "MacTask" => pedir_task(), "MacTV" => pedir_tv(tv::janela::Pedido::Mostrar), "MacView" => abrir_no_view(""), _ => {} } }
+/// Por enquanto so no ensaio: o MacBar separado segue sendo o da pessoa.
+pub fn bar() { abrir(Pedido::Bar, None); }
 pub fn pedir_task() { let (a, b) = Pedido::Task(Task::Mostrar).numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
 /// De dentro: abre o MacTV se estiver fechado, e passa a abri-lo sempre.
 pub fn pedir_tv(p: tv::janela::Pedido) { let (a, b) = Pedido::Tv(p).numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
@@ -123,7 +127,7 @@ fn atender(p: Pedido) {
             os_ligados();
         }
         // Cada um se fecha do seu jeito, e as escolhas ficam: serve para trocar o programa por um novo.
-        Pedido::Sair => { view::janela::fechar(); janela::fechar(); tv::janela::fechar(); task::janela::fechar(); snap::app::fechar(); files::fechar(); }
+        Pedido::Sair => { view::janela::fechar(); janela::fechar(); tv::janela::fechar(); task::janela::fechar(); snap::app::fechar(); files::fechar(); bar::fechar(); }
         Pedido::Area(q) => {
             morar("area", move || { let _ = janela::abrir(q, ENSAIO.get().cloned().flatten()); });
             if q == janela::Pedido::Ligar { os_ligados(); }
@@ -131,6 +135,7 @@ fn atender(p: Pedido) {
         Pedido::Tv(q) => { if !ligado("tv") { ligar("tv", true); } morar("tv", move || { let _ = tv::janela::abrir(q); }); }
         Pedido::Ver => { let c = VER.lock().unwrap().pop_front().filter(|c| !c.is_empty()); morar("view", move || { let _ = view::janela::abrir(c, FORA.load(SeqCst)); }); }
         Pedido::Files => { let c = PASTA.lock().unwrap().pop_front().unwrap_or_default(); morar("files", move || files::abrir(files::entender(&c))); }
+        Pedido::Bar => morar("bar", bar::abrir),
         Pedido::Snap(q) => morar("snap", move || snap::app::abrir(q)),
         Pedido::Task(q) => morar("task", move || { let _ = task::janela::abrir(TESTE.load(SeqCst), q == Task::Fora, None, false, q == Task::Fundo); }),
     }

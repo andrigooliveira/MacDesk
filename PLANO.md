@@ -19,7 +19,7 @@ Decidido em 30/12/2026: em vez de vários apps ligados entre si, um programa só
 | 3 ✓ | MacView | .NET | 4.600 |
 | 4 (escrito, falta instalar) | MacSnap | .NET | 7.900 |
 | 5 (escrito, falta instalar) | MacFiles | .NET | 8.300 |
-| 6 | MacBar | .NET | 17.400 |
+| 6 (começado: dock) | MacBar | .NET | 17.400 |
 
 As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fica por último por ser o maior e o que mais aparece, mas as peças novas do shell (Alt+Tab, avisos) já nascem aqui.
 
@@ -35,6 +35,16 @@ As etapas 1 e 2 são mudança de casa; da 3 em diante é reescrita. O MacBar fic
 - Troca das janelas do Explorer e dos programas: ensaiar com `--teste --files-troca <pasta ou programa>`, que só mexe no que tiver esse nome.
 - Ligar "Abrir pastas e discos" muda o registro da pessoa: só com o ok dela.
 - Entrar em `casa::trazer()` só na hora de instalar.
+
+### Etapa 6, por partes
+
+- [x] Ajustes e fixados no mesmo arquivo do MacBar, reconhecimento dos ícones da coleção, quem é dono de cada janela.
+- [x] Dock: fixados e abertos, aumento, troca de lugar, esconder, botão direito, marcas e números. Ensaio: `--teste --bar` (ainda não rodado com janela).
+- [ ] Dock: prévias das janelas, pastas em leque e grade, animação genie, vidro e desfoque, uma por monitor, espaço reservado quando nunca some, avisos do Windows nos números.
+- [ ] Barra do topo: menus, relógio, bandeja, ilha, som, Wi-Fi, Bluetooth, bateria, avisos e central.
+- [ ] Iniciar, busca e Mission Control.
+- [ ] Ajustes, troca de ícones e cópia de segurança.
+- [ ] Esconder a barra do Windows, com a volta dela garantida se o programa cair.
 
 ## Exceção
 

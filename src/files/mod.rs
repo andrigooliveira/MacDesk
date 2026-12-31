@@ -1,5 +1,5 @@
 //! O MacFiles: o explorador de arquivos, com as janelas numa linha so dele.
-pub mod acoes; mod alheias; pub mod dialogos; pub mod explorer; pub mod ligacao; pub mod ajustes; pub mod apertar; pub mod campo; pub mod escolher; pub mod espiar; pub mod figuras; pub mod guia; pub mod icones; pub mod inflar; pub mod janela; pub mod lista; pub mod lugares; pub mod opcoes; pub mod pasta; pub mod solto; pub mod zip;
+pub mod acoes; pub mod alheias; pub mod dialogos; pub mod explorer; pub mod ligacao; pub mod ajustes; pub mod apertar; pub mod campo; pub mod escolher; pub mod espiar; pub mod figuras; pub mod guia; pub mod icones; pub mod inflar; pub mod janela; pub mod lista; pub mod lugares; pub mod opcoes; pub mod pasta; pub mod solto; pub mod zip;
 use crate::ajustes::TESTE;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;

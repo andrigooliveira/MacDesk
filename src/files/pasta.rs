@@ -120,7 +120,7 @@ fn agrupar(v: &mut [Item], junta: Junta, hoje: i64) {
         };
     }
 }
-fn sem_acento(c: char) -> char { let mut b = [0u16; 4]; let n = unsafe { FoldStringW(MAP_COMPOSITE, &[c as u32 as u16], Some(&mut b)) }; if n > 1 { char::from_u32(b[0] as u32).unwrap_or(c) } else { c } }
+pub fn sem_acento(c: char) -> char { let mut b = [0u16; 4]; let n = unsafe { FoldStringW(MAP_COMPOSITE, &[c as u32 as u16], Some(&mut b)) }; if n > 1 { char::from_u32(b[0] as u32).unwrap_or(c) } else { c } }
 
 /// "Documento de Texto", como o Windows chama. Pergunta so pelo final do nome, uma vez cada.
 pub fn tipo(ext: &str) -> String {

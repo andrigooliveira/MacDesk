@@ -70,7 +70,8 @@ pub fn da_loja(aumid: &str) -> Option<Arquivo> {
 }
 
 /// Descricao e empresa gravadas no arquivo, na lingua dele.
-pub fn versao(caminho: &str) -> (String, String) {
+pub fn versao(caminho: &str) -> (String, String) { let mut v = campos(caminho, &["FileDescription", "CompanyName"]).into_iter(); (v.next().unwrap_or_default(), v.next().unwrap_or_default()) }
+pub fn campos(caminho: &str, quais: &[&str]) -> Vec<String> {
     unsafe {
         let c = largo(caminho);
         let n = GetFileVersionInfoSizeW(PCWSTR(c.as_ptr()), None);
@@ -91,7 +92,7 @@ pub fn versao(caminho: &str) -> (String, String) {
             }
             String::new()
         };
-        (ler("FileDescription"), ler("CompanyName"))
+        quais.iter().map(|c| ler(c)).collect()
     }
 }
 
