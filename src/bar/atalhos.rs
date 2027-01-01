@@ -1,4 +1,4 @@
-//! Os atalhos que eram do Explorer: valem so enquanto ele esta fechado por nos. Com ele aberto, tudo segue com o Windows.
+//! Os atalhos que eram do Explorer: valem so enquanto ele esta fechado por nos. Com ele aberto, so o Win+I continua nosso; o resto segue com o Windows.
 //! O gancho das teclas so compara combinacoes: nada do que se digita e guardado.
 use super::estado::{self, Toque};
 use super::encaixe::{self, Pedido, Seta};
@@ -48,7 +48,7 @@ impl Olho {
         let repete = self.engolidas.contains(&k.0);
         let ato = if self.alterna && m.alt {
             match k { VK_ESCAPE => { self.alterna = false; Some(Ato::Desistir) } VK_LEFT | VK_UP => Some(Ato::Andar(-1)), VK_RIGHT | VK_DOWN => Some(Ato::Andar(1)), VK_TAB => Some(Ato::Andar(if m.shift { -1 } else { 1 })), VK_Q | VK_W | VK_DELETE if !m.ctrl && !m.win => Some(Ato::Encerrar), _ => None }
-        } else { self.alterna = false; if vale { qual(k, m) } else { None } };
+        } else { self.alterna = false; if vale || k == VK_I { qual(k, m) } else { None } };
         let Some(a) = ato else { self.engolidas.retain(|e| *e != k.0); return Vez::Segue };
         if !repete { self.engolidas.push(k.0); }
         match a { Ato::Andar(_) => self.alterna = true, Ato::Som(_) => {} _ if repete => return Vez::Some, _ => {} }
@@ -156,6 +156,13 @@ fn fixo(n: usize) {
 mod testes {
     use super::*;
     const NADA: Junto = Junto { win: false, ctrl: false, shift: false, alt: false }; const WIN: Junto = Junto { win: true, ..NADA }; const ALT: Junto = Junto { alt: true, ..NADA };
+    #[test] fn o_win_i_e_sempre_nosso() {
+        let (mut o, win) = (Olho::default(), Junto { win: true, ..Default::default() });
+        assert_eq!(o.ver(VK_I, false, win, false), Vez::Faz(Ato::Ajustes));
+        assert_eq!(o.ver(VK_I, true, win, false), Vez::Some);
+        assert_eq!(o.ver(VK_E, false, win, false), Vez::Segue);
+        for m in [Junto::default(), Junto { win: true, ctrl: true, ..Default::default() }, Junto { win: true, shift: true, ..Default::default() }] { assert_eq!(o.ver(VK_I, false, m, false), Vez::Segue); }
+    }
     #[test] fn so_vale_sem_o_explorer() {
         let mut o = Olho::default();
         assert!(o.ver(VK_E, false, WIN, false) == Vez::Segue && o.ver(VK_E, true, WIN, false) == Vez::Segue && o.ver(VK_TAB, false, ALT, false) == Vez::Segue && o.ver(VK_VOLUME_UP, false, NADA, false) == Vez::Segue);
