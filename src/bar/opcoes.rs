@@ -50,7 +50,7 @@ fn aplicar_modelo(de: De, n: usize) { ajustes::zerar(match de { De::Dock => DOCK
 // ---- As linhas de cada secao ----
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum F { Comeca, Junto, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Area, VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa, Versao }
+enum F { Comeca, Junto, Idioma, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Area, VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa, Versao }
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ac { Busca, Limpa, Chave(&'static str), Escolha(&'static str, usize), Cor(&'static str, usize), Trilho(&'static str), Veloz(usize), Tecla(&'static str), Faz(F) }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -131,7 +131,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
         10 => {
             let com = |n: &str, m: &'static str| l(n, C::Liga(s.liga(m), F::Liga(m)));
             let abre = |n: &'static str| l(n, C::Botoes(vec![("Abrir", F::Abre(n))]));
-            vec![Grupo(vec![l("Iniciar com o Windows", C::Liga(s.junto, F::Junto))]), Titulo("Abrir com o MacDesk"), Grupo(vec![com("MacBar", "bar"), com("MacFiles", "files"), com("MacSnap", "snap"), com("MacTV", "tv"), com("MacTask", "task")]),
+            vec![Grupo(vec![l("Iniciar com o Windows", C::Liga(s.junto, F::Junto)), l("Idioma", C::Botoes(vec![(crate::idioma::escolhida().map_or("O do Windows", |n| crate::idioma::LINGUAS[n].1), F::Idioma)]))]), Titulo("Abrir com o MacDesk"), Grupo(vec![com("MacBar", "bar"), com("MacFiles", "files"), com("MacSnap", "snap"), com("MacTV", "tv"), com("MacTask", "task")]),
                 Titulo("Janelas"), Grupo(vec![abre("MacFiles"), abre("MacSnap"), abre("MacTask"), abre("MacView")])]
         }
         _ => {
@@ -257,6 +257,12 @@ impl Opcoes {
         match f {
             F::Versao => crate::atualizar::agir(),
             F::Comeca => { casa::ligar_com_windows("bar", !self.s.comeca); self.s = Sabe::ler(); }
+            F::Idioma => adiar(|| {
+                let agora = crate::idioma::escolhida();
+                let um = |t: &str, n: usize, sim: bool| crate::menu::Item { marcado: sim, ..crate::menu::item("", t, false, crate::janela::Fazer::Escolha(n)) };
+                let v = std::iter::once(um("O do Windows", 0, agora.is_none())).chain(crate::idioma::LINGUAS.iter().enumerate().map(|(i, l)| um(l.1, i + 1, agora == Some(i)))).collect();
+                if let crate::janela::Fazer::Escolha(n) = modal(|| unsafe { crate::menu::escolher(v) }) { crate::idioma::escolher(n.checked_sub(1)); la(|| { dock::acertar(); topo::acertar(); }); reler(); }
+            }),
             F::Junto => { crate::ajustes::escolher_inicio(!self.s.junto); self.s = Sabe::ler(); }
             F::Liga(m) => { casa::ligar(m, !self.s.liga(m)); self.s = Sabe::ler(); }
             F::Area => { casa::pedir(Pedido::Area(if self.s.area { crate::janela::Pedido::Desligar } else { crate::janela::Pedido::Ligar })); self.s.area = !self.s.area; }

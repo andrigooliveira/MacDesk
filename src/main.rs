@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod atualizar; mod aviso; mod instalador; mod instalar; mod bar; mod casa; mod central; mod centro; mod casco; mod com_qual; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sistema;
+mod ajustar; mod ajustes; mod andamento; mod atualizar; mod aviso; mod instalador; mod instalar; mod bar; mod casa; mod central; mod centro; mod casco; mod com_qual; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod idioma; mod sistema;
 mod sozinho; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
@@ -23,6 +23,7 @@ fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
     // Aberto de novo depois de uma queda.
     if a.first().is_some_and(|s| s == "--voltar") && a.len() > 1 { casa::esperar_sair(&a[1]); a.drain(..2); }
+    idioma::ligar();
     let teste = || { ajustes::TESTE.store(true, SeqCst); tv::telas::TESTE.store(true, SeqCst); };
     /// O que se pode pedir ao MacTV: um cenario, pelo numero, ou uma das janelas.
     fn da_tv(a: &[&str]) -> Option<Tv> { match a { ["--tv"] => Some(Tv::Mostrar), ["--cenario", n] => n.parse().ok().map(Tv::Ir), ["--cenarios"] => Some(Tv::Cenarios), ["--widget"] => Some(Tv::Widget), _ => None } }

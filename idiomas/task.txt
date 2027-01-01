@@ -1,0 +1,3 @@
+# Português | English | Español | Français | 简体中文 | 日本語 | Русский
+# A coluna do português é a que está no código. {0} e {1} são trocados por um nome ou número.
+
