@@ -160,14 +160,36 @@ pub fn abrir_sobre(dono: Jan, r: RECT, k: f32, c: &str, e: Escolha, f: impl FnOn
     let (w, h) = ((900.0 * k) as i32, (580.0 * k) as i32);
     let (x, y) = ((r.left + r.right - w) / 2, (r.top + r.bottom - h) / 2);
     let Some(j) = janela::criar(c, None, Some(Escolha { feito: Some(Box::new(f)), dono: dono.0, ..e }), Some(RECT { left: x, top: y.max(0), right: x + w, bottom: y.max(0) + h })) else { return };
-    unsafe { SetWindowLongPtrW(j.h(), GWLP_HWNDPARENT, dono.0); let _ = EnableWindow(dono.h(), false); }
+    unsafe { por_cima(j.h(), dono.h()); let _ = EnableWindow(dono.h(), false); }
     j.mostrar(true);
+}
+/// Ter dono nao basta quando ele fica sempre por cima: a janela tem de ficar tambem.
+unsafe fn por_cima(j: HWND, dono: HWND) {
+    unsafe {
+        SetWindowLongPtrW(j, GWLP_HWNDPARENT, dono.0 as isize);
+        if GetWindowLongPtrW(dono, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 { let _ = SetWindowPos(j, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
+    }
 }
 
 #[cfg(test)]
 mod testes {
     use super::*;
     fn item(n: &str, pasta: bool) -> Item { Item { nome: n.into(), caminho: format!("C:\\Windows\\{n}"), pasta, ..Default::default() } }
+    #[test] fn fica_na_frente_de_quem_perguntou() {
+        unsafe {
+            let nova = |ex| CreateWindowExW(ex, windows::core::w!("STATIC"), None, WS_POPUP, 0, 0, 9, 9, None, None, None, None).unwrap();
+            for (ex, sim) in [(WS_EX_TOPMOST, true), (WINDOW_EX_STYLE(0), false)] {
+                let (d, j) = (nova(ex), nova(WINDOW_EX_STYLE(0)));
+                por_cima(j, d);
+                assert_eq!(GetWindowLongPtrW(j, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0, sim);
+                // Da frente para tras, a janela vem antes do dono.
+                let (mut n, mut achou) = (Some(j), false);
+                while let Some(w) = n { if w == d { achou = true; break; } n = GetWindow(w, GW_HWNDNEXT).ok(); }
+                assert!(achou);
+                let _ = DestroyWindow(j); let _ = DestroyWindow(d);
+            }
+        }
+    }
     #[test] fn padroes() {
         assert!(combina("*.png", "Foto.PNG") && combina("*", "x") && combina("*.*", "sem") && combina("a?c*", "abcd") && combina("*.tar.*", "a.tar.gz"));
         assert!(!combina("*.png", "png") && !combina("*.png", "a.png.txt") && !combina("a?", "a"));

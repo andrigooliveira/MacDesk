@@ -185,6 +185,7 @@ pub fn abrir_no_windows(caminho: &str) {
     let c = if caminho == LIXEIRA { "shell:RecycleBinFolder".to_string() } else if caminho.starts_with("::") { format!("shell:{caminho}") } else { caminho.to_string() };
     em_outra_linha(move || unsafe {
         if let Some(p) = crate::sozinho::e_pasta(&c) { return crate::casa::pasta_de_dentro(&p); }
+        if sem_destino(&c) { return falhou(&c, &ERROR_FILE_NOT_FOUND.to_hresult().into()); }
         // O Windows diria que abriu e mostraria a pergunta dele.
         if crate::com_qual::sem_programa(&c) { return if crate::view::arquivos::serve(&c) { crate::casa::abrir_no_view(&c) } else { crate::com_qual::perguntar(&c) }; }
         crate::files::alheias::esperar_nova();
@@ -192,6 +193,23 @@ pub fn abrir_no_windows(caminho: &str) {
         let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpFile: PCWSTR(a.as_ptr()), lpDirectory: PCWSTR(d.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
         if let Err(e) = crate::sozinho::com_socorro(&c, || ShellExecuteExW(&mut i)) { falhou(&c, &e); }
     });
+}
+/// Um atalho cujo arquivo sumiu. O Windows procura por varios segundos antes de desistir; aqui ele tem meio segundo para achar para onde foi.
+fn sem_destino(c: &str) -> bool {
+    if !c.to_ascii_lowercase().ends_with(".lnk") { return false; }
+    let Some(alvo) = crate::task::inicio::atalho(c) else { return false };
+    // So em discos daqui: uma rede que demora nao e um arquivo que sumiu.
+    if alvo.as_bytes().get(1) != Some(&b':') || !matches!(Path::new(&alvo).try_exists(), Ok(false)) { return false; }
+    unsafe {
+        let Ok(s) = CoCreateInstance::<_, IShellLinkW>(&ShellLink, None, CLSCTX_INPROC_SERVER) else { return false };
+        let l = largo(c);
+        if s.cast::<IPersistFile>().and_then(|p| p.Load(PCWSTR(l.as_ptr()), STGM_READ)).is_err() { return false; }
+        // Os do instalador do Windows nao apontam para um arquivo: ele mesmo conserta o programa.
+        if s.cast::<IShellLinkDataList>().and_then(|d| d.GetFlags()).is_ok_and(|f| f & SLDF_HAS_DARWINID.0 as u32 != 0) { return false; }
+        let _ = s.Resolve(HWND::default(), (SLR_NO_UI.0 | SLR_NOUPDATE.0) as u32 | 500 << 16);
+        let mut b = [0u16; 1024];
+        s.GetPath(&mut b, std::ptr::null_mut(), 0).is_ok() && matches!(Path::new(&crate::ajustes::de_largo(&b)).try_exists(), Ok(false))
+    }
 }
 /// O que fazer quando o Windows nao abriu.
 #[derive(PartialEq, Debug)]
@@ -382,6 +400,19 @@ pub fn verbos(m: &IContextMenu) -> Vec<String> {
 #[cfg(test)]
 mod testes {
     use super::*;
+    #[test] fn atalho_sem_arquivo_responde_logo() {
+        unsafe { let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); }
+        let d = std::env::temp_dir().join(format!("macdesk-atalho-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap();
+        let (alvo, lnk) = (d.join("alvo.txt"), d.join("x.lnk").display().to_string());
+        std::fs::write(&alvo, "x").unwrap();
+        unsafe { let s: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).unwrap(); s.SetPath(&HSTRING::from(alvo.as_os_str())).unwrap(); s.cast::<IPersistFile>().unwrap().Save(&HSTRING::from(lnk.as_str()), true).unwrap(); }
+        assert!(!sem_destino(&lnk));
+        std::fs::remove_file(&alvo).unwrap();
+        let t = std::time::Instant::now();
+        assert!(sem_destino(&lnk));
+        let t = t.elapsed(); println!("sem destino em {t:?}"); assert!(t.as_millis() < 1500, "{t:?}");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
     #[test] fn sem_o_sublinhado() { assert_eq!(sem_tecla("E&xtrair && abrir "), "Extrair & abrir"); }
     #[test] fn o_que_fazer_quando_nao_abre() {
         let f = |e, c: &str, ha| entender_falha(e, "%1 falhou.\r\n", c, c, ha, ha);
