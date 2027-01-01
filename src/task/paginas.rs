@@ -222,15 +222,22 @@ impl Estado {
         if self.na_busca { l.contorno(r, 8.0, t.destaque, 1.5); }
         l.simbolo("\u{E721}", area(r.x + 6.0, r.y, 22.0, 30.0), 12.0, t.fraco);
         let dentro = area(r.x + 32.0, r.y, r.w - 60.0, 30.0);
+        let c = {
+            let mut campo = self.campo.borrow_mut();
+            if campo.texto() != self.busca { campo.por(&self.busca); }
+            campo.arrumar(dentro, false, |s| l.medida(s, 13.0, false))
+        };
         if self.busca.is_empty() { l.texto("Buscar", dentro, 13.0, false, Lado::Esq, t.fraco); }
         else {
-            let larg = l.medida(&self.busca, 13.0, false);
-            l.recorte(dentro, || l.texto(&self.busca, area(dentro.x - (larg - dentro.w + 2.0).max(0.0), r.y, larg + 4.0, 30.0), 13.0, false, Lado::Esq, t.texto));
+            l.recorte(dentro, || {
+                if let Some((i, f)) = c.sel.filter(|_| self.na_busca) { l.cheio(area(i, r.y + 6.0, f - i, 18.0), 3.0, Tinta { a: 0.45, ..t.destaque }); }
+                l.texto(&c.mostra, area(c.x, r.y, l.medida(&c.mostra, 13.0, false) + 40.0, 30.0), 13.0, false, Lado::Esq, t.texto);
+            });
             let k = area(r.x + r.w - 27.0, r.y + 3.0, 24.0, 24.0);
             if self.alvo(k, Acao::Limpar) { l.cheio(k, 12.0, t.aberto); }
             l.simbolo("\u{E711}", k, 9.0, t.fraco);
         }
-        if self.na_busca { l.cheio(area(dentro.x + if self.busca.is_empty() { -2.0 } else { l.medida(&self.busca, 13.0, false).min(dentro.w - 2.0) + 1.0 }, r.y + 7.0, 1.0, 16.0), 0.0, t.texto); }
+        if self.na_busca { l.cheio(area(c.cursor.round() - if self.busca.is_empty() { 2.0 } else { 0.0 }, r.y + 7.0, 1.0, 16.0), 0.0, t.texto); }
 
         let q = self.escolhido().cloned();
         let v: Vec<(&str, Option<Cmd>, bool)> = match self.pagina {

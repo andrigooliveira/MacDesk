@@ -1,6 +1,7 @@
 //! As Configuracoes: o papel de parede, com galeria, as telas, com o mapa dos monitores, e as paginas em lista de `config.rs`.
 use crate::ajustes::{TESTE, tema_claro};
 use crate::casco;
+use crate::files::campo::{Campo, Fez};
 use crate::config::{self, Fim, PAGINAS, Pagina};
 use crate::janela::{self, Fazer, PASTA, em_paginas, provar};
 use crate::menu::{self, HALO, entregar_desenho, item, moldura};
@@ -53,7 +54,7 @@ struct Painel {
     pasta: String, pastas: Vec<String>, imagens: Vec<String>, rola: f32,
     figs: HashMap<String, Option<ID2D1Bitmap>>, pedidas: RefCell<HashSet<String>>, oficina: Option<Sender<casco::Pedido>>,
     telas: Vec<telas::Tela>, qual: usize, arrasto: Option<Arrasto>,
-    d: config::Dados, desce: f32, alto: Cell<f32>, lendo: Option<Pagina>, barra: Option<(config::Ordem, Area)>, retratos: RefCell<HashMap<usize, Option<ID2D1Bitmap>>>, ultimo: Option<f32>,
+    d: config::Dados, desce: f32, alto: Cell<f32>, lendo: Option<Pagina>, barra: Option<(config::Ordem, Area)>, retratos: RefCell<HashMap<usize, Option<ID2D1Bitmap>>>, ultimo: Option<f32>, /** O que se digita: a senha da rede ou o filtro dos aplicativos. */ campo: RefCell<Campo>, /** O que foi pedido terminou: a proxima leitura ja vale. */ feito: bool, /** Quantas batidas do relogio desde que a pagina abriu. */ batida: u32,
 }
 static PAINEL: AtomicIsize = AtomicIsize::new(0);
 fn alca(h: isize) -> HWND { HWND(h as *mut _) }
@@ -72,7 +73,7 @@ fn no_mapa(v: &[Caixa], q: Area) -> (Vec<Area>, f32) {
 
 impl Painel {
     fn novo(h: isize, k: f32, pag: Pagina) -> windows::core::Result<Painel> {
-        let mut p = Painel { h, tela: Tela::nova(true)?, claro: tema_claro(), k, pag, sobre: None, nota: String::new(), mons: vec![], papeis: vec![], medidas: HashMap::new(), modo: 0, cor: 0, tempo: 0, embaralha: false, alvo: None, pasta: String::new(), pastas: vec![], imagens: vec![], rola: 0.0, figs: HashMap::new(), pedidas: Default::default(), oficina: None, telas: vec![], qual: 0, arrasto: None, d: Default::default(), desce: 0.0, alto: Cell::new(0.0), lendo: None, barra: None, retratos: Default::default(), ultimo: None };
+        let mut p = Painel { h, tela: Tela::nova(true)?, claro: tema_claro(), k, pag, sobre: None, nota: String::new(), mons: vec![], papeis: vec![], medidas: HashMap::new(), modo: 0, cor: 0, tempo: 0, embaralha: false, alvo: None, pasta: String::new(), pastas: vec![], imagens: vec![], rola: 0.0, figs: HashMap::new(), pedidas: Default::default(), oficina: None, telas: vec![], qual: 0, arrasto: None, d: Default::default(), desce: 0.0, alto: Cell::new(0.0), lendo: None, barra: None, retratos: Default::default(), ultimo: None, campo: Default::default(), feito: false, batida: 0 };
         p.reler();
         // Comeca na pasta da imagem em uso.
         let daqui = p.papeis.iter().filter_map(|c| Path::new(c).parent()).find(|c| c.is_dir()).map(|c| c.display().to_string());
@@ -311,7 +312,9 @@ impl Painel {
             let a = area(g.x, HALO + 62.0, g.w, 32.0);
             d.cheio(a, 9.0, cartao);
             d.simbolo("\u{E721}", area(a.x + 8.0, a.y, 18.0, a.h), 12.0, t.fraco);
-            d.texto(&if self.d.filtro.is_empty() { "Digite para procurar".to_string() } else { format!("{}|", self.d.filtro) }, area(a.x + 32.0, a.y, a.w - 180.0, a.h), LETRA, false, Lado::Esq, if self.d.filtro.is_empty() { t.fraco } else { t.texto });
+            let c = area(a.x + 32.0, a.y, a.w - 184.0, a.h);
+            if self.d.filtro.is_empty() { d.texto("Digite para procurar", area(c.x + 3.0, c.y, c.w, c.h), LETRA, false, Lado::Esq, t.fraco); }
+            self.em_dia().pintar(d, &t, c, LETRA, true, true, false);
             if !self.d.apps.is_empty() { d.texto(&match config::filtrados(&self.d).len() { 1 => "1 aplicativo".into(), n => format!("{n} aplicativos") }, area(a.x + a.w - 150.0, a.y, 138.0, a.h), 11.5, false, Lado::Dir, t.fraco); }
         }
         // O mesmo botao em centenas de linhas: mede uma vez so.
@@ -319,7 +322,20 @@ impl Painel {
         let mut corpo = || {
             let mut y = g.y + 2.0 - self.desce;
             for b in config::montar(self.pag, &self.d) {
-                if !b.titulo.is_empty() { if pinta { d.texto(&b.titulo, area(g.x + 2.0, y, g.w, 24.0), 13.0, true, Lado::Esq, t.texto); } y += 28.0; }
+                if !b.titulo.is_empty() {
+                    if pinta { d.texto(&b.titulo, area(g.x + 2.0, y, g.w, 24.0), 13.0, true, Lado::Esq, t.texto); }
+                    if let Some((s, o)) = &b.ponta {
+                        let a = area(g.x + g.w - 34.0, y - 2.0, 26.0, 26.0);
+                        let q = o.clone().map(Toque::Cfg);
+                        if pinta {
+                            if o.as_ref().is_some_and(em) { d.bola(a.x + 13.0, a.y + 13.0, 13.0, t.sobre); }
+                            if q.is_none() { d.texto("Procurando…", area(a.x - 110.0, y, 104.0, 24.0), 11.5, false, Lado::Dir, t.fraco); }
+                            d.simbolo(s, a, 13.0, if q.is_some() { t.texto } else { t.fraco });
+                        }
+                        if let Some(q) = q { r.push((a, q)); }
+                    }
+                    y += 28.0;
+                }
                 let alta = |l: &config::Linha| if l.nota.is_empty() { LINHA } else { 50.0 };
                 if !b.linhas.is_empty() && pinta { d.cheio(area(g.x, y, g.w, b.linhas.iter().map(alta).sum()), 10.0, cartao); }
                 for (i, l) in b.linhas.iter().enumerate() {
@@ -349,6 +365,7 @@ impl Painel {
                     let fim = match &l.fim { Fim::Barra(..) | Fim::Botao(_) => pega.x - 12.0, Fim::Valor(v) | Fim::Lista(v) => a.x + a.w - (d.medida(v, LETRA, false).ceil() + 44.0).min(a.w * 0.72), _ => a.x + a.w - 60.0 };
                     let (ny, nh) = if l.nota.is_empty() { (a.y, a.h) } else { (a.y + 7.0, 19.0) };
                     d.texto(&l.nome, area(tx, ny, (fim - tx).max(20.0), nh), LETRA, false, Lado::Esq, t.texto);
+                    if let Some(c) = l.luz { d.bola(tx + 4.0, a.y + 34.5, 3.5, tinta(c)); tx += 13.0; }
                     if !l.nota.is_empty() { d.texto(&l.nota, area(tx, a.y + 26.0, (fim - tx).max(20.0), 16.0), 11.0, false, Lado::Esq, t.fraco); }
                     let dir = a.x + a.w;
                     match &l.fim {
@@ -362,8 +379,9 @@ impl Painel {
                         Fim::Senha => {
                             let c = area(tx, a.y + 6.0, pega.x - tx - 10.0, 26.0);
                             d.contorno(c, 7.0, t.destaque, 1.5);
-                            let n = self.d.senha.as_ref().map_or(0, |s| s.1.chars().count());
-                            d.texto(&if n == 0 { "Digite a senha da rede".to_string() } else { format!("{}|", "•".repeat(n)) }, area(c.x + 10.0, c.y, c.w - 20.0, c.h), LETRA, false, Lado::Esq, if n == 0 { t.fraco } else { t.texto });
+                            let c = area(c.x + 10.0, c.y, c.w - 20.0, c.h);
+                            if self.d.senha.as_ref().is_none_or(|s| s.1.is_empty()) { d.texto("Digite a senha da rede", area(c.x + 3.0, c.y, c.w, c.h), LETRA, false, Lado::Esq, t.fraco); }
+                            self.em_dia().pintar(d, &t, c, LETRA, true, true, false);
                             d.cheio(pega, 8.0, t.destaque);
                             d.texto("Conectar", pega, LETRA, false, Lado::Meio, BRANCO);
                         }
@@ -388,16 +406,17 @@ impl Painel {
         if pinta && total > g.h { let h = (g.h * g.h / total).max(30.0); d.cheio(area(g.x + g.w + 8.0, g.y + (g.h - h) * self.desce / (total - g.h), 5.0, h), 2.5, tinta(if self.claro { 0x40000000 } else { 0x50FFFFFF })); }
     }
     /// Le a pagina em outra linha; a resposta chega por mensagem.
-    fn ler(&mut self) {
+    fn ler(&mut self) { self.ler_e(true); }
+    fn ler_e(&mut self, procura: bool) {
         if self.h == 0 || !self.pag.em_lista() || self.pag == Pagina::Windows || self.lendo.is_some() { return; }
         let (h, p) = (self.h, self.pag);
         self.lendo = Some(p);
         casco::em_outra_linha(move || {
-            if p == Pagina::Rede { crate::bar::redes::procurar(); }
+            if procura && p == Pagina::Rede { crate::bar::redes::procurar(); }
             mandar(h, CHEGOU, Box::new((p, config::ler(p))));
         });
     }
-    fn ir_para(&mut self, x: Pagina) { if self.pag != x { self.pag = x; self.desce = 0.0; self.d.senha = None; self.d.filtro.clear(); self.nota.clear(); self.d.tirar = None; crate::bar::redes::parar_de_procurar(); } self.sobre = None; self.ler(); }
+    fn ir_para(&mut self, x: Pagina) { if self.pag != x { self.pag = x; self.batida = 0; self.d.buscando = false; self.desce = 0.0; self.d.senha = None; self.d.filtro.clear(); self.nota.clear(); self.d.tirar = None; crate::bar::redes::parar_de_procurar(); } self.sobre = None; self.ler(); }
     /// Faz fora daqui e le de novo no fim.
     fn mandar_fazer(&mut self, f: config::Chegada2) {
         let (h, p) = (self.h, self.pag);
@@ -436,6 +455,23 @@ impl Painel {
             let (nx, ny) = ((a.w / p.w.max(4.0)).ceil() as i32, (a.h / p.h.max(4.0)).ceil() as i32);
             for i in 0..nx.min(20) { for j in 0..ny.min(20) { d.pedaco(b, de, area(p.x + i as f32 * p.w, p.y + j as f32 * p.h, p.w, p.h)); } }
         });
+    }
+    fn digita(&self) -> bool { self.d.senha.is_some() || self.pag == Pagina::Apps }
+    /// O campo com o que vale agora: a senha e o filtro tambem se apagam por fora.
+    fn em_dia(&self) -> std::cell::RefMut<'_, Campo> {
+        let (t, segredo) = match &self.d.senha { Some(s) => (&s.1, true), None => (&self.d.filtro, false) };
+        let mut c = self.campo.borrow_mut();
+        if c.segredo != segredo || c.texto() != *t { c.segredo = segredo; c.por(t); }
+        c
+    }
+    fn no_campo(&mut self, f: impl FnOnce(&mut Campo) -> Fez) {
+        let mut c = self.em_dia();
+        let fez = f(&mut c);
+        // A maior senha de Wi-Fi tem 63 letras.
+        let t: String = c.texto().chars().take(63).collect();
+        drop(c);
+        if fez != Fez::Mudou { return; }
+        if let Some(s) = &mut self.d.senha { s.1 = t; } else { self.d.filtro = t; self.desce = 0.0; }
     }
     fn achar(&self, l: LPARAM) -> (Option<Toque>, (f32, f32)) {
         let p = ((l.0 as i16) as f32 / self.k, ((l.0 >> 16) as i16) as f32 / self.k);
@@ -629,27 +665,31 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                 if p.barra.is_none() {
                     f(&mut p.d);
                     if !p.d.lidas.contains(&q) { p.d.lidas.push(q); }
-                    p.d.mexendo = None;
+                    if std::mem::take(&mut p.feito) { p.d.mexendo = None; }
                     if q == Pagina::Apps { p.pedir_icones(); }
                     if q == p.pag { p.descer(0.0); pintar(p, None); }
                 }
                 // Trocou de pagina no meio da leitura.
                 if q != p.pag && !p.d.lidas.contains(&p.pag) { p.ler(); }
             }
-            FEITO => { p.nota = *Box::from_raw(l.0 as *mut String); p.d.ligando.clear(); pintar(p, None); }
+            FEITO => { p.nota = *Box::from_raw(l.0 as *mut String); p.d.ligando.clear(); p.feito = true; p.batida = if std::mem::take(&mut p.d.buscando) { 1 } else { 3 }; pintar(p, None); }
             ICONE => { p.d.icones.extend(*Box::from_raw(l.0 as *mut Vec<(String, std::sync::Arc<crate::task::icones::Icone>)>)); if p.pag == Pagina::Apps { pintar(p, None); } }
-            WM_TIMER if w.0 == VIVA => if p.pag.viva() && p.barra.is_none() && !IsIconic(h).as_bool() { p.ler(); },
+            WM_TIMER if w.0 == VIVA => if p.pag.viva() && p.barra.is_none() && !IsIconic(h).as_bool() {
+                p.batida += 1;
+                // As redes a cada 10 segundos: pede a busca numa batida e le na seguinte, quando a placa ja respondeu. O resto, sempre.
+                match config::vez(p.pag, p.batida) { config::Vez::Procura => casco::em_outra_linha(crate::bar::redes::procurar), config::Vez::Le => p.ler_e(false), config::Vez::Nada => {} }
+            },
             WM_CHAR => {
                 let c = char::from_u32(w.0 as u32).unwrap_or('\0');
-                let campo = if let Some(s) = &mut p.d.senha { &mut s.1 } else if p.pag == Pagina::Apps { &mut p.d.filtro } else { return LRESULT(0) };
-                if c == '\u{8}' { campo.pop(); } else if !c.is_control() && campo.chars().count() < 63 { campo.push(c); } else { return LRESULT(0); }
-                p.desce = if p.d.senha.is_some() { p.desce } else { 0.0 };
+                if c.is_control() || !p.digita() { return LRESULT(0); }
+                p.no_campo(|x| x.letra(c));
                 pintar(p, None);
             }
             WM_MOUSEMOVE => {
                 let (q, onde) = p.achar(l);
                 if p.barra.is_some() { p.por_barra(onde.0); pintar(p, None); return LRESULT(0); }
                 if let Some(a) = &mut p.arrasto { if let Some(t) = p.telas.get(a.n) { a.agora = (t.x + ((onde.0 - a.de.0) / a.k) as i32, t.y + ((onde.1 - a.de.1) / a.k) as i32); pintar(p, None); } return LRESULT(0); }
+                if p.digita() && p.campo.get_mut().puxar(onde.0) { pintar(p, None); }
                 if q != p.sobre { p.sobre = q; pintar(p, None); }
                 let _ = TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 });
             }
@@ -668,15 +708,19 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                     if p.telas.len() > 1 { p.arrasto = Some(Arrasto { n, de, agora: (p.telas[n].x, p.telas[n].y), k }); SetCapture(h); }
                     pintar(p, None);
                 }
+                (None, (x, y)) if p.digita() && p.campo.get_mut().tem(x, y) => { p.campo.get_mut().apertar(x, false, GetKeyState(VK_SHIFT.0 as i32) < 0); SetCapture(h); pintar(p, None); }
                 // Fora dos botoes, a janela inteira serve para arrastar.
                 (None, _) => { let _ = ReleaseCapture(); SendMessageW(h, WM_NCLBUTTONDOWN, Some(WPARAM(HTCAPTION as usize)), Some(LPARAM(0))); }
                 _ => {}
             },
-            WM_CAPTURECHANGED => p.barra = None,
+            WM_CAPTURECHANGED => { p.barra = None; p.campo.get_mut().soltar(); }
+            WM_LBUTTONUP if p.barra.is_none() && p.arrasto.is_none() && GetCapture() == h => { let _ = ReleaseCapture(); }
             WM_LBUTTONUP => if p.barra.is_some() { p.ultimo = None; p.por_barra(p.achar(l).1.0); p.barra = None; let _ = ReleaseCapture(); pintar(p, None); } else if p.arrasto.is_some() { let _ = ReleaseCapture(); let _ = PostMessageW(Some(h), FAZER, WPARAM(1), LPARAM(0)); } else if let (Some(q), _) = p.achar(l) { if !matches!(q, Toque::Monitor(_)) { tocar(q); } },
             WM_MOUSEWHEEL => if p.pag.em_lista() { p.descer(-((w.0 >> 16) as i16) as f32 / 120.0 * 90.0); p.sobre = None; pintar(p, None); } else if p.pag == Pagina::Papel { p.rolar(-((w.0 >> 16) as i16) as f32 / 120.0 * 90.0); p.sobre = None; pintar(p, None); },
             WM_KEYDOWN => {
                 let atras = GetKeyState(VK_SHIFT.0 as i32) < 0;
+                let (k, ctrl) = (VIRTUAL_KEY(w.0 as u16), GetKeyState(VK_CONTROL.0 as i32) < 0 && GetKeyState(VK_MENU.0 as i32) >= 0);
+                if p.digita() && Campo::quer(k, ctrl) { p.no_campo(|c| c.tecla(k, ctrl, atras)); pintar(p, None); return LRESULT(0); }
                 match VIRTUAL_KEY(w.0 as u16) {
                     VK_ESCAPE if p.d.senha.take().is_some() || !std::mem::take(&mut p.d.filtro).is_empty() => pintar(p, None),
                     VK_ESCAPE => if p.arrasto.take().is_some() { let _ = ReleaseCapture(); pintar(p, None); } else { tocar(Toque::Fechar); },
@@ -755,6 +799,21 @@ pub fn foto(arquivo: &str, pag: Pagina, claro: bool) -> windows::core::Result<()
 #[cfg(test)]
 mod testes {
     use super::*;
+    #[test] fn ctrl_a_escolhe_tudo() {
+        unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED); }
+        let mut p = Painel::novo(0, 1.0, Pagina::Apps).unwrap();
+        for c in "nota".chars() { p.no_campo(|x| x.letra(c)); }
+        assert_eq!(p.d.filtro, "nota");
+        p.no_campo(|x| x.tecla(VK_A, true, false)); p.no_campo(|x| x.letra('z'));
+        assert_eq!(p.d.filtro, "z");
+        // A senha comeca vazia e escondida, mesmo com o filtro escrito.
+        p.d.senha = Some(("Casa".into(), String::new()));
+        for c in "segredo1".chars() { p.no_campo(|x| x.letra(c)); }
+        assert!(p.d.senha.as_ref().unwrap().1 == "segredo1" && p.em_dia().segredo && p.d.filtro == "z");
+        p.no_campo(|x| x.tecla(VK_A, true, false)); p.no_campo(|x| x.tecla(VK_DELETE, false, false));
+        assert!(p.d.senha.take().unwrap().1.is_empty() && !p.em_dia().segredo && p.em_dia().texto() == "z");
+        p.ir_para(Pagina::Som); assert!(!p.digita() && p.em_dia().vazio());
+    }
     /// O clique de verdade, com a escolha na pasta do ensaio: nada passa pelo Windows.
     #[test] fn clicar_na_imagem_troca_o_papel() {
         TESTE.store(true, SeqCst);

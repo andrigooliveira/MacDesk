@@ -54,7 +54,7 @@ fn linha(r: Receiver<Ordem>, de: u32) {
         let ultimo = v.len().saturating_sub(1);
         for (i, o) in v.into_iter().enumerate() { match o {
             Ordem::Geral(_) | Ordem::Programa(..) | Ordem::Pular(_) if arrasta && i < ultimo => {}
-            Ordem::Ler(q) => { if q != qual { volta = 0; } qual = q; if q == Qual::Rede { redes::procurar(); } }
+            Ordem::Ler(q) => { (volta, qual) = (0, q); if q == Qual::Rede { redes::procurar(); } }
             Ordem::Geral(x) => som::por_geral(x), Ordem::MudoGeral => som::mudo_geral(), Ordem::Programa(e, x) => som::por_programa(&e, x), Ordem::Mudo(e, m) => som::mudo_programa(&e, m), Ordem::Saida(id) => som::usar(&id),
             Ordem::SemFio(s) => { redes::por_sem_fio(s); std::thread::sleep(Duration::from_millis(500)); volta = 0; } Ordem::Dentes(s) => { redes::por_dentes(s); std::thread::sleep(Duration::from_millis(600)); volta = 0; } Ordem::Aviao(s) => { redes::por_aviao(s); std::thread::sleep(Duration::from_millis(600)); volta = 0; }
             Ordem::Procurar => { redes::procurar(); volta = 0; } Ordem::Desligar => { redes::desligar_rede(); std::thread::sleep(Duration::from_millis(700)); volta = 0; } Ordem::Esquecer(p) => { redes::esquecer(&p); std::thread::sleep(Duration::from_millis(400)); volta = 0; }
@@ -63,9 +63,11 @@ fn linha(r: Receiver<Ordem>, de: u32) {
         } }
         if arrasta { continue; }
         let cada = |n: u32| volta % n == 0;
+        // As redes a cada 10 segundos, com a busca pedida 3 antes; logo depois de abrir ou pedir, a resposta chega em 3.
+        if qual == Qual::Rede && volta % 10 == 7 { redes::procurar(); }
         let ok = match qual {
             Qual::Som => { let (g, s) = (som::geral(), som::saidas()); progs = som::dos_programas(&progs); let p = progs.clone(); dar(feitas, Box::new(move |d| { d.som = g; d.saidas = s; d.programas = p; })) }
-            Qual::Rede if cada(3) => { let (r, (a, s), n, c) = (redes::radios(), redes::sinais(), redes::nome_da_rede().unwrap_or_default(), estado::rede() == estado::Rede::Cabo); dar(feitas, Box::new(move |d| { d.radios = r; d.achou = a; d.sinais = if r.sem_fio == Some(false) { vec![] } else { s }; d.rede = n; d.cabo = c; })) }
+            Qual::Rede if cada(10) || volta == 3 => { let (r, (a, s), n, c) = (redes::radios(), redes::sinais(), redes::nome_da_rede().unwrap_or_default(), estado::rede() == estado::Rede::Cabo); dar(feitas, Box::new(move |d| { d.radios = r; d.achou = a; d.sinais = if r.sem_fio == Some(false) { vec![] } else { s }; d.rede = n; d.cabo = c; })) }
             Qual::Dentes if cada(3) => { let r = redes::radios(); let p = if r.dentes == Some(true) { redes::pareados() } else { vec![] }; dar(feitas, Box::new(move |d| { d.radios = r; d.pareados = p; })) }
             Qual::Avisos if cada(2) => { let v = avisos::ler(&avs); avs = v.clone().unwrap_or_default(); dar(feitas, Box::new(move |d| d.avisos = Some(v))) }
             Qual::Central | Qual::Musica => {

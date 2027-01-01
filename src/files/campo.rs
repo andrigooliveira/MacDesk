@@ -5,7 +5,9 @@ use windows::Win32::System::{DataExchange::*, Memory::*};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 
 #[derive(Default)]
-pub struct Campo { t: Vec<char>, ancora: usize, pub cursor: usize, rolou: f32, casas: Vec<f32>, onde: Area2, antes: Vec<(Vec<char>, usize)>, escrevendo: bool, puxando: bool }
+pub struct Campo { t: Vec<char>, ancora: usize, pub cursor: usize, rolou: f32, casas: Vec<f32>, onde: Area2, antes: Vec<(Vec<char>, usize)>, escrevendo: bool, puxando: bool, /** Uma senha: aparece em pontos, entra, mas nao sai daqui. */ pub segredo: bool }
+/// Onde desenhar: o comeco do texto, a selecao e o cursor, em pontos do desenho.
+pub struct Riscos { pub x: f32, pub sel: Option<(f32, f32)>, pub cursor: f32, pub mostra: String }
 type Area2 = (f32, f32, f32, f32);
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Fez { Nada, Moveu, Mudou, Enter, Esc }
@@ -13,7 +15,7 @@ pub enum Fez { Nada, Moveu, Mudou, Enter, Esc }
 impl Campo {
     pub fn texto(&self) -> String { self.t.iter().collect() }
     pub fn vazio(&self) -> bool { self.t.is_empty() }
-    pub fn por(&mut self, t: &str) { *self = Campo { t: t.chars().collect(), ..Default::default() }; (self.ancora, self.cursor) = (self.t.len(), self.t.len()); }
+    pub fn por(&mut self, t: &str) { *self = Campo { t: t.chars().collect(), segredo: self.segredo, ..Default::default() }; (self.ancora, self.cursor) = (self.t.len(), self.t.len()); }
     /// Escolhe do comeco ate `n` letras.
     pub fn escolher(&mut self, n: usize) { (self.ancora, self.cursor) = (0, n.min(self.t.len())); }
     pub fn todo(&mut self) { self.escolher(usize::MAX); }
@@ -46,7 +48,7 @@ impl Campo {
             VK_A if ctrl => { self.todo(); Fez::Moveu }
             VK_C | VK_X if ctrl => {
                 let (a, b) = self.faixa();
-                if a == b { return Fez::Nada; }
+                if a == b || self.segredo { return Fez::Nada; }
                 unsafe { crate::janela::copiar_texto(HWND::default(), &self.t[a..b].iter().collect::<String>()); }
                 if k == VK_C { return Fez::Nada; }
                 self.guardar(false);
@@ -67,25 +69,34 @@ impl Campo {
         if !shift { self.ancora = p; }
         self.puxando = true;
     }
+    /// Alcanca as teclas que sao dele; as outras (Enter, Esc, subir e descer) ficam para a janela.
+    pub fn quer(k: VIRTUAL_KEY, ctrl: bool) -> bool { matches!(k, VK_LEFT | VK_RIGHT | VK_HOME | VK_END | VK_BACK | VK_DELETE) || ctrl && matches!(k, VK_A | VK_C | VK_X | VK_V | VK_Z) }
+    /// O ponto cai onde ele foi desenhado.
+    pub fn tem(&self, x: f32, y: f32) -> bool { let o = self.onde; x >= o.0 && x < o.0 + o.2 && y >= o.1 && y < o.1 + o.3 }
     /// Verdadeiro se mudou a selecao.
     pub fn puxar(&mut self, x: f32) -> bool { if !self.puxando { return false; } let p = self.em(x); std::mem::replace(&mut self.cursor, p) != p }
     pub fn soltar(&mut self) { self.puxando = false; }
     /// `vivo`: tem o teclado; `aceso`: o cursor aparece neste instante. `meio`: o texto fica no centro, como sob um icone.
     pub fn pintar(&mut self, d: &Tela, t: &Tema, a: Area, tam: f32, vivo: bool, aceso: bool, meio: bool) {
+        let r = self.arrumar(a, meio, |s| d.medida(s, tam, false));
+        d.cortar(a, || {
+            let (y, h) = (a.y + (a.h - tam * 1.5) / 2.0, tam * 1.5);
+            if let Some((i, f)) = r.sel.filter(|_| vivo) { d.cheio(area(i, y, f - i, h), 3.0, Tinta { a: 0.45, ..t.destaque }); }
+            d.texto(&r.mostra, area(r.x, a.y, *self.casas.last().unwrap() + 40.0, a.h), tam, false, Lado::Esq, t.texto);
+            if vivo && aceso { d.cheio(area(r.cursor.round() - 0.5, y, 1.5, h), 0.0, t.texto); }
+        });
+    }
+    /// Mede o texto e diz onde cada coisa cai em `a`. Serve tambem a quem desenha com outras ferramentas.
+    pub fn arrumar(&mut self, a: Area, meio: bool, medida: impl Fn(&str) -> f32) -> Riscos {
         // Cada letra tem o seu lugar medido com as de antes, como o texto inteiro e desenhado.
-        let s: String = self.texto();
-        self.casas = s.char_indices().map(|c| c.0).chain([s.len()]).map(|n| if n == 0 { 0.0 } else { d.medida(&s[..n], tam, false) }).collect();
+        let s: String = if self.segredo { "•".repeat(self.t.len()) } else { self.texto() };
+        self.casas = s.char_indices().map(|c| c.0).chain([s.len()]).map(|n| if n == 0 { 0.0 } else { medida(&s[..n]) }).collect();
         let (c, w) = (self.casas[self.cursor], *self.casas.last().unwrap());
         self.rolou = if w <= a.w - 2.0 { if meio { (w - a.w) / 2.0 } else { 0.0 } } else { self.rolou.clamp(0.0, w - a.w + 2.0).min(c).max(c - a.w + 2.0) };
         self.onde = (a.x, a.y, a.w, a.h);
         let x = a.x - self.rolou;
-        d.cortar(a, || {
-            let (i, f) = self.faixa();
-            let (y, h) = (a.y + (a.h - tam * 1.5) / 2.0, tam * 1.5);
-            if vivo && i != f { d.cheio(area(x + self.casas[i], y, self.casas[f] - self.casas[i], h), 3.0, Tinta { a: 0.45, ..t.destaque }); }
-            d.texto(&s, area(x, a.y, w + 40.0, a.h), tam, false, Lado::Esq, t.texto);
-            if vivo && aceso { d.cheio(area((x + c).round() - 0.5, y, 1.5, h), 0.0, t.texto); }
-        });
+        let (i, f) = self.faixa();
+        Riscos { x, sel: (i != f).then(|| (x + self.casas[i], x + self.casas[f])), cursor: x + c, mostra: s }
     }
 }
 pub fn ler_copiado() -> Option<String> {
@@ -115,6 +126,18 @@ mod testes {
         assert_eq!((c.tecla(VK_DELETE, false, false), c.tecla(VK_BACK, false, false), c.texto().as_str()), (Fez::Nada, Fez::Mudou, "a"));
         c.todo(); c.colar("é\u{7}ç\noutra");
         assert_eq!((c.texto().as_str(), c.cursor), ("éç", 2));
+    }
+    #[test] fn a_senha_entra_mas_nao_sai() {
+        let mut c = Campo { segredo: true, ..Default::default() };
+        escrever(&mut c, "abc");
+        let r = c.arrumar(area(0.0, 0.0, 100.0, 20.0), false, |s| s.chars().count() as f32 * 5.0);
+        assert_eq!((r.mostra.as_str(), r.cursor, r.sel), ("•••", 15.0, None));
+        c.tecla(VK_A, true, false);
+        // Nem copiar nem recortar mexem nela ou na area de copia.
+        assert_eq!((c.tecla(VK_C, true, false), c.tecla(VK_X, true, false), c.texto().as_str()), (Fez::Nada, Fez::Nada, "abc"));
+        c.letra('z');
+        assert_eq!(c.texto(), "z");
+        c.por(""); assert!(c.segredo);
     }
     #[test] fn o_mouse_acha_a_letra() {
         let (d, t) = (Tela::nova(true).unwrap(), tema(true));

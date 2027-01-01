@@ -41,7 +41,7 @@ pub fn de_endereco(e: &str) -> Option<Option<Pagina>> {
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum Ordem {
-    SemFio(bool), Aviao(bool), Rede(String), Entrar, SairDaRede, Esquecer(String), Dentes(bool), Fone(GUID, bool),
+    SemFio(bool), Aviao(bool), Atualizar, Rede(String), Entrar, SairDaRede, Esquecer(String), Dentes(bool), Fone(GUID, bool),
     Volume, Mudo, Saida(String), Entrada(String), VolumeEntrada, Programa(String), MudoPrograma(String, bool),
     Claro(bool), Vidro(bool), Plano, Apagar(bool), Dormir(bool), Desinstalar(String), Ponteiro, Precisao(bool), Rodinha, Trocado(bool), Duplo, Repeticao, Espera, Procurar(bool), Parear(String), Codigo(bool), Remover(GUID), Junto(usize, bool), DoWindows(&'static str), Copiar,
 }
@@ -54,14 +54,17 @@ pub enum Fim { Nada, Valor(String), Lista(String), Chave(bool), Marca(bool), Bot
 #[derive(Clone)]
 pub struct Figura { pub id: usize, pub w: u32, pub h: u32, pub pontos: Arc<dyn Fn() -> Vec<u8>> }
 #[derive(Clone)]
-pub struct Linha { pub simbolo: &'static str, pub figura: Option<Figura>, pub nome: String, pub nota: String, pub fim: Fim, pub ordem: Option<Ordem>, /** O simbolo tambem se toca. */ pub do_simbolo: Option<Ordem> }
+pub struct Linha { pub simbolo: &'static str, pub figura: Option<Figura>, pub nome: String, pub nota: String, /** Uma bolinha desta cor antes da nota. */ pub luz: Option<u32>, pub fim: Fim, pub ordem: Option<Ordem>, /** O simbolo tambem se toca. */ pub do_simbolo: Option<Ordem> }
 #[derive(Default)]
-pub struct Bloco { pub titulo: String, pub linhas: Vec<Linha>, pub nota: String }
+pub struct Bloco { pub titulo: String, pub linhas: Vec<Linha>, pub nota: String, /** O botao na ponta do titulo; sem ordem, esta trabalhando. */ pub ponta: Option<(&'static str, Option<Ordem>)> }
 
-fn l(simbolo: &'static str, nome: impl Into<String>, fim: Fim, ordem: Option<Ordem>) -> Linha { Linha { simbolo, figura: None, nome: nome.into(), nota: String::new(), fim, ordem, do_simbolo: None } }
+fn l(simbolo: &'static str, nome: impl Into<String>, fim: Fim, ordem: Option<Ordem>) -> Linha { Linha { simbolo, figura: None, nome: nome.into(), nota: String::new(), luz: None, fim, ordem, do_simbolo: None } }
 impl Linha { fn com(mut self, nota: impl Into<String>) -> Linha { self.nota = nota.into(); self } }
-fn b(titulo: &str, linhas: Vec<Linha>) -> Bloco { Bloco { titulo: titulo.into(), linhas, nota: String::new() } }
+fn b(titulo: &str, linhas: Vec<Linha>) -> Bloco { Bloco { titulo: titulo.into(), linhas, ..Default::default() } }
 fn fora(nome: &str, onde: &'static str) -> Linha { l("", nome, Fim::Fora, Some(Ordem::DoWindows(onde))) }
+
+/// Um aparelho conectado e um a caminho.
+pub const VERDE: u32 = 0xFF30D158; pub const AMARELO: u32 = 0xFFFFCC00;
 
 // ---- O que foi lido ----
 
@@ -72,8 +75,8 @@ pub enum Como { Comando(String), Pacote(String) }
 #[derive(Default)]
 pub struct Dados {
     pub lidas: Vec<Pagina>,
-    pub radios: redes::Radios, pub achou: redes::Achou, pub sinais: Vec<redes::Sinal>, pub cabo: Option<String>, pub ligando: String, pub senha: Option<(String, String)>,
-    pub pareados: Vec<redes::Pareado>, pub mexendo: Option<GUID>, pub perto: Vec<redes::Novo>, pub procurando: bool, pub pareando: String, pub codigo: Option<redes::Codigo>, /** Pediu para remover e ainda nao confirmou. */ pub tirar: Option<GUID>, pub endereco: Option<redes::Endereco>, pub mouse: Rato,
+    pub radios: redes::Radios, pub achou: redes::Achou, pub sinais: Vec<redes::Sinal>, pub cabo: Option<String>, pub ligando: String, /** O botao de atualizar as redes foi tocado. */ pub buscando: bool, pub senha: Option<(String, String)>,
+    pub pareados: Vec<redes::Pareado>, /** O aparelho que esta mudando, e se e para ligar. */ pub mexendo: Option<(GUID, bool)>, pub perto: Vec<redes::Novo>, pub procurando: bool, pub pareando: String, pub codigo: Option<redes::Codigo>, /** Pediu para remover e ainda nao confirmou. */ pub tirar: Option<GUID>, pub endereco: Option<redes::Endereco>, pub mouse: Rato,
     pub geral: Option<(f32, bool)>, pub saidas: Vec<som::Saida>, pub entrada: Option<(f32, bool)>, pub entradas: Vec<som::Saida>, pub programas: Vec<som::Programa>,
     pub claro: bool, pub vidro: bool,
     pub planos: Vec<(GUID, String)>, pub plano: GUID, pub tempos: Tempos, pub bateria: Option<(u8, bool)>,
@@ -105,6 +108,11 @@ pub fn ler(p: Pagina) -> Chegada {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Vez { Nada, Procura, Le }
+/// O que fazer nesta batida, uma a cada 2,5 s.
+pub fn vez(p: Pagina, batida: u32) -> Vez { match (p, batida % 4) { (Rede, 0) => Vez::Procura, (Rede, 1) => Vez::Le, (Rede, _) => Vez::Nada, _ => Vez::Le } }
+
 // ---- As paginas ----
 
 const TEMPOS: [u32; 11] = [60, 120, 180, 300, 600, 900, 1800, 2700, 3600, 7200, 0];
@@ -130,6 +138,7 @@ fn da_rede(d: &Dados) -> Vec<Bloco> {
             if d.senha.as_ref().is_some_and(|x| x.0 == s.nome) { linhas.push(l("\u{E72E}", "", Fim::Senha, Some(Ordem::Entrar))); }
         }
         let mut q = b("Redes", linhas);
+        q.ponta = Some(("\u{E72C}", (!d.buscando).then_some(Ordem::Atualizar)));
         q.nota = match d.achou { redes::Achou::Negado => "O Windows só mostra as redes com a localização ligada, em Mais do Windows, Privacidade.", _ if q.linhas.is_empty() => "Procurando redes…", _ => "" }.into();
         v.push(q);
         let salvas: Vec<Linha> = d.sinais.iter().filter(|s| s.conhecida()).map(|s| l("", s.nome.clone(), Fim::Botao("Esquecer"), Some(Ordem::Esquecer(s.perfil.clone())))).collect();
@@ -152,10 +161,12 @@ fn dos_dentes(d: &Dados) -> Vec<Bloco> {
     let mut q = b("Aparelhos", d.pareados.iter().map(|a| {
         let de_som = matches!(a.simbolo, "\u{E7F5}" | "\u{E7F6}");
         let carga = a.bateria.map_or(String::new(), |b| format!(" · bateria {b}%"));
-        let nota = if d.mexendo == Some(a.id) { "Um instante…".into() } else { format!("{}{carga}", if a.ligado { "Conectado" } else { "Desconectado" }) };
+        let indo = d.mexendo.filter(|m| m.0 == a.id && m.1 != a.ligado).map(|m| m.1);
+        let nota = if let Some(liga) = indo { if liga { "Conectando…" } else { "Desconectando…" }.into() } else { format!("{}{carga}", if a.ligado { "Conectado" } else { "Desconectado" }) };
         // So os de som aceitam ordem de ligar: os outros ligam sozinhos ao serem usados.
         let (fim, o) = if de_som { (Fim::Botao(if a.ligado { "Desconectar" } else { "Conectar" }), Some(Ordem::Fone(a.id, !a.ligado))) } else { (Fim::Nada, None) };
-        l(a.simbolo, a.nome.clone(), fim, o).com(nota)
+        let luz = match indo { Some(true) => Some(AMARELO), None if a.ligado => Some(VERDE), _ => None };
+        Linha { luz, ..l(a.simbolo, a.nome.clone(), fim, o).com(nota) }
     }).collect());
     if q.linhas.is_empty() { q.nota = "Nenhum aparelho emparelhado.".into(); }
     v.push(q);
@@ -313,9 +324,11 @@ pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
             d.senha = None; d.ligando = n;
             Some(Box::new(move || if redes::ligar_rede(&s, &senha, true) { String::new() } else { format!("Não deu para conectar em {}. Confira a senha.", s.nome) }))
         }
+        // A resposta da placa leva uns 3 segundos.
+        Ordem::Atualizar => { d.buscando = true; ok(Box::new(|| { redes::procurar(); std::thread::sleep(std::time::Duration::from_secs(3)); })) }
         Ordem::SairDaRede => ok(Box::new(redes::desligar_rede)),
         Ordem::Esquecer(p) => ok(Box::new(move || redes::esquecer(&p))),
-        Ordem::Fone(id, liga) => { d.mexendo = Some(id); Some(Box::new(move || {
+        Ordem::Fone(id, liga) => { d.mexendo = Some((id, liga)); Some(Box::new(move || {
             let foi = som::ligar_fone(id, liga);
             // O aparelho leva um instante para responder.
             if foi { std::thread::sleep(std::time::Duration::from_millis(1500)); }
@@ -500,6 +513,29 @@ fn discos() -> Vec<(String, u64, u64)> {
 #[cfg(test)]
 mod testes {
     use super::*;
+    #[test] fn redes_a_cada_dez_segundos() {
+        let quando = |v: Vez| (0..=20).filter(|n| vez(Rede, *n) == v).map(|n| n as f32 * 2.5).collect::<Vec<_>>();
+        assert_eq!((quando(Vez::Procura), quando(Vez::Le)), (vec![0.0, 10.0, 20.0, 30.0, 40.0, 50.0], vec![2.5, 12.5, 22.5, 32.5, 42.5]));
+        assert!((1..9).all(|n| vez(Som, n) == Vez::Le));
+        let mut d = Dados { radios: redes::Radios { sem_fio: Some(true), ..Default::default() }, ..nada() };
+        let ponta = |d: &Dados| montar(Rede, d).into_iter().find(|b| b.titulo == "Redes").unwrap().ponta.unwrap().1;
+        assert_eq!(ponta(&d), Some(Ordem::Atualizar));
+        assert!(tocar(Ordem::Atualizar, &mut d).is_some() && d.buscando && ponta(&d).is_none());
+    }
+    #[test] fn luz_dos_aparelhos() {
+        let (um, dois) = (GUID::from_u128(1), GUID::from_u128(2));
+        let p = |id, ligado| redes::Pareado { id, ligado, simbolo: "\u{E7F6}", nome: "Fone".into(), bateria: None };
+        let mut d = Dados { radios: redes::Radios { dentes: Some(true), ..Default::default() }, pareados: vec![p(um, true), p(dois, false)], ..nada() };
+        let luzes = |d: &Dados| montar(Dentes, d).into_iter().find(|b| b.titulo == "Aparelhos").unwrap().linhas.iter().map(|l| l.luz).collect::<Vec<_>>();
+        assert_eq!(luzes(&d), [Some(VERDE), None]);
+        let _ = tocar(Ordem::Fone(dois, true), &mut d);
+        assert_eq!(luzes(&d), [Some(VERDE), Some(AMARELO)]);
+        // Ligou antes de o pedido terminar: ja vale o verde.
+        d.pareados[1].ligado = true;
+        assert_eq!(luzes(&d), [Some(VERDE), Some(VERDE)]);
+        let _ = tocar(Ordem::Fone(um, false), &mut d);
+        assert_eq!(luzes(&d), [None, Some(VERDE)]);
+    }
     fn nada() -> Dados { Dados { lidas: PAGINAS.iter().map(|p| p.0).collect(), ..Default::default() } }
     #[test] fn enderecos_do_windows() {
         assert_eq!((de_endereco("ms-settings:"), de_endereco("ms-settings:sound"), de_endereco("ms-settings:About")), (Some(None), Some(Some(Som)), Some(Some(Sobre))));

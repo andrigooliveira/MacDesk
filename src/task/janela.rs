@@ -1,4 +1,5 @@
 //! A janela: o que esta na tela, o que cada clique e tecla faz, e as mensagens do Windows.
+use crate::files::campo::{Campo, Fez};
 use crate::task::acoes::{self, *};
 use crate::task::coleta::{self, *};
 use crate::task::comum::*;
@@ -7,6 +8,7 @@ use crate::task::inicio;
 use crate::task::processos::*;
 use crate::task::servicos::{self, Ordem};
 use crate::task::tela::*;
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -62,7 +64,7 @@ enum Depois { Executar, Propriedades(String), Minimizar, Maximizar, Fechar, Fren
 
 pub struct Estado {
     pub tela: Rc<Tela>, pub tema: Tema, pub escala: f32, pub larg: f32, pub alt: f32, pub teste: bool, pub admin: bool, pub cheia: bool, pub ativa: bool,
-    pub aj: Ajustes, pub pagina: usize, pub foto: Option<Foto>, pub listas: Vec<Lista>, pub abertos: HashSet<u32>, pub busca: String, pub na_busca: bool,
+    pub aj: Ajustes, pub pagina: usize, pub foto: Option<Foto>, pub listas: Vec<Lista>, pub abertos: HashSet<u32>, pub busca: String, pub na_busca: bool, pub campo: RefCell<Campo>,
     pub linhas: Vec<Linha>, pub alvos: Vec<(Area, Acao)>, pub botoes: Vec<Cmd>, pub sobre: Option<Acao>, pub foco: Option<Acao>, pub teclado: bool,
     pub menu: Option<Menu>, pub dialogo: Option<Dialogo>, pub aviso: Option<(String, Instant)>, pub recurso: String, pub por_nucleo: bool, pub moldura: Option<u32>, pub area_lista: Area,
     pub junto: bool, dica: String, arrasto: Option<f32>, depois: Vec<Depois>, pedidos: Sender<Pedido>, h: isize,
@@ -76,7 +78,7 @@ impl Estado {
         let mut listas = vec![Lista::default(); 7];
         (listas[PROCESSOS].coluna, listas[PROCESSOS].desce) = (3, true);
         let pagina = pagina.filter(|p| *p < 7).unwrap_or(aj.pagina);
-        Ok(Estado { tela: Rc::new(Tela::nova(false)?), tema: tema(claro), escala: 1.0, larg: 1100.0, alt: 720.0, teste, admin: elevado(), cheia: false, ativa: true, aj, pagina, foto: None, listas, abertos: HashSet::new(), busca: String::new(), na_busca: false,
+        Ok(Estado { tela: Rc::new(Tela::nova(false)?), tema: tema(claro), escala: 1.0, larg: 1100.0, alt: 720.0, teste, admin: elevado(), cheia: false, ativa: true, aj, pagina, foto: None, listas, abertos: HashSet::new(), busca: String::new(), na_busca: false, campo: Default::default(),
             linhas: vec![], alvos: vec![], botoes: vec![], sobre: None, foco: None, teclado: false, menu: None, dialogo: None, aviso: None, recurso: "cpu".into(), por_nucleo: false, moldura: None, area_lista: Area::default(), junto: crate::casa::ligado("task"), dica: String::new(), arrasto: None, depois: vec![], pedidos, h: 0 })
     }
     fn hwnd(&self) -> HWND { HWND(self.h as *mut _) }
@@ -367,10 +369,11 @@ impl Estado {
             }
             return true;
         }
+        // De qualquer lugar da pagina, Ctrl+A ou Ctrl+F escolhem o que esta na busca.
+        if ctrl && matches!(k, VK_A | VK_F) && self.tem_busca() { self.na_busca = true; self.no_campo(|c| { c.todo(); Fez::Moveu }); return true; }
+        if self.na_busca && Campo::quer(k, ctrl) { self.no_campo(|c| c.tecla(k, ctrl, shift)); return true; }
         if ctrl {
             match k {
-                VK_F if self.tem_busca() => self.na_busca = true,
-                VK_V if self.na_busca => { self.busca += &colar(self.hwnd()); self.montar(); }
                 VK_TAB => self.ir((self.pagina + if shift { 6 } else { 1 }) % 7),
                 VK_N => self.mandar(Cmd::NovaTarefa),
                 k if (VK_1.0..=VK_7.0).contains(&k.0) => self.ir((k.0 - VK_1.0) as usize),
@@ -403,8 +406,13 @@ impl Estado {
     fn letra(&mut self, c: char) {
         if self.menu.is_some() || self.dialogo.is_some() || !self.tem_busca() { return; }
         // Digitar com a lista na frente ja procura.
-        if c == '\u{8}' { if self.na_busca { self.busca.pop(); } } else if !c.is_control() && (self.na_busca || (c != ' ' && self.foco.is_none())) { self.na_busca = true; self.busca.push(c); } else { return; }
-        self.montar();
+        if !c.is_control() && (self.na_busca || (c != ' ' && self.foco.is_none())) { self.na_busca = true; self.no_campo(|x| x.letra(c)); }
+    }
+    /// Mexe no campo da busca e refaz a lista se o texto mudou. Ela tambem muda por fora, pelos botoes e ao trocar de pagina.
+    fn no_campo(&mut self, f: impl FnOnce(&mut Campo) -> Fez) {
+        let c = self.campo.get_mut();
+        if c.texto() != self.busca { c.por(&self.busca); }
+        if f(c) == Fez::Mudou { self.busca = c.texto(); self.montar(); }
     }
 
     /// Minimizar, maximizar e fechar, na ordem do Windows.
@@ -627,6 +635,7 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
             WM_NCLBUTTONUP => match w.0 as u32 { HTMINBUTTON => j.depois.push(Depois::Minimizar), HTMAXBUTTON => j.depois.push(Depois::Maximizar), HTCLOSE => j.depois.push(Depois::Fechar), _ => return None },
             WM_MOUSEMOVE => {
                 if j.arrasto.is_some() { j.arrastar(y); redesenhar(); return Some(LRESULT(0)); }
+                if j.na_busca && j.campo.get_mut().puxar(x) { redesenhar(); }
                 let s = j.achar(x, y);
                 if let (Some(Acao::Menu(i)), Some(m)) = (s, &mut j.menu) { m.escolhido = Some(i); }
                 if s != j.sobre || j.moldura.is_some() { j.sobre = s; j.moldura = None; redesenhar(); }
@@ -647,13 +656,17 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
                     SetCapture(h);
                     j.arrastar(y);
                 } else if let (Some(Acao::Linha(i)), true) = (a, m == WM_LBUTTONDBLCLK) { j.fazer(Acao::Seta(i), x, y); }
-                else if let Some(a) = a { j.fazer(a, x, y); } else { j.na_busca = false; }
+                else if let Some(a) = a {
+                    j.fazer(a, x, y);
+                    if a == Acao::Busca { SetCapture(h); j.no_campo(|c| { c.apertar(x, m == WM_LBUTTONDBLCLK, false); Fez::Moveu }); }
+                } else { j.na_busca = false; }
                 redesenhar();
             }
             WM_LBUTTONUP if j.arrasto.is_some() => { j.arrasto = None; let _ = ReleaseCapture(); redesenhar(); }
-            WM_CAPTURECHANGED => j.arrasto = None,
+            WM_LBUTTONUP if GetCapture() == h => { let _ = ReleaseCapture(); }
+            WM_CAPTURECHANGED => { j.arrasto = None; j.campo.get_mut().soltar(); }
             WM_MOUSEWHEEL => if j.menu.is_none() && j.dialogo.is_none() { j.rolar(-((w.0 >> 16 & 0xFFFF) as i16 as f32) / 120.0 * 96.0); j.sobre = None; redesenhar(); },
-            WM_KEYDOWN => { if !j.tecla(VIRTUAL_KEY(w.0 as u16), GetKeyState(VK_SHIFT.0 as i32) < 0, GetKeyState(VK_CONTROL.0 as i32) < 0) { return None; } redesenhar(); }
+            WM_KEYDOWN => { if !j.tecla(VIRTUAL_KEY(w.0 as u16), GetKeyState(VK_SHIFT.0 as i32) < 0, GetKeyState(VK_CONTROL.0 as i32) < 0 && GetKeyState(VK_MENU.0 as i32) >= 0) { return None; } redesenhar(); }
             WM_CHAR => { if let Some(c) = char::from_u32(w.0 as u32).filter(|_| GetKeyState(VK_CONTROL.0 as i32) >= 0 || GetKeyState(VK_MENU.0 as i32) < 0) { j.letra(c); redesenhar(); } }
             WM_ACTIVATE => { j.ativa = w.0 & 0xFFFF != 0; if !j.ativa { j.menu = None; } redesenhar(); return None; }
             WM_GETMINMAXINFO => { let i = &mut *(l.0 as *mut MINMAXINFO); let e = GetDpiForWindow(h) as f32 / 96.0; i.ptMinTrackSize = POINT { x: (900.0 * e) as i32, y: (560.0 * e) as i32 }; }
@@ -735,6 +748,12 @@ mod testes {
         j.foto = Some(c.foto());
         j.montar();
         assert!(j.linhas.len() > 10);
+        // Ctrl+A escolhe a busca inteira: a letra seguinte toma o lugar dela, e Ctrl+Z a devolve.
+        for l in "xyz".chars() { j.letra(l); }
+        assert!(j.tecla(VK_A, false, true) && j.na_busca);
+        j.letra('q'); assert_eq!(j.busca, "q");
+        j.tecla(VK_Z, false, true); assert_eq!(j.busca, "xyz");
+        j.tecla(VK_A, false, true); j.tecla(VK_BACK, false, false); assert!(j.busca.is_empty());
         j.na_busca = true;
         for l in "mactask-prova".chars() { j.letra(l); }
         let meu = j.linhas.iter().position(|l| matches!(l.quem, Quem::Grupo(g) if g == filho.id())).expect("a busca acha o processo");
