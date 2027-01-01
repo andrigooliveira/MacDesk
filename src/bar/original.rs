@@ -83,7 +83,7 @@ pub fn ligar() {
         let _ = pronta.send(());
         let a = a_do_windows();
         // Sem o vigia nada a devolveria se o programa fosse encerrado a forca.
-        if let Some(_vez) = Vez::pegar(DONO, 15000).filter(|_| chamar_vigia(ensaio)) {
+        if let Some(_vez) = Vez::pegar(DONO, 45000).filter(|_| chamar_vigia(ensaio)) {
             let g = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, None, Some(apareceu), 0, 0, WINEVENT_OUTOFCONTEXT);
             let por = |sim: bool| { if sim { let r = a.esconder(); ESCONDIDA.store(r.is_ok(), SeqCst); } else { ESCONDIDA.store(false, SeqCst); a.devolver(40); } };
             por(true);
@@ -159,7 +159,12 @@ pub fn vigiar(pid: &str) {
     // Existe enquanto este processo existir.
     let _eu = unsafe { CreateMutexW(None, false, PCWSTR(nome_do_vigia(n).as_ptr())) };
     unsafe { if let Ok(p) = OpenProcess(PROCESS_SYNCHRONIZE, false, n) { crate::sozinho::vigiar(p); let _ = CloseHandle(p); } }
+    // O programa ja se abriu de novo, numa atualizacao ou depois de uma queda: a vez e dele, que pode ainda nao te-la pedido.
+    let outro = || unsafe { FindWindowW(w!("MacDesk.Casa"), None) }.is_ok();
+    if outro() { std::thread::sleep(Duration::from_secs(5)); }
     let Some(_v) = Vez::pegar(DONO, 0) else { return };
+    // Sem o Explorer nao ha barra para devolver, e esperar por ela prenderia a vez.
+    if outro() && barras().is_empty() { return; }
     a_do_windows().devolver(1200);
     super::genio::devolver();
     super::areas::sobraram();
