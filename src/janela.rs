@@ -490,7 +490,7 @@ pub fn separar(n: &Rc<Nativo>) -> DeFora {
         // Os do proprio Windows nao tem imagem: so olhando dentro se sabe qual e.
         if let Some(d) = c.sub.filter(|_| c.figura.is_none()) {
             let dentro = n.de_dentro(d);
-            if dentro.iter().any(|d| d.verbo == "openas") { let n = n.clone(); r.abrir_com = Some(Rc::new(move || dentro.iter().map(|c| de_fora(&n, c.clone(), Fazer::DoPrograma)).collect())); continue; }
+            if dentro.iter().any(|d| d.verbo == "openas") { let n = n.clone(); r.abrir_com = Some(Rc::new(move || dentro.iter().map(|c| if c.verbo == "openas" { menu::Item { icone: PROGRAMAS, figura: None, texto: "Outro programa…".into(), ..de_fora(&n, c.clone(), |_| Fazer::AbrirCom) } } else { de_fora(&n, c.clone(), Fazer::DoPrograma) }).collect())); continue; }
             if dentro.iter().any(|d| d.verbo == "newfolder") { let n = n.clone(); r.novo = Some(Rc::new(move || dentro.iter().filter(|c| c.verbo != "newfolder").map(|c| de_fora(&n, c.clone(), Fazer::Criar)).collect())); continue; }
         }
         let icone = match c.verbo.as_str() { "edit" => LAPIS, "print" => IMPRESSORA, "extract" => ABRIR, "opencontaining" => PASTA, "setdesktopwallpaper" => FIGURA, _ => "" };

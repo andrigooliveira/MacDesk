@@ -72,7 +72,7 @@ pub fn encurtar(n: &str) -> String {
 }
 
 struct Cartao { nome: String, titulo: Vec<String>, texto: Vec<String>, botoes: Vec<Botao>, /** Um embaixo do outro, quando nao cabem lado a lado. */ pilha: bool, alto: f32, qual: usize, /** O Enter que abriu o arquivo ainda pode estar apertado: ele nao fecha o aviso. */ solto: bool, b: Botoes<usize> }
-fn soltas() -> bool { unsafe { GetAsyncKeyState(VK_RETURN.0 as i32) >= 0 && GetAsyncKeyState(VK_SPACE.0 as i32) >= 0 } }
+pub fn soltas() -> bool { unsafe { GetAsyncKeyState(VK_RETURN.0 as i32) >= 0 && GetAsyncKeyState(VK_SPACE.0 as i32) >= 0 } }
 impl Cartao {
     fn novo(p: Pedido) -> windows::core::Result<Cartao> {
         let d = Tela::nova(false)?;
@@ -152,7 +152,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
         let (w, h) = (LARGO + HALO * 2.0, c.alto + HALO * 2.0);
         peca::foto(&format!("{destino}\\aviso-{caso}-{}-{k}.bmp", if claro { "claro" } else { "escuro" }), &mut c, w, h, k, if claro { 0xFF9AA5B1 } else { 0xFF10202E })?;
     }
-    Ok(())
+    crate::com_qual::fotos(destino, claro, k)
 }
 
 #[cfg(test)]

@@ -422,6 +422,7 @@ pub fn menu_da_lista(j: Jan, item: bool) {
     let f = modal(|| unsafe { menu::escolher(limpar(m.v)) });
     match (f, n) {
         (Fazer::Escolha(k), _) => fazer(j, m.a[k].clone()),
+        (Fazer::AbrirCom, _) => fazer(j, Acao::AbrirCom),
         (Fazer::DoPrograma(id), Some(n)) => modal(|| n.rodar(id, j.h(), p)),
         (Fazer::Criar(id), Some(n)) => {
             let ver = || std::fs::read_dir(&c).into_iter().flatten().flatten().map(|a| a.path()).collect::<std::collections::HashSet<_>>();

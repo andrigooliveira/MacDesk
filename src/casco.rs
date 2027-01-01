@@ -185,6 +185,8 @@ pub fn abrir_no_windows(caminho: &str) {
     let c = if caminho == LIXEIRA { "shell:RecycleBinFolder".to_string() } else if caminho.starts_with("::") { format!("shell:{caminho}") } else { caminho.to_string() };
     em_outra_linha(move || unsafe {
         if let Some(p) = crate::sozinho::e_pasta(&c) { return crate::casa::pasta_de_dentro(&p); }
+        // O Windows diria que abriu e mostraria a pergunta dele.
+        if crate::com_qual::sem_programa(&c) { return if crate::view::arquivos::serve(&c) { crate::casa::abrir_no_view(&c) } else { crate::com_qual::perguntar(&c) }; }
         crate::files::alheias::esperar_nova();
         let (a, d) = (largo(&c), largo(&Path::new(&c).parent().map(|p| p.display().to_string()).unwrap_or_default()));
         let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpFile: PCWSTR(a.as_ptr()), lpDirectory: PCWSTR(d.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
@@ -339,10 +341,7 @@ pub fn vigiar(h: HWND, mensagem: u32, pastas: Vec<String>) {
         }
     });
 }
-pub fn abrir_com(caminho: &str) {
-    let c = largo(caminho);
-    em_outra_linha(move || unsafe { let _ = SHOpenWithDialog(None, &OPENASINFO { pcszFile: PCWSTR(c.as_ptr()), pcszClass: PCWSTR::null(), oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_EXEC }); });
-}
+pub fn abrir_com(caminho: &str) { crate::com_qual::perguntar(caminho); }
 pub fn miniatura(caminho: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_THUMBNAILONLY).or_else(|| pontos(caminho, px, SIIGBF_ICONONLY)) }
 pub fn so_icone(caminho: &str, px: i32) -> Option<(u32, u32, Vec<u8>)> { pontos(caminho, px, SIIGBF_ICONONLY) }
 /// A miniatura, se houver. `guardada`: so a que o Windows ja tem, para nao baixar da nuvem.
