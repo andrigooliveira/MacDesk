@@ -101,5 +101,6 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [ ] Painel de Controle e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.
 - [ ] Genie de abrir e voltar (serviço do Explorer).
 - Provado ao vivo em 31/12/2026, 20:44, sem o Explorer: emojis (195 ms, texto certo, cópia intacta), Win+X, Lixeira pelo Executar (só abrir e fechar) e as 12 páginas das Configurações.
-- [ ] Memória: 49 MB ao abrir, 101 com tudo aberto e 87 parado 40 s depois de fechar. As páginas das Configurações não vazam (medido à parte); achar o que fica guardado no resto.
+- [x] Papel de parede nosso: a escolha fica em `papel.txt`, a troca sozinha é do MacDesk e o Windows só recebe uma cópia. Antes, com o Explorer fechado, não dava nem para ler.
+- [ ] Memória: era o driver de vídeo, que uma janela com a placa carrega e não sai mais (uns 20 MB). Janelas de texto e ícones passaram ao modo leve; falta medir instalado (antes: 49 MB ao abrir, 87 depois de usar).
 - [ ] Por último: entrar no lugar do Explorer ao ligar o PC, só nesta conta (`Winlogon\Shell` do usuário).

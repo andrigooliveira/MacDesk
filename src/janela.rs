@@ -6,7 +6,7 @@ use crate::grade::{self, Lugar, Malha};
 use crate::itens::{self, Coisa, Item, LIXEIRA, Ordem, Tipo};
 use crate::menu::{self, item, limpar, pai, risco};
 use std::rc::Rc;
-use crate::papel::{self, Monitor, Papel};
+use crate::papel::{self, Escolha, Monitor, Papel};
 use crate::solto::Solto;
 use crate::tela::*;
 use crate::telas;
@@ -32,7 +32,7 @@ use windows::core::{PCWSTR, w};
 use windows_numerics::Matrix3x2;
 
 const PEDIDO: u32 = WM_APP + 1; const IMAGEM: u32 = WM_APP + 2; const MUDOU: u32 = WM_APP + 3; const LIXO: u32 = WM_APP + 4; const NOMEAR: u32 = WM_APP + 5; const DESCEU: u32 = WM_APP + 6;
-const RELER: usize = 1; const REFAZER: usize = 2; const ANDAR: usize = 3; const PAPEL: usize = 4; const DESCER: usize = 5; const FRENTE: usize = 6; const AQUECER: usize = 7;
+const RELER: usize = 1; const REFAZER: usize = 2; const ANDAR: usize = 3; const PAPEL: usize = 4; const DESCER: usize = 5; const FRENTE: usize = 6; const AQUECER: usize = 7; const RODAR: usize = 8;
 const FAIXA: usize = 256;
 const BRANCO: Tinta = tinta(0xFFFFFFFF);
 const MARGEM: f32 = 12.0;
@@ -85,9 +85,9 @@ pub struct Estado {
     andando: Option<Instant>, pouso: Option<(Lugar, Instant)>,
     /// Pasta que acabou de ser criada: ganha o nome assim que aparecer.
     nascendo: Option<String>,
-    ativa: bool, cheia: bool, fonte: Option<IDesktopWallpaper>, oficina: Option<Sender<casco::Pedido>>,
+    ativa: bool, cheia: bool, oficina: Option<Sender<casco::Pedido>>,
     /// A caixa de renomear e de quem.
-    caixa: isize, letra: isize, nomeando: Option<String>, digitado: (String, Option<Instant>), ensaio: Vec<RECT>, saindo: bool, subindo: bool,
+    caixa: isize, letra: isize, nomeando: Option<String>, digitado: (String, Option<Instant>), ensaio: Vec<RECT>, saindo: bool, subindo: bool, vestida: Option<Escolha>,
 }
 pub unsafe fn da<'a>() -> Option<&'a mut Estado> { unsafe { (ESTADO.load(SeqCst) as *mut Estado).as_mut() } }
 fn alca(h: isize) -> HWND { HWND(h as *mut _) }
@@ -98,9 +98,9 @@ fn tecla(v: VIRTUAL_KEY) -> bool { unsafe { GetKeyState(v.0 as i32) < 0 } }
 fn no_ponto(l: LPARAM) -> (i32, i32) { (l.0 as i16 as i32, (l.0 >> 16) as i16 as i32) }
 
 impl Janela {
-    fn nova(h: isize, mon: Monitor, fonte: Option<&IDesktopWallpaper>, todos: RECT) -> windows::core::Result<Janela> {
+    fn nova(h: isize, mon: Monitor, escolha: &Escolha, todos: RECT) -> windows::core::Result<Janela> {
         let tela = Tela::nova(true)?;
-        let papel = papel::do_monitor(fonte, &mon, todos);
+        let papel = papel::do_monitor(escolha, &mon, todos);
         Ok(Janela { h, mon, tela, papel, cols: 1, lins: 1, imagens: HashMap::new(), pedidas: RefCell::default() })
     }
     /// A parte livre de barras, em pontos do desenho, contada do canto da janela.
@@ -117,7 +117,17 @@ impl Janela {
 impl Estado {
     fn novo(aj: Ajustes, pastas: Vec<String>, ensaio: Vec<RECT>) -> Estado {
         Estado { h: 0, aj, pastas, itens: vec![], vistos: vec![], janelas: vec![], sel: HashSet::new(), foco: None, realce: None, aberta: None, laco: None, aperto: None, pega: (0.0, 0.0), arrastando: false, andando: None, pouso: None, nascendo: None,
-            ativa: false, cheia: casco::lixeira_cheia(), fonte: papel::fonte(), oficina: None, caixa: 0, letra: 0, nomeando: None, digitado: (String::new(), None), ensaio, saindo: false, subindo: false }
+            ativa: false, cheia: casco::lixeira_cheia(), oficina: None, caixa: 0, letra: 0, nomeando: None, digitado: (String::new(), None), ensaio, saindo: false, subindo: false, vestida: None }
+    }
+    /// Poe em cada monitor o papel escolhido, se mudou: ler a imagem de novo custa.
+    fn vestir(&mut self) {
+        let agora = Escolha::abrir().a_vista();
+        // A imagem que nao abriu, num disco que ainda nao tinha acordado, merece outra vez.
+        if self.vestida.as_ref() == Some(&agora) && self.janelas.iter().all(|j| j.papel.imagem.is_some() || agora.de(&j.mon.id).is_empty()) { return; }
+        let t = todos(&self.janelas.iter().map(|j| j.mon.clone()).collect::<Vec<_>>());
+        for j in &mut self.janelas { j.papel = papel::do_monitor(&agora, &j.mon, t); }
+        self.vestida = Some(agora);
+        self.sujar_tudo();
     }
     fn icone(&self) -> f32 { self.aj.tamanho as f32 }
     fn casa(&self) -> (f32, f32) { ((self.icone() + 44.0).max(104.0), self.icone() + 56.0) }
@@ -646,7 +656,7 @@ fn ligar(e: &mut Estado) { e.aj.ligada = true; e.aj.guardar(); ajustes::abrir_ju
 fn desligar(e: &mut Estado) { e.aj.ligada = false; e.aj.guardar(); ajustes::abrir_junto(crate::casa::algum()); unsafe { let _ = PostMessageW(Some(alca(e.h)), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
 
 fn monitores(e: &Estado) -> Vec<Monitor> {
-    let v = papel::monitores(e.fonte.as_ref());
+    let v = papel::monitores();
     if e.ensaio.is_empty() { return v; }
     let base = v.iter().find(|m| m.principal).or(v.first()).map(|m| (m.id.clone(), m.k)).unwrap_or_default();
     e.ensaio.iter().enumerate().map(|(i, r)| Monitor { id: if i == 0 { base.0.clone() } else { format!("ensaio{i}") }, area: *r, livre: *r, k: if base.1 > 0.0 { base.1 } else { 1.0 }, principal: i == 0 }).collect()
@@ -669,7 +679,7 @@ unsafe fn refazer() {
             return;
         }
         if e.nomeando.is_some() { e.nomeou(false); }
-        let t = todos(&v);
+        let (t, escolha) = (todos(&v), Escolha::abrir().a_vista());
         let mut novas = vec![];
         for m in v {
             let (r, eu) = (m.area, GetModuleHandleW(None).unwrap_or_default());
@@ -677,9 +687,10 @@ unsafe fn refazer() {
             // Do tamanho do monitor, mas nao e tela cheia: as barras e os avisos seguem aparecendo.
             let _ = SetPropW(h, w!("NonRudeHWND"), Some(HANDLE(1 as *mut _)));
             let _ = RegisterDragDrop(h, &Solto::novo(h));
-            match Janela::nova(h.0 as isize, m, e.fonte.as_ref(), t) { Ok(j) => novas.push(j), Err(_) => { let _ = DestroyWindow(h); } }
+            match Janela::nova(h.0 as isize, m, &escolha, t) { Ok(j) => novas.push(j), Err(_) => { let _ = DestroyWindow(h); } }
         }
         let velhas = std::mem::replace(&mut e.janelas, novas);
+        e.vestida = Some(escolha);
         (e.laco, e.aperto, e.andando) = (None, None, None);
         e.vistos.clear();
         e.dispor(false);
@@ -725,6 +736,7 @@ pub fn abrir(pedido: Pedido, ensaio: Option<(String, Vec<RECT>)>) -> windows::co
         ESTADO.store(Box::into_raw(e) as isize, SeqCst);
         refazer();
         SetTimer(da().map(|e| alca(e.h)), AQUECER, 4000, None);
+        papel_mudou();
         let ganchos = [(EVENT_SYSTEM_FOREGROUND, 0), (EVENT_OBJECT_REORDER, 1)].map(|(v, _)| SetWinEventHook(v, v, None, Some(aviso), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS));
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); }
@@ -824,10 +836,15 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
                 }
                 PAPEL => {
                     parar(PAPEL);
-                    let t = todos(&e.janelas.iter().map(|j| j.mon.clone()).collect::<Vec<_>>());
-                    let f = e.fonte.clone();
-                    for j in &mut e.janelas { j.papel = papel::do_monitor(f.as_ref(), &j.mon, t); }
-                    e.sujar_tudo();
+                    papel::acompanhar();
+                    e.vestir();
+                    SetTimer(Some(h), RODAR, 1000, None);
+                }
+                RODAR => {
+                    parar(RODAR);
+                    let (trocou, espera) = papel::rodar(&e.janelas.iter().map(|j| j.mon.id.clone()).collect::<Vec<_>>());
+                    if trocou { e.vestir(); }
+                    if let Some(t) = espera { SetTimer(Some(h), RODAR, t, None); }
                 }
                 _ => {}
             },
@@ -843,7 +860,7 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
                 drop(Box::from_raw(ESTADO.swap(0, SeqCst) as *mut Estado));
                 PostQuitMessage(0);
             }
-            _ if m == barra_nova() => { e.fonte = papel::fonte(); SetTimer(Some(h), REFAZER, 800, None); }
+            _ if m == barra_nova() => { SetTimer(Some(h), REFAZER, 800, None); SetTimer(Some(h), PAPEL, 3000, None); }
             _ => return DefWindowProcW(h, m, w, l),
         }
         LRESULT(0)
@@ -968,7 +985,8 @@ pub fn fotos(pasta: &str, destino: &str, telas: Vec<RECT>) -> windows::core::Res
     let mut e = Estado::novo(Ajustes::default(), vec![pasta.into()], telas);
     let v = monitores(&e);
     let t = todos(&v);
-    for m in v { e.janelas.push(Janela::nova(0, m, e.fonte.as_ref(), t)?); }
+    let escolha = Escolha::abrir();
+    for m in v { e.janelas.push(Janela::nova(0, m, &escolha, t)?); }
     e.reler();
     let foto = |e: &mut Estado, nome: &str| -> windows::core::Result<()> {
         for n in 0..e.janelas.len() {
@@ -1027,7 +1045,7 @@ mod testes {
             let mut e = Estado::novo(Ajustes::default(), vec![], vec![]);
             let tudo = RECT { left: 0, top: 0, right: 1000, bottom: 800 };
             let m = Monitor { id: "m".into(), area: tudo, livre: tudo, k: 1.0, principal: true };
-            e.janelas.push(Janela::nova(h.0 as isize, m.clone(), None, tudo).unwrap());
+            e.janelas.push(Janela::nova(h.0 as isize, m.clone(), &Escolha::default(), tudo).unwrap());
             e.itens = vec![Item { nome: "a".into(), inteiro: "a".into(), caminho: "a".into(), chave: "a".into(), ext: String::new(), tipo: Tipo::Outros, tamanho: 0, quando: 0, oculto: false, nuvem: false, enfeitada: false }];
             e.aj.lugares.insert("a".into(), crate::ajustes::Guardado { monitor: "m".into(), col: 0, lin: 0 });
             e.dispor(false);
@@ -1053,7 +1071,7 @@ mod testes {
             OleInitialize(None).unwrap();
             let mut e = Box::new(Estado::novo(Ajustes::default(), vec![mesa.display().to_string()], vec![]));
             let m = Monitor { id: "m".into(), area: RECT { left: 100, top: 50, right: 1100, bottom: 850 }, livre: RECT { left: 100, top: 50, right: 1100, bottom: 850 }, k: 1.0, principal: true };
-            e.janelas.push(Janela::nova(0, m, None, RECT::default()).unwrap());
+            e.janelas.push(Janela::nova(0, m, &Escolha::default(), RECT::default()).unwrap());
             e.reler();
             ESTADO.store(Box::into_raw(e) as isize, SeqCst);
             let e = da().unwrap();

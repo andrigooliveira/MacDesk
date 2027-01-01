@@ -4,7 +4,7 @@ use crate::casco;
 use crate::config::{self, Fim, PAGINAS, Pagina};
 use crate::janela::{self, Fazer, PASTA, em_paginas, provar};
 use crate::menu::{self, HALO, entregar_desenho, item, moldura};
-use crate::papel::{self, Monitor};
+use crate::papel::{self, Escolha, Monitor};
 use crate::tela::*;
 use crate::telas::{self, Ajuste, Caixa, Muda};
 use std::cell::{Cell, RefCell};
@@ -49,7 +49,7 @@ struct Arrasto { n: usize, de: (f32, f32), agora: (i32, i32), k: f32 }
 
 struct Painel {
     h: isize, tela: Tela, claro: bool, k: f32, pag: Pagina, sobre: Option<Toque>, nota: String,
-    fonte: Option<IDesktopWallpaper>, mons: Vec<Monitor>, papeis: Vec<String>, medidas: HashMap<String, (f64, f64)>, modo: usize, cor: u32, tempo: u32, embaralha: bool, alvo: Option<usize>,
+    mons: Vec<Monitor>, papeis: Vec<String>, medidas: HashMap<String, (f64, f64)>, modo: usize, cor: u32, tempo: u32, embaralha: bool, alvo: Option<usize>,
     pasta: String, pastas: Vec<String>, imagens: Vec<String>, rola: f32,
     figs: HashMap<String, Option<ID2D1Bitmap>>, pedidas: RefCell<HashSet<String>>, oficina: Option<Sender<casco::Pedido>>,
     telas: Vec<telas::Tela>, qual: usize, arrasto: Option<Arrasto>,
@@ -72,7 +72,7 @@ fn no_mapa(v: &[Caixa], q: Area) -> (Vec<Area>, f32) {
 
 impl Painel {
     fn novo(h: isize, k: f32, pag: Pagina) -> windows::core::Result<Painel> {
-        let mut p = Painel { h, tela: Tela::nova(true)?, claro: tema_claro(), k, pag, sobre: None, nota: String::new(), fonte: papel::fonte(), mons: vec![], papeis: vec![], medidas: HashMap::new(), modo: 0, cor: 0, tempo: 0, embaralha: false, alvo: None, pasta: String::new(), pastas: vec![], imagens: vec![], rola: 0.0, figs: HashMap::new(), pedidas: Default::default(), oficina: None, telas: vec![], qual: 0, arrasto: None, d: Default::default(), desce: 0.0, alto: Cell::new(0.0), lendo: None, barra: None, retratos: Default::default(), ultimo: None };
+        let mut p = Painel { h, tela: Tela::nova(true)?, claro: tema_claro(), k, pag, sobre: None, nota: String::new(), mons: vec![], papeis: vec![], medidas: HashMap::new(), modo: 0, cor: 0, tempo: 0, embaralha: false, alvo: None, pasta: String::new(), pastas: vec![], imagens: vec![], rola: 0.0, figs: HashMap::new(), pedidas: Default::default(), oficina: None, telas: vec![], qual: 0, arrasto: None, d: Default::default(), desce: 0.0, alto: Cell::new(0.0), lendo: None, barra: None, retratos: Default::default(), ultimo: None };
         p.reler();
         // Comeca na pasta da imagem em uso.
         let daqui = p.papeis.iter().filter_map(|c| Path::new(c).parent()).find(|c| c.is_dir()).map(|c| c.display().to_string());
@@ -86,18 +86,16 @@ impl Painel {
         self.telas = telas::telas();
         self.qual = self.telas.iter().position(|t| Some(&t.aparelho) == antes.as_ref()).unwrap_or(0);
         self.arrasto = None;
-        self.mons = papel::monitores(self.fonte.as_ref());
+        self.mons = papel::monitores();
         if self.alvo.is_some_and(|n| n >= self.mons.len()) { self.alvo = None; }
         self.reler_papel();
     }
     fn reler_papel(&mut self) {
-        let Some(d) = &self.fonte else { return };
-        self.papeis = self.mons.iter().map(|m| papel::atual(d, &m.id).unwrap_or_default()).collect();
+        let d = Escolha::abrir();
+        self.papeis = self.mons.iter().map(|m| d.de(&m.id).to_string()).collect();
         for c in &self.papeis { if !c.is_empty() && !self.medidas.contains_key(c) { if let Some(m) = papel::medida(c) { self.medidas.insert(c.clone(), m); } } }
-        let m = papel::modo(d);
-        self.modo = papel::MODOS.iter().position(|x| x.0 == m).unwrap_or(0);
-        self.cor = papel::cor(d);
-        (self.tempo, self.embaralha) = papel::rodizio(d);
+        self.modo = papel::MODOS.iter().position(|x| x.0 == d.modo()).unwrap_or(0);
+        (self.cor, self.tempo, self.embaralha) = (d.cor, d.tempo, d.embaralha);
     }
     fn ir(&mut self, pasta: String) {
         (self.pastas, self.imagens) = papel::imagens(&pasta);
@@ -464,11 +462,13 @@ impl Painel {
             }
         }
     }
-    /// No ensaio, so o desenho muda: o papel de parede de verdade fica como esta.
-    fn no_papel(&mut self, muda: impl FnOnce(&IDesktopWallpaper) -> bool) {
-        if TESTE.load(SeqCst) { return; }
-        let Some(d) = self.fonte.clone() else { return };
-        self.nota = if muda(&d) { String::new() } else { "O Windows não aceitou essa mudança.".into() };
+    /// No ensaio, a escolha vai para a pasta do ensaio e nao chega ao Windows.
+    fn no_papel(&mut self, muda: impl FnOnce(&mut Escolha)) {
+        // Parte do arquivo: a troca sozinha pode ter andado desde a ultima leitura.
+        let mut d = Escolha::abrir();
+        muda(&mut d);
+        self.nota = if d.guardar() { String::new() } else { "Não consegui guardar essa escolha.".into() };
+        papel::espelhar(d);
         self.reler_papel();
         janela::papel_mudou();
     }
@@ -555,10 +555,10 @@ unsafe fn tocar(q: Toque) {
             let Fazer::Escolha(n) = r else { return };
             match q {
                 Toque::Cfg(o) => if let Some(f) = config::escolher(&o, n, &mut p.d) { p.mandar_fazer(f); },
-                Toque::Encaixe => { p.modo = n; p.no_papel(|d| papel::trocar_modo(d, papel::MODOS[n].0)); }
-                Toque::Tempo => { p.tempo = TEMPOS[n].0; let (tempo, emb, pasta, agora) = (p.tempo, p.embaralha, p.pasta.clone(), p.mons.iter().map(|m| m.id.clone()).zip(p.papeis.clone()).collect::<Vec<_>>());
-                    if tempo > 0 && p.imagens.len() < 2 && p.pastas.is_empty() { p.reler_papel(); p.nota = "Escolha antes uma pasta com imagens.".into(); }
-                    else { p.no_papel(|d| if tempo > 0 { papel::ligar_rodizio(d, &pasta, tempo, emb) } else { agora.iter().fold(true, |r, (id, c)| papel::trocar(d, c, Some(id)) && r) }); } }
+                Toque::Encaixe => { p.modo = n; p.no_papel(|d| d.modo = papel::MODOS[n].0.0); }
+                Toque::Tempo => { p.tempo = TEMPOS[n].0; let (tempo, pasta) = (p.tempo, p.pasta.clone());
+                    if tempo > 0 && p.imagens.len() < 2 { p.reler_papel(); p.nota = "Escolha antes uma pasta com imagens.".into(); }
+                    else { p.no_papel(|d| { (d.tempo, d.desde) = (tempo, 0); if tempo > 0 { d.pasta = pasta; } }); } }
                 _ => {
                     let Some(m) = p.telas.get(p.qual) else { return };
                     let muda = match q { Toque::Resolucao => m.resolucoes().get(n).map(|r| Muda::Modo(r.0, r.1)), Toque::Frequencia => m.frequencias().get(n).map(|h| Muda::Hz(*h)), Toque::Escala => m.escalas.get(n).map(|e| Muda::Escala(e.0)), _ => Some(Muda::Giro(n as u32)) };
@@ -574,16 +574,17 @@ unsafe fn tocar(q: Toque) {
             Toque::Pag(x) => p.ir_para(x),
             Toque::Cfg(o) => return cumprir(o),
             Toque::Alvo(x) => p.alvo = if p.alvo == x { None } else { x },
-            Toque::Cor(i) => { p.cor = CORES[i]; p.no_papel(|d| papel::por_cor(d, CORES[i])); }
-            Toque::Embaralhar => { p.embaralha = !p.embaralha; let (t, e) = (p.tempo, p.embaralha); p.no_papel(|d| papel::ajustar_rodizio(d, t, e)); }
+            Toque::Cor(i) => { p.cor = CORES[i]; p.no_papel(|d| d.cor = CORES[i]); }
+            Toque::Embaralhar => { p.embaralha = !p.embaralha; let e = p.embaralha; p.no_papel(|d| d.embaralha = e); }
             Toque::Subir => if let Some(c) = Path::new(&p.pasta).parent().map(|c| c.display().to_string()) { p.ir(c); },
             Toque::Ir(c) => p.ir(c),
             Toque::Pasta(n) => { let c = p.pastas[n].clone(); p.ir(c); }
             Toque::Imagem(n) => {
                 let (c, id) = (p.imagens[n].clone(), p.alvo.map(|n| p.mons[n].id.clone()));
-                if let Some(m) = papel::medida(&c) { p.medidas.insert(c.clone(), m); }
+                let Some(m) = papel::medida(&c) else { p.nota = "Não consegui abrir essa imagem.".into(); pintar(p, None); return };
+                p.medidas.insert(c.clone(), m);
                 for (i, a) in p.papeis.iter_mut().enumerate() { if p.alvo.is_none_or(|x| x == i) { *a = c.clone(); } }
-                p.no_papel(|d| papel::trocar(d, &c, id.as_deref()));
+                p.no_papel(|d| d.por(&c, id.as_deref()));
             }
             Toque::Principal => { let a = Ajuste { aparelho: p.telas[p.qual].aparelho.clone(), muda: Muda::Principal }; mudar(move || telas::mudar(&a, false), true); }
             Toque::Identificar => for (n, t) in p.telas.iter().enumerate() { numero(n + 1, t); },
@@ -749,4 +750,36 @@ pub fn foto(arquivo: &str, pag: Pagina, claro: bool) -> windows::core::Result<()
     for c in p.papeis.iter().chain(p.imagens.iter().take(16)).cloned().collect::<HashSet<_>>() { let b = casco::miniatura(&c, 320).and_then(|(w, h, v)| p.tela.imagem(w, h, &v)); p.figs.insert(c, b); }
     let (w, h) = medida(1.4);
     foto_bmp(arquivo, w, h, |dc, a, b| { let _ = p.tela.pintar(dc, a, b, 1.4, tinta(0xFF5B7C99), || { p.montar(true); }); })
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    /// O clique de verdade, com a escolha na pasta do ensaio: nada passa pelo Windows.
+    #[test] fn clicar_na_imagem_troca_o_papel() {
+        TESTE.store(true, SeqCst);
+        unsafe {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED);
+            let mut p = Box::new(Painel::novo(0, 1.0, Pagina::Papel).unwrap());
+            p.ir(r"C:\Windows\Web\Screen".into());
+            if p.imagens.len() < 2 || p.mons.is_empty() { return; }
+            let (v, ids): (Vec<String>, Vec<String>) = (p.imagens.clone(), p.mons.iter().map(|m| m.id.clone()).collect());
+            PAINEL.store(Box::into_raw(p) as isize, SeqCst);
+            let na_tela = |id: &str| { let m = papel::monitores().into_iter().find(|m| m.id == id).unwrap(); papel::do_monitor(&Escolha::abrir(), &m, m.area).imagem.is_some() };
+            tocar(Toque::Imagem(0));
+            assert!(dele().unwrap().nota.is_empty() && ids.iter().all(|i| Escolha::abrir().de(i) == v[0] && na_tela(i)));
+            dele().unwrap().alvo = Some(ids.len() - 1);
+            tocar(Toque::Imagem(1));
+            assert_eq!(Escolha::abrir().de(ids.last().unwrap()), v[1]);
+            if ids.len() > 1 { assert_eq!(Escolha::abrir().de(&ids[0]), v[0]); }
+            tocar(Toque::Cor(4)); tocar(Toque::Embaralhar);
+            let e = Escolha::abrir();
+            assert!(e.cor == CORES[4] && e.embaralha && dele().unwrap().papeis.last() == Some(&v[1]));
+            dele().unwrap().imagens[0] = r"C:\Windows\win.ini".into();
+            tocar(Toque::Imagem(0));
+            assert!(!dele().unwrap().nota.is_empty() && Escolha::abrir() == e);
+            drop(Box::from_raw(PAINEL.swap(0, SeqCst) as *mut Painel));
+            let _ = std::fs::remove_file(crate::ajustes::Ajustes::pasta().join("papel.txt"));
+        }
+    }
 }

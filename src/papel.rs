@@ -1,5 +1,6 @@
-//! Os monitores e o papel de parede de cada um, o mesmo que a pessoa escolheu no Windows.
-use crate::ajustes::{de_largo, largo};
+//! Os monitores e o papel de parede de cada um. A escolha e nossa e fica num arquivo nosso: quem a guarda no Windows e o Explorer, e com ele fechado nao da nem para ler.
+use crate::ajustes::{Ajustes, TESTE, de_largo, largo};
+use std::sync::atomic::Ordering::SeqCst;
 use crate::tela::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct2D::Common::*;
@@ -12,7 +13,9 @@ use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::StructuredStorage::{PROPVARIANT, PropVariantToUInt16};
 use windows::Win32::System::Com::*;
 use windows::Win32::UI::HiDpi::*;
+use windows::Win32::System::Registry::*;
 use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, Result, w};
 
 #[derive(Clone, PartialEq, Debug)]
@@ -26,24 +29,21 @@ unsafe extern "system" fn cada(m: HMONITOR, _: HDC, _: *mut RECT, l: LPARAM) -> 
         if GetMonitorInfoW(m, &mut i.monitorInfo).as_bool() {
             let (mut x, mut y) = (96, 96);
             let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut x, &mut y);
-            v.push(Monitor { id: de_largo(&i.szDevice), area: i.monitorInfo.rcMonitor, livre: i.monitorInfo.rcWork, k: x as f32 / 96.0, principal: i.monitorInfo.dwFlags & 1 != 0 });
+            v.push(Monitor { id: aparelho(&i.szDevice), area: i.monitorInfo.rcMonitor, livre: i.monitorInfo.rcWork, k: x as f32 / 96.0, principal: i.monitorInfo.dwFlags & 1 != 0 });
         }
         true.into()
     }
 }
-pub fn fonte() -> Option<IDesktopWallpaper> { unsafe { CoCreateInstance(&DesktopWallpaper, None, CLSCTX_ALL).ok() } }
-/// O nome do aparelho nao muda quando outro monitor e desligado; o "DISPLAY1" muda.
-pub fn monitores(d: Option<&IDesktopWallpaper>) -> Vec<Monitor> {
+/// O nome do monitor mesmo, como o Explorer o chama: nao muda quando outro e desligado; o "DISPLAY1" muda.
+fn aparelho(saida: &[u16]) -> String {
+    let mut d = DISPLAY_DEVICEW { cb: size_of::<DISPLAY_DEVICEW>() as u32, ..Default::default() };
+    let achou = unsafe { EnumDisplayDevicesW(PCWSTR(saida.as_ptr()), 0, &mut d, 1).as_bool() };
+    let id = de_largo(&d.DeviceID);
+    if achou && !id.is_empty() { id } else { de_largo(saida) }
+}
+pub fn monitores() -> Vec<Monitor> {
     let mut v: Vec<Monitor> = vec![];
-    unsafe {
-        let _ = EnumDisplayMonitors(None, None, Some(cada), LPARAM(&mut v as *mut _ as isize));
-        let Some(d) = d else { return v };
-        for i in 0..d.GetMonitorDevicePathCount().unwrap_or(0) {
-            let Ok(p) = d.GetMonitorDevicePathAt(i) else { continue };
-            if let Ok(r) = d.GetMonitorRECT(PCWSTR(p.0)) { if let (Some(m), Ok(id)) = (v.iter_mut().find(|m| m.area == r), p.to_string()) { m.id = id; } }
-            CoTaskMemFree(Some(p.0 as *const _));
-        }
-    }
+    unsafe { let _ = EnumDisplayMonitors(None, None, Some(cada), LPARAM(&mut v as *mut _ as isize)); }
     v
 }
 
@@ -109,28 +109,150 @@ pub fn encaixe(modo: DESKTOP_WALLPAPER_POSITION, w: f64, h: f64, m: RECT, todos:
     }
 }
 
-fn ler(d: &IDesktopWallpaper, id: PCWSTR) -> Option<String> { unsafe { let s = d.GetWallpaper(id).ok()?; let t = s.to_string().ok(); CoTaskMemFree(Some(s.0 as *const _)); t.filter(|t| !t.is_empty()) } }
-/// A imagem deste monitor. Com a mesma em todos, alguns Windows so respondem sem dizer o monitor.
-pub fn atual(d: &IDesktopWallpaper, id: &str) -> Option<String> { ler(d, PCWSTR(largo(id).as_ptr())).or_else(|| ler(d, PCWSTR::null())) }
 pub const MODOS: [(DESKTOP_WALLPAPER_POSITION, &str); 6] = [(DWPOS_FILL, "Preencher"), (DWPOS_FIT, "Ajustar"), (DWPOS_STRETCH, "Esticar"), (DWPOS_CENTER, "Centralizar"), (DWPOS_TILE, "Lado a lado"), (DWPOS_SPAN, "Estender pelos monitores")];
-pub fn modo(d: &IDesktopWallpaper) -> DESKTOP_WALLPAPER_POSITION { unsafe { d.GetPosition().unwrap_or(DWPOS_FILL) } }
-/// `id`: so neste monitor; None, em todos.
-pub fn trocar(d: &IDesktopWallpaper, imagem: &str, id: Option<&str>) -> bool { let i = id.map(largo); unsafe { d.SetWallpaper(i.as_ref().map_or(PCWSTR::null(), |i| PCWSTR(i.as_ptr())), PCWSTR(largo(imagem).as_ptr())).is_ok() } }
-pub fn trocar_modo(d: &IDesktopWallpaper, m: DESKTOP_WALLPAPER_POSITION) -> bool { unsafe { d.SetPosition(m).is_ok() } }
-/// 0xRRGGBB.
-pub fn cor(d: &IDesktopWallpaper) -> u32 { unsafe { d.GetBackgroundColor() }.map_or(0, |c| (c.0 & 255) << 16 | c.0 & 0xFF00 | c.0 >> 16 & 255) }
-pub fn por_cor(d: &IDesktopWallpaper, c: u32) -> bool { unsafe { d.SetBackgroundColor(COLORREF((c & 255) << 16 | c & 0xFF00 | c >> 16 & 255)).is_ok() } }
-/// De quanto em quanto tempo ele troca sozinho (0: nao troca) e se em ordem aleatoria.
-pub fn rodizio(d: &IDesktopWallpaper) -> (u32, bool) {
-    unsafe {
-        let (mut o, mut t) = (DESKTOP_SLIDESHOW_OPTIONS::default(), 0);
-        let ligado = d.GetStatus().is_ok_and(|s| s.0 & DSS_SLIDESHOW.0 != 0);
-        let _ = d.GetSlideshowOptions(&mut o, &mut t);
-        (if ligado { t } else { 0 }, o.0 & DSO_SHUFFLEIMAGES.0 != 0)
+
+// ---- A escolha ----
+
+/// `cor`: 0xRRGGBB. `tempo`: de quantos em quantos milesimos troca sozinho; 0, nao troca. `desde`: a ultima troca, em segundos.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Escolha { pub modo: i32, pub cor: u32, pub tempo: u32, pub embaralha: bool, pub pasta: String, pub desde: u64, /** A dos monitores sem uma so deles. */ pub todos: String, pub por: Vec<(String, String)>, /** O que o Windows dizia usar na ultima vez: se mudar, alguem trocou por la. */ pub windows: String }
+impl Default for Escolha { fn default() -> Self { Escolha { modo: DWPOS_FILL.0, cor: 0x1E3A5F, tempo: 0, embaralha: false, pasta: String::new(), desde: 0, todos: String::new(), por: vec![], windows: String::new() } } }
+fn arquivo() -> std::path::PathBuf { Ajustes::pasta().join("papel.txt") }
+fn agora() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) }
+impl Escolha {
+    fn texto(&self) -> String {
+        let mut s = format!("modo={}\ncor={:06X}\ntempo={}\nembaralha={}\npasta={}\ndesde={}\nwindows={}\ntodos={}\n", self.modo, self.cor, self.tempo, self.embaralha as u8, self.pasta, self.desde, self.windows, self.todos);
+        for (id, c) in &self.por { s += &format!("monitor={id}|{c}\n"); }
+        s
+    }
+    /// Linha que nao se entende fica no valor padrao.
+    fn ler(t: &str) -> Escolha {
+        let mut e = Escolha::default();
+        for (k, v) in t.lines().filter_map(|l| l.split_once('=')) {
+            match k {
+                "modo" => if let Some(n) = v.parse().ok().filter(|n| MODOS.iter().any(|m| m.0.0 == *n)) { e.modo = n; },
+                "cor" => if let Ok(c) = u32::from_str_radix(v, 16) { e.cor = c & 0xFFFFFF; },
+                "tempo" => e.tempo = v.parse().ok().filter(|t| *t == 0 || *t >= 60_000).unwrap_or(0),
+                "embaralha" => e.embaralha = v == "1",
+                "pasta" => e.pasta = v.into(),
+                "desde" => e.desde = v.parse().unwrap_or(0),
+                "windows" => e.windows = v.into(),
+                "todos" => e.todos = v.into(),
+                "monitor" => if let Some((id, c)) = v.split_once('|') { e.por.push((id.into(), c.into())); },
+                _ => {}
+            }
+        }
+        e
+    }
+    /// A nossa; antes da primeira troca por aqui, a do Windows.
+    pub fn abrir() -> Escolha { std::fs::read_to_string(arquivo()).map_or_else(|_| do_explorer().unwrap_or_else(do_registro), |t| Escolha::ler(&t)) }
+    /// Escreve ao lado e troca, para uma queda no meio nao perder nada.
+    pub fn guardar(&self) -> bool {
+        let (p, a) = (Ajustes::pasta(), arquivo());
+        let _ = std::fs::create_dir_all(&p);
+        std::fs::write(p.join("papel.novo"), self.texto()).is_ok() && std::fs::rename(p.join("papel.novo"), a).is_ok()
+    }
+    pub fn modo(&self) -> DESKTOP_WALLPAPER_POSITION { DESKTOP_WALLPAPER_POSITION(self.modo) }
+    pub fn de(&self, id: &str) -> &str { self.por.iter().find(|p| p.0 == id).map_or(&self.todos, |p| &p.1) }
+    /// So o que muda o desenho.
+    pub fn a_vista(self) -> Escolha { Escolha { tempo: 0, embaralha: false, pasta: String::new(), desde: 0, windows: String::new(), ..self } }
+    /// `id`: so neste monitor; None, em todos. Escolher uma imagem para a troca sozinha.
+    pub fn por(&mut self, imagem: &str, id: Option<&str>) {
+        self.tempo = 0;
+        let Some(id) = id else { self.todos = imagem.into(); self.por.clear(); return };
+        self.por.retain(|p| p.0 != id);
+        self.por.push((id.into(), imagem.into()));
+    }
+    /// Quanto falta para a proxima troca, em milesimos.
+    fn falta(&self, agora: u64) -> u64 { (self.tempo as u64).saturating_sub(agora.saturating_sub(self.desde) * 1000) }
+    /// Cada monitor com uma imagem diferente, enquanto houver para todos.
+    fn girar(&mut self, v: &[String], ids: &[String], agora: u64, sorte: u64) {
+        self.desde = agora;
+        if v.is_empty() || ids.is_empty() { return; }
+        let onde = |c: &str| v.iter().position(|x| x == c);
+        let usadas: Vec<usize> = ids.iter().filter_map(|i| onde(self.de(i))).collect();
+        let novas: Vec<usize> = if self.embaralha {
+            // Embaralha as que nao estao na tela; faltando, entram as que estao.
+            let mut r: Vec<usize> = (0..v.len()).filter(|i| !usadas.contains(i)).collect();
+            let mut s = sorte | 1;
+            for i in (1..r.len()).rev() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; r.swap(i, (s % (i as u64 + 1)) as usize); }
+            r.extend(usadas);
+            r
+        } else { let de = usadas.last().map_or(0, |i| i + 1); (0..v.len()).map(|i| (de + i) % v.len()).collect() };
+        self.por = ids.iter().enumerate().map(|(n, i)| (i.clone(), v[novas[n % novas.len()]].clone())).collect();
+        self.todos = self.por[0].1.clone();
     }
 }
-pub fn ajustar_rodizio(d: &IDesktopWallpaper, tempo: u32, embaralha: bool) -> bool { unsafe { d.SetSlideshowOptions(if embaralha { DSO_SHUFFLEIMAGES } else { Default::default() }, tempo).is_ok() } }
-pub fn ligar_rodizio(d: &IDesktopWallpaper, pasta: &str, tempo: u32, embaralha: bool) -> bool { crate::casco::conjunto(&[pasta.to_string()]).is_ok_and(|c| unsafe { d.SetSlideshow(&c) }.is_ok()) && ajustar_rodizio(d, tempo, embaralha) }
+/// Na hora, passa para as proximas da pasta. Diz se trocou e em quanto tempo olhar de novo.
+pub fn rodar(ids: &[String]) -> (bool, Option<u32>) {
+    let mut e = Escolha::abrir();
+    if e.tempo == 0 { return (false, None); }
+    let espera = |e: &Escolha| Some(e.falta(agora()).clamp(1000, 3_600_000) as u32);
+    // Relogio atrasado de repente nao pode prender a troca.
+    if e.desde <= agora() && e.falta(agora()) > 0 { return (false, espera(&e)); }
+    let v = imagens(&e.pasta).1;
+    e.girar(&v, ids, agora(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64));
+    (e.guardar() && !v.is_empty(), espera(&e))
+}
+
+// ---- O Windows ----
+
+fn no_registro(nome: &str, chave: &str) -> String {
+    let (mut b, mut n) = ([0u16; 1024], 2048u32);
+    let ok = unsafe { RegGetValueW(HKEY_CURRENT_USER, PCWSTR(largo(chave).as_ptr()), PCWSTR(largo(nome).as_ptr()), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)) };
+    if ok.is_ok() { de_largo(&b) } else { String::new() }
+}
+fn o_do_windows() -> String { no_registro("WallPaper", r"Control Panel\Desktop") }
+/// So o Explorer sabe a imagem de cada monitor. Com ele fechado, None.
+fn do_explorer() -> Option<Escolha> {
+    unsafe {
+        let d: IDesktopWallpaper = CoCreateInstance(&DesktopWallpaper, None, CLSCTX_ALL).ok()?;
+        let ler = |id: PCWSTR| { let s = d.GetWallpaper(id).ok()?; let t = s.to_string().ok(); CoTaskMemFree(Some(s.0 as *const _)); t.filter(|t| !t.is_empty()) };
+        let c = d.GetBackgroundColor().ok()?.0;
+        let mut e = Escolha { modo: d.GetPosition().ok()?.0, cor: (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255, todos: ler(PCWSTR::null()).unwrap_or_default(), windows: o_do_windows(), ..Default::default() };
+        for m in monitores() { if let Some(c) = ler(PCWSTR(largo(&m.id).as_ptr())) { e.por.push((m.id, c)); } }
+        // Ele acabou de abrir e ainda nao sabe: gravar isso apagaria a imagem.
+        (!e.todos.is_empty() || !e.por.is_empty()).then_some(e)
+    }
+}
+fn do_registro() -> Escolha {
+    let c: Vec<u32> = no_registro("Background", r"Control Panel\Colors").split(' ').filter_map(|n| n.parse().ok()).collect();
+    let imagem = o_do_windows();
+    let modo = if no_registro("TileWallpaper", r"Control Panel\Desktop") == "1" { DWPOS_TILE } else { match no_registro("WallpaperStyle", r"Control Panel\Desktop").as_str() { "0" => DWPOS_CENTER, "2" => DWPOS_STRETCH, "6" => DWPOS_FIT, "22" => DWPOS_SPAN, _ => DWPOS_FILL } };
+    Escolha { modo: modo.0, cor: if let [r, g, b] = c[..] { (r & 255) << 16 | (g & 255) << 8 | b & 255 } else { 0 }, todos: imagem.clone(), windows: imagem, ..Default::default() }
+}
+/// Passa a escolha do Windows para o nosso arquivo enquanto o Explorer ainda responde; depois, segue quem trocar por la, como um navegador.
+pub fn acompanhar() {
+    if TESTE.load(SeqCst) { return; }
+    if !arquivo().exists() { if let Some(e) = do_explorer() { e.guardar(); } return; }
+    let (mut e, w) = (Escolha::abrir(), o_do_windows());
+    if e.seguir(&w, std::path::Path::new(&w).is_file()) { e.guardar(); }
+}
+impl Escolha {
+    /// Diz se ha o que guardar.
+    fn seguir(&mut self, w: &str, existe: bool) -> bool {
+        if w == self.windows { return false; }
+        self.windows = w.into();
+        let nossa = self.todos.eq_ignore_ascii_case(w) || self.por.iter().any(|p| p.1.eq_ignore_ascii_case(w));
+        if existe && !nossa { self.por(w, None); }
+        true
+    }
+}
+/// Uma copia para o Windows, para a area dele estar igual se voltar. Se ele nao aceitar, nada se perde.
+pub fn espelhar(e: Escolha) {
+    if TESTE.load(SeqCst) { return; }
+    crate::casco::em_outra_linha(move || unsafe {
+        let primeira = if e.todos.is_empty() { e.por.first().map_or("", |p| &p.1) } else { &e.todos };
+        if crate::sozinho::so() {
+            if !primeira.is_empty() { let _ = SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(largo(primeira).as_mut_ptr() as *mut _), SPIF_UPDATEINIFILE); }
+            return;
+        }
+        let Ok(d) = CoCreateInstance::<_, IDesktopWallpaper>(&DesktopWallpaper, None, CLSCTX_ALL) else { return };
+        let _ = d.SetBackgroundColor(COLORREF((e.cor & 255) << 16 | e.cor & 0xFF00 | e.cor >> 16 & 255));
+        let _ = d.SetPosition(e.modo());
+        for m in monitores() { let c = e.de(&m.id); if !c.is_empty() { let _ = d.SetWallpaper(PCWSTR(largo(&m.id).as_ptr()), PCWSTR(largo(c).as_ptr())); } }
+    });
+}
 /// Largura e altura como a foto aparece, sem ler a imagem inteira.
 pub fn medida(arquivo: &str) -> Option<(f64, f64)> {
     unsafe {
@@ -159,16 +281,12 @@ pub fn imagens(pasta: &str) -> (Vec<String>, Vec<String>) {
     (p, v)
 }
 
-pub fn do_monitor(d: Option<&IDesktopWallpaper>, m: &Monitor, todos: RECT) -> Papel {
-    unsafe {
-        let mut p = Papel { imagem: None, onde: Area::default(), repete: false, cor: tinta(0xFF1E3A5F) };
-        let Some(d) = d else { return p };
-        if let Ok(c) = d.GetBackgroundColor() { p.cor = tinta(0xFF000000 | (c.0 & 255) << 16 | c.0 & 0xFF00 | c.0 >> 16 & 255); }
-        let Some(arquivo) = atual(d, &m.id) else { return p };
-        let modo = d.GetPosition().unwrap_or(DWPOS_FILL);
-        if let Ok((i, onde)) = abrir(&arquivo, modo, m.area, todos) { p.imagem = Some(i); p.onde = onde; p.repete = modo == DWPOS_TILE; }
-        p
-    }
+pub fn do_monitor(e: &Escolha, m: &Monitor, todos: RECT) -> Papel {
+    let mut p = Papel { imagem: None, onde: Area::default(), repete: false, cor: tinta(0xFF000000 | e.cor) };
+    let (c, modo) = (e.de(&m.id), e.modo());
+    if c.is_empty() { return p; }
+    if let Ok((i, onde)) = unsafe { abrir(c, modo, m.area, todos) } { p.imagem = Some(i); p.onde = onde; p.repete = modo == DWPOS_TILE; }
+    p
 }
 unsafe fn abrir(arquivo: &str, modo: DESKTOP_WALLPAPER_POSITION, m: RECT, todos: RECT) -> Result<(Guardada, Area)> {
     unsafe {
@@ -202,6 +320,45 @@ unsafe fn abrir(arquivo: &str, modo: DESKTOP_WALLPAPER_POSITION, m: RECT, todos:
 mod testes {
     use super::*;
     const M: RECT = RECT { left: 0, top: 0, right: 1000, bottom: 500 };
+    #[test] fn escolha_vai_e_volta() {
+        let mut e = Escolha { modo: DWPOS_SPAN.0, cor: 0x0A64C8, tempo: 600_000, embaralha: true, pasta: r"D:\Fotos = boas".into(), desde: 77, windows: r"C:\w.jpg".into(), ..Default::default() };
+        (e.todos, e.por) = (r"C:\a b=c.png".into(), vec![(r"\\?\DISPLAY#X#{1}".into(), r"C:\ç.jpg".into())]);
+        assert_eq!(Escolha::ler(&e.texto()), e);
+        assert_eq!(Escolha::ler("lixo\nmodo=99\ncor=zz\ntempo=5\nmonitor=x"), Escolha::default());
+        assert_eq!((e.de(r"\\?\DISPLAY#X#{1}"), e.de("outro")), (r"C:\ç.jpg", r"C:\a b=c.png"));
+        // So num monitor nao mexe nos outros; em todos, apaga os de cada um. Os dois param a troca sozinha.
+        e.por("n", Some("outro"));
+        assert_eq!((e.de("outro"), e.de("z"), e.por.len(), e.tempo), ("n", r"C:\a b=c.png", 2, 0));
+        e.por("t", None);
+        assert!(e.de("outro") == "t" && e.por.is_empty());
+    }
+    #[test] fn segue_quem_troca_pelo_windows() {
+        let mut e = Escolha { todos: "nossa".into(), windows: "velha".into(), ..Default::default() };
+        // O Windows recusou a copia e segue na velha: vale a nossa.
+        assert!(!e.seguir("velha", true) && e.todos == "nossa");
+        assert!(e.seguir("NOSSA", true) && e.todos == "nossa");
+        assert!(e.seguir("sumida", false) && e.todos == "nossa");
+        assert!(e.seguir("velha", true) && e.todos == "velha");
+    }
+    #[test] fn gira_na_ordem_e_no_sorteio() {
+        let v: Vec<String> = ["a", "b", "c", "d", "e"].map(String::from).into();
+        let ids = ["1".to_string(), "2".to_string()];
+        let mut e = Escolha { tempo: 60_000, ..Default::default() };
+        e.girar(&v, &ids, 100, 9); assert_eq!((e.de("1"), e.de("2"), e.falta(130), e.falta(500)), ("a", "b", 30_000, 0));
+        e.girar(&v, &ids, 200, 9); e.girar(&v, &ids, 300, 9); assert_eq!((e.de("1"), e.de("2")), ("e", "a"));
+        e.embaralha = true;
+        for s in 0..50 { let antes = [e.de("1").to_string(), e.de("2").to_string()]; e.girar(&v, &ids, 400, s * 7919); assert!(e.de("1") != e.de("2") && !antes.contains(&e.de("1").into()) && !antes.contains(&e.de("2").into())); }
+        e.girar(&v[..1], &ids, 500, 3); assert_eq!((e.de("1"), e.de("2")), ("a", "a"));
+        e.girar(&[], &ids, 600, 3); assert_eq!((e.de("1"), e.desde), ("a", 600));
+    }
+    /// So le o PC de verdade: nome dos monitores contra os que a area ja guardou.
+    #[test] #[ignore] fn no_pc() {
+        unsafe { let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); }
+        let v = monitores();
+        let g = std::fs::read_to_string(Ajustes::pasta().join("area.txt")).unwrap_or_default();
+        for m in &v { println!("guardado: {}, lugares: {}", g.contains(&format!("|{}|", m.id)), g.matches(&m.id).count()); }
+        for (n, e) in [("explorer", do_explorer()), ("registro", Some(do_registro()))] { match e { None => println!("{n}: nao respondeu"), Some(e) => println!("{n}: modo {} cor {:06X} todos abre {} por {} abrem {}", e.modo, e.cor, medida(&e.todos).is_some(), e.por.len(), e.por.iter().filter(|p| medida(&p.1).is_some()).count()) } }
+    }
     #[test] fn encaixa() {
         // Preencher uma imagem quadrada em um monitor deitado corta em cima e embaixo.
         assert_eq!(encaixe(DWPOS_FILL, 500.0, 500.0, M, M), ((0.0, 125.0, 500.0, 250.0), (0.0, 0.0, 1000.0, 500.0)));
