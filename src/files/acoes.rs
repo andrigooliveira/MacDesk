@@ -133,8 +133,8 @@ fn visitar(j: Jan, t: &str) {
 pub fn abrir_variaveis(t: &str) -> String { let (e, mut b) = (largo(t), vec![0u16; 32768]); let n = unsafe { windows::Win32::System::Environment::ExpandEnvironmentStringsW(PCWSTR(e.as_ptr()), Some(&mut b)) }; if n == 0 { t.into() } else { crate::ajustes::de_largo(&b) } }
 /// Um verbo do Windows neste caminho, fora da linha das janelas.
 fn verbo(c: &str, v: &str, extra: &str) {
-    let (c, v, e) = (largo(c), largo(v), largo(extra));
-    casco::em_outra_linha(move || unsafe { let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_INVOKEIDLIST | SEE_MASK_NOASYNC, lpVerb: PCWSTR(v.as_ptr()), lpFile: PCWSTR(c.as_ptr()), lpParameters: PCWSTR(e.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() }; let _ = ShellExecuteExW(&mut i); });
+    let (nome, c, v, e) = (c.to_string(), largo(c), largo(v), largo(extra));
+    casco::em_outra_linha(move || unsafe { let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_INVOKEIDLIST | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: PCWSTR(v.as_ptr()), lpFile: PCWSTR(c.as_ptr()), lpParameters: PCWSTR(e.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() }; if let Err(e) = ShellExecuteExW(&mut i) { casco::avisar_falha(&nome, &e); } });
 }
 fn propriedades(v: Vec<String>) { if v.iter().any(|c| c.len() <= 3) { for c in v { verbo(&c, "properties", ""); } } else { unsafe { crate::info::abrir(v); } } }
 /// "explore" nao passa por quem abre pastas: chega sempre ao Explorer do Windows.

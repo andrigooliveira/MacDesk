@@ -29,8 +29,12 @@ pub fn abrir() {
 }
 /// Quem pergunta se pode e o proprio Windows.
 fn como_administrador(c: &'static str) {
-    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
-    crate::casco::em_outra_linha(move || unsafe { let c = crate::ajustes::largo(c); ShellExecuteW(None, windows::core::w!("runas"), windows::core::PCWSTR(c.as_ptr()), None, None, SW_SHOWNORMAL); });
+    use windows::{Win32::UI::{Shell::*, WindowsAndMessaging::SW_SHOWNORMAL}, core::{PCWSTR, w}};
+    crate::casco::em_outra_linha(move || unsafe { 
+        let l = crate::ajustes::largo(c);
+        let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: w!("runas"), lpFile: PCWSTR(l.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
+        if let Err(e) = ShellExecuteExW(&mut i) { crate::casco::avisar_falha(c, &e); }
+    });
 }
 pub fn fotos(destino: &str, tom: &str) -> windows::core::Result<()> { crate::menu::foto(&format!("{destino}\\rapido-{tom}.bmp"), &crate::tela::Tela::nova(true)?, &itens(), tom == "claro") }
 

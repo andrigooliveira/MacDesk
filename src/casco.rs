@@ -203,7 +203,8 @@ fn e_endereco(c: &str) -> bool { c.find(':').is_some_and(|i| i > 1 && c[..i].cha
 fn entender_falha(erro: WIN32_ERROR, mensagem: &str, c: &str, alvo: &str, ha: bool, ha_alvo: bool) -> Falha {
     let dizer = |t: &str| Falha::Dizer(t.into(), false);
     let sem_ele = matches!(erro, ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND);
-    if erro == ERROR_CANCELLED { return Falha::Nada; }
+    // Para um atalho sem destino o Windows tambem diz "cancelado".
+    if erro == ERROR_CANCELLED && (c == alvo || ha_alvo || !ha) { return Falha::Nada; }
     if e_endereco(c) {
         if c.to_ascii_lowercase().starts_with("shell:appsfolder") && sem_ele { return dizer("O aplicativo não está mais instalado."); }
         if sem_ele || erro == ERROR_NO_ASSOCIATION { return dizer("Nenhum programa instalado abre este endereço."); }
@@ -218,6 +219,10 @@ fn entender_falha(erro: WIN32_ERROR, mensagem: &str, c: &str, alvo: &str, ha: bo
     if documento && (sem_ele || erro == ERROR_NO_ASSOCIATION) { return if crate::view::arquivos::serve(alvo) { Falha::NoView } else { Falha::AbrirCom }; }
     let m = mensagem.split_whitespace().collect::<Vec<_>>().join(" ").replace("%1", &format!("“{}”", crate::aviso::encurtar(&crate::obra::nome(alvo))));
     Falha::Dizer(if m.is_empty() { "O Windows não informou o motivo.".into() } else { m }, documento)
+}
+/// Para um nome solto, como "taskmgr", ou um verbo: o que o Windows disse, no nosso aviso.
+pub fn avisar_falha(c: &str, e: &windows::core::Error) {
+    if e.code() != ERROR_CANCELLED.to_hresult() { crate::aviso::mostrar(&nao_abriu(&crate::obra::nome(c)), e.message().trim(), vec![crate::aviso::fecha("OK")]); }
 }
 fn falhou(c: &str, e: &windows::core::Error) {
     let n = e.code().0 as u32;
@@ -385,6 +390,7 @@ mod testes {
         // Existe, mas o programa que a abria sumiu.
         for e in [ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_NO_ASSOCIATION] { assert_eq!(f(e, r"C:\a\foto.JPG", true), Falha::NoView); assert_eq!(f(e, r"C:\a\x.zzqq", true), Falha::AbrirCom); }
         assert_eq!(f(ERROR_CANCELLED, r"C:\a\x.exe", true), Falha::Nada);
+        for (ha_alvo, r) in [(true, Falha::Nada), (false, diz("O arquivo deste atalho foi movido, renomeado ou apagado."))] { assert_eq!(entender_falha(ERROR_CANCELLED, "", r"C:\a\x.lnk", r"C:\b\y.exe", true, ha_alvo), r); }
         assert_eq!(f(ERROR_ACCESS_DENIED, r"C:\a\foto.jpg", true), diz("Você não tem permissão para abrir este arquivo."));
         // Um programa nunca vai para o "Abrir com".
         assert_eq!(f(ERROR_FILE_NOT_FOUND, r"C:\a\x.exe", true), diz("“x.exe” falhou."));
