@@ -46,14 +46,30 @@ pub fn fechar_explorer() -> bool {
     anotar_sessao();
     RESERVAS.lock().unwrap().clear();
     SO.store(true, SeqCst);
+    // So ele revela o que a animacao escondeu.
+    crate::bar::genio::revelar_todas();
     unsafe { let _ = PostMessageW(Some(HWND(b as *mut _)), WM_USER + 436, WPARAM(0), LPARAM(0)); }
     let foi = esperar(Duration::from_secs(12), || !ha_explorer() && unsafe { FindWindowW(w!("Progman"), None) }.is_err());
     if foi { sem_tocos(); }
     if !foi { SO.store(false, SeqCst); marcar(false); }
     foi
 }
+#[link(name = "user32", kind = "raw-dylib")]
+unsafe extern "system" { fn SetTaskmanWindow(h: HWND) -> windows::core::BOOL; fn GetTaskmanWindow() -> HWND; }
 /// O Explorer e quem pede ao Windows que uma janela minimizada suma, em vez de virar uma tirinha no canto da tela.
+/// O pedido so vale enquanto alguma janela e a gerente de tarefas: sem ele, e a nossa.
 fn sem_tocos() {
+    unsafe { if GetTaskmanWindow().is_invalid() { let _ = SetTaskmanWindow(crate::casa::alca()); } }
+    pedir_sem_tocos();
+    // As que ja viraram tirinha.
+    for n in crate::files::alheias::de_cima() { unsafe {
+        let (j, mut r) = (HWND(n as *mut _), RECT::default());
+        if IsWindowVisible(j).as_bool() && IsIconic(j).as_bool() && GetWindowRect(j, &mut r).is_ok() && r.left > -30000 { let _ = SetWindowPos(j, None, -32000, -32000, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS); }
+    } }
+}
+/// O lugar de gerente volta a ficar livre para o Explorer.
+fn largar_gerencia() { unsafe { let g = GetTaskmanWindow(); if !g.is_invalid() && g == crate::casa::alca() { let _ = SetTaskmanWindow(HWND::default()); } } }
+fn pedir_sem_tocos() {
     let mut m = MINIMIZEDMETRICS { cbSize: size_of::<MINIMIZEDMETRICS>() as u32, ..Default::default() };
     unsafe {
         if SystemParametersInfoW(SPI_GETMINIMIZEDMETRICS, m.cbSize, Some(&mut m as *mut _ as *mut _), Default::default()).is_err() || m.iArrange.0 & ARW_HIDE != 0 { return; }
@@ -63,6 +79,7 @@ fn sem_tocos() {
 }
 pub fn abrir_explorer() -> bool {
     if ha_explorer() { return true; }
+    largar_gerencia();
     devolver_a_frente();
     let e = crate::bar::programas::explorer();
     std::process::Command::new(e).spawn().is_ok() && esperar(Duration::from_secs(15), ha_explorer)
@@ -150,7 +167,7 @@ pub fn conferir() -> Option<bool> {
     Some(false)
 }
 /// Ele voltou, por nossa conta ou nao.
-pub fn voltou() { if SO.swap(false, SeqCst) { marcar(false); RESERVAS.lock().unwrap().clear(); } }
+pub fn voltou() { if SO.swap(false, SeqCst) { largar_gerencia(); marcar(false); RESERVAS.lock().unwrap().clear(); } }
 
 // ---- O vigia ----
 

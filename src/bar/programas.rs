@@ -138,6 +138,7 @@ pub fn encerrar(n: isize) { unsafe { let _ = PostMessageW(Some(h(n)), WM_CLOSE, 
 /// Pelo Explorer, para o programa nao virar filho deste. Com ele fechado, isso o traria de volta: abre direto.
 pub fn abrir(chave: &str) {
     if super::areas::ir_ate(chave) { return; }
+    if crate::sozinho::so() && let Some(n) = super::genio::presa(chave) { return super::genio::resgatar(n, true); }
     if e_explorer(chave) || Path::new(chave).is_dir() { return crate::casa::pasta(if e_explorer(chave) { "" } else { chave }); }
     if let Some(m) = chave.strip_prefix("macdesk:") { return crate::casa::mostrar_modulo(m); }
     if chave == LIXEIRA { return crate::casco::abrir("shell:RecycleBinFolder"); }

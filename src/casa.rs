@@ -118,6 +118,8 @@ const CAMINHO: usize = 0x4D56; const DE_PASTA: usize = 0x4D46;
 pub fn pasta(caminho: &str) { PASTA.lock().unwrap().push_back(caminho.into()); abrir(Pedido::Files, None); }
 /// De dentro, de qualquer linha.
 pub fn pasta_de_dentro(c: &str) { PASTA.lock().unwrap().push_back(c.into()); let (a, b) = Pedido::Files.numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
+/// A janela que nunca fecha enquanto o programa vive.
+pub fn alca() -> HWND { HWND(CASA.load(SeqCst) as *mut _) }
 /// De dentro: abre um arquivo no MacView.
 pub fn abrir_no_view(c: &str) { VER.lock().unwrap().push_back(c.into()); let (a, b) = Pedido::Ver.numeros(); unsafe { let _ = PostMessageW(Some(HWND(CASA.load(SeqCst) as *mut _)), PEDIR, a, b); } }
 /// O Executar, se a area de trabalho estiver ligada para mostra-lo.

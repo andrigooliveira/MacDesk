@@ -254,18 +254,37 @@ fn esconder(n: isize) -> bool {
     escondidas(|e| e.insert(n, 0));
     // Antes, para nenhuma queda deixar a janela perdida.
     anotar();
-    if encapotar(n, true) { return true; }
+    if encapotar(n, true) {
+        // O Explorer comecou a fechar no meio: depois ninguem a revelaria.
+        if crate::sozinho::so() { revelar(n); return false; }
+        return true;
+    }
     escondidas(|e| e.remove(&n));
     anotar();
     false
 }
 /// Ao registrar uma janela nova, o Windows desfaz o que acabamos de esconder. Se ele insiste, e ele quem manda.
-fn esconder_de_novo(n: isize) { if escondidas(|e| e.get_mut(&n).filter(|v| **v < 3).map(|v| *v += 1)).is_some() { encapotar(n, true); } }
+fn esconder_de_novo(n: isize) { if !crate::sozinho::so() && escondidas(|e| e.get_mut(&n).filter(|v| **v < 3).map(|v| *v += 1)).is_some() { encapotar(n, true); } }
 fn revelar(n: isize) {
     // Sai da lista antes: o aviso desta mesma troca a esconderia de novo.
     if escondidas(|e| e.remove(&n)).is_none() { return; }
-    if viva(n) && !encapotar(n, false) { encapotar(n, false); }
+    if viva(n) && !encapotar(n, false) && !encapotar(n, false) && encoberta(n) && crate::sozinho::so() { resgatar(n, false); }
     anotar();
+}
+/// O Explorer vai fechar, e so ele revela.
+pub fn revelar_todas() { if escondidas(|e| !e.is_empty()) { socorro(); anotar(); } }
+/// Ficou invisivel e quem a escondeu ja fechou: o Explorer volta so para revela-la, e depois se fecha sozinho.
+pub fn resgatar(n: isize, frente: bool) {
+    crate::casco::em_outra_linha(move || {
+        if !crate::sozinho::abrir_explorer() { return; }
+        // A barra dele aparece antes de o resto estar pronto.
+        for _ in 0..20 { if !viva(n) || encapotar(n, false) && !encoberta(n) { break; } std::thread::sleep(Duration::from_millis(300)); }
+        if frente && viva(n) { crate::files::alheias::na_frente(n); }
+    });
+}
+/// Uma janela comum que o Windows mantem invisivel. As dos apps da loja ficam assim por conta propria.
+pub fn presa(chave: &str) -> Option<isize> {
+    crate::files::alheias::de_cima().into_iter().find(|n| programas::pode_ser(*n) && encoberta(*n) && !esconde(*n) && !["ApplicationFrameWindow", "Windows.UI.Core.CoreWindow"].contains(&classe(*n).as_str()) && !programas::titulo(*n).is_empty() && programas::chave_guardada(*n).eq_ignore_ascii_case(chave))
 }
 /// Devolve as que ficaram invisiveis numa queda.
 pub fn devolver() { let Ok(t) = std::fs::read_to_string(arquivo()) else { return }; for n in t.lines().filter_map(|l| l.parse().ok()).filter(|n| viva(*n)) { encapotar(n, false); } let _ = std::fs::remove_file(arquivo()); }
