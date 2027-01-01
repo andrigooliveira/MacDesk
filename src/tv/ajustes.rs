@@ -9,6 +9,10 @@ pub fn abrir_junto(ligar: bool) -> bool { crate::casa::ligar("tv", ligar); abre_
 
 pub const MAXIMO: usize = 8;
 /// Um conjunto de telas ligadas, com o que mais muda junto.
+impl Cenario {
+    /// Se a pessoa escolheu as mesmas coisas; o arranjo aprendido fica de fora.
+    pub fn igual(&self, c: &Cenario) -> bool { (self.id, &self.nome, self.icone, self.cor, &self.telas, &self.principal) == (c.id, &c.nome, c.icone, c.cor, &c.telas, &c.principal) && (&self.som, self.tecla, self.oculto, self.aprovado) == (&c.som, c.tecla, c.oculto, c.aprovado) }
+}
 #[derive(Clone, Default)]
 pub struct Cenario {
     pub id: u32, pub nome: String, pub icone: usize, pub cor: usize,

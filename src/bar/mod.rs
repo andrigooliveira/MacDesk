@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-pub const CASA: Casa = Casa { classe: "MacBar.Janela", icone: 1, claro: ajustes::claro, tema: ajustes::tema };
+pub const CASA: Casa = Casa { classe: "MacBar.Janela", icone: 7, claro: ajustes::claro, tema: ajustes::tema };
 static APOIO: AtomicIsize = AtomicIsize::new(0);
 /// De outra linha para a das janelas. Falso se o MacBar ja fechou.
 pub fn entregar(f: Box<dyn FnOnce() + Send>) -> bool { peca::entregar_a(APOIO.load(SeqCst), f) }
@@ -74,7 +74,6 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     missao::fotos(destino, k, tom)?;
     painel::fotos(destino, k, tom)?;
     pilha::fotos(destino, k, tom)?;
-    opcoes::fotos(destino, k, tom)?;
     trocar::fotos(destino, k, tom)?;
     alternar::fotos(destino, k, tom)?;
     colar::fotos(destino, k, tom)?;

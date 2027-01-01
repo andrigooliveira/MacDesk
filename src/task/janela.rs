@@ -33,6 +33,8 @@ const BANDEJA: u32 = WM_APP + 3;
 /// Fechar de verdade: o X so esconde.
 pub const SAIR: u32 = WM_APP + 4;
 const VRAM: u32 = WM_APP + 6;
+const RELER: u32 = WM_APP + 7;
+const ADMIN: u32 = WM_APP + 8;
 const NC_SAIU: u32 = 0x02A2;
 const SAIU: u32 = 0x02A3;
 
@@ -44,8 +46,8 @@ pub enum Cmd {
     Encerrar(Quem), Matar(Vec<(u32, i64)>), Arvore(Quem), Eficiencia(Quem, bool), Prioridade(Quem, u32), Afinidade(Quem), AplicarAfinidade((u32, i64)), Frente(isize),
     Detalhes(u32), IrServicos(u32), Local(String), Propriedades(String), Pesquisar(String), Copiar(String), Abrir(u32),
     Inicio(inicio::Chave, bool), Servico(String, Ordem), AppServicos, Desconectar(u32), Sair(u32), Confirmar(&'static str, Box<Cmd>),
-    NovaTarefa, Admin, Ritmo(u32), Pagina(usize), Topo, Esconder, Agrupar, Sub(Vec<ItemMenu>), PorNucleo(bool), MenuPagina,
-    LiberarRam, VerVram, LiberarVram, Junto, Fundo,
+    NovaTarefa, Admin, Sub(Vec<ItemMenu>), PorNucleo(bool),
+    LiberarRam, VerVram, LiberarVram,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Acao { Pagina(usize), Coluna(usize), Linha(usize), Seta(usize), Chave(usize), Recurso(usize), Botao(usize), Busca, Limpar, Rolagem, Menu(usize), Fundo, Caixa(usize), Ocupante(usize), Sim, Nao }
@@ -67,7 +69,7 @@ pub struct Estado {
     pub aj: Ajustes, pub pagina: usize, pub foto: Option<Foto>, pub listas: Vec<Lista>, pub abertos: HashSet<u32>, pub busca: String, pub na_busca: bool, pub campo: RefCell<Campo>,
     pub linhas: Vec<Linha>, pub alvos: Vec<(Area, Acao)>, pub botoes: Vec<Cmd>, pub sobre: Option<Acao>, pub foco: Option<Acao>, pub teclado: bool,
     pub menu: Option<Menu>, pub dialogo: Option<Dialogo>, pub aviso: Option<(String, Instant)>, pub recurso: String, pub por_nucleo: bool, pub moldura: Option<u32>, pub area_lista: Area,
-    pub junto: bool, dica: String, arrasto: Option<f32>, depois: Vec<Depois>, pedidos: Sender<Pedido>, h: isize,
+    dica: String, arrasto: Option<f32>, depois: Vec<Depois>, pedidos: Sender<Pedido>, h: isize,
 }
 
 pub fn item(texto: impl Into<String>, cmd: Cmd) -> ItemMenu { ItemMenu { texto: texto.into(), cmd: Some(cmd), marcado: false, separa: false } }
@@ -79,7 +81,7 @@ impl Estado {
         (listas[PROCESSOS].coluna, listas[PROCESSOS].desce) = (3, true);
         let pagina = pagina.filter(|p| *p < 7).unwrap_or(aj.pagina);
         Ok(Estado { tela: Rc::new(Tela::nova(false)?), tema: tema(claro), escala: 1.0, larg: 1100.0, alt: 720.0, teste, admin: elevado(), cheia: false, ativa: true, aj, pagina, foto: None, listas, abertos: HashSet::new(), busca: String::new(), na_busca: false, campo: Default::default(),
-            linhas: vec![], alvos: vec![], botoes: vec![], sobre: None, foco: None, teclado: false, menu: None, dialogo: None, aviso: None, recurso: "cpu".into(), por_nucleo: false, moldura: None, area_lista: Area::default(), junto: crate::casa::ligado("task"), dica: String::new(), arrasto: None, depois: vec![], pedidos, h: 0 })
+            linhas: vec![], alvos: vec![], botoes: vec![], sobre: None, foco: None, teclado: false, menu: None, dialogo: None, aviso: None, recurso: "cpu".into(), por_nucleo: false, moldura: None, area_lista: Area::default(), dica: String::new(), arrasto: None, depois: vec![], pedidos, h: 0 })
     }
     fn hwnd(&self) -> HWND { HWND(self.h as *mut _) }
     pub fn lista(&self) -> &Lista { &self.listas[self.pagina] }
@@ -191,11 +193,6 @@ impl Estado {
             Cmd::Confirmar(t, c) => self.dialogo = Some(Dialogo { titulo: t.into(), texto: "Os programas dessa pessoa serão fechados, e o que não foi salvo se perde.".into(), sim: "Encerrar sessão", perigo: true, cmd: *c, caixas: None, vram: vec![] }),
             Cmd::NovaTarefa => self.depois.push(Depois::Executar),
             Cmd::Admin => self.depois.push(Depois::Admin),
-            Cmd::Ritmo(r) => { self.aj.ritmo = r; RITMO.store(r, Relaxed); self.guardar(); let _ = self.pedidos.send(Pedido::Agora); }
-            Cmd::Pagina(p) => { self.aj.pagina = p; self.guardar(); }
-            Cmd::Topo => { self.aj.topo = !self.aj.topo; self.depois.push(Depois::Topo(self.aj.topo)); self.guardar(); }
-            Cmd::Esconder => { self.aj.esconder = !self.aj.esconder; self.guardar(); }
-            Cmd::Agrupar => { self.aj.agrupar = !self.aj.agrupar; self.guardar(); }
             Cmd::LiberarRam => {
                 // Escondido, a lista guardada e antiga: pede uma nova, barata.
                 let admin = self.admin;
@@ -225,16 +222,15 @@ impl Estado {
                 let alvos: Vec<_> = self.dialogo.iter().flat_map(|d| &d.vram).filter(|o| o.marcado).flat_map(|o| o.alvos.clone()).collect();
                 if !alvos.is_empty() { self.avisar("Liberando VRAM…"); self.la_fora(move || liberar_vram(&alvos)); }
             }
-            Cmd::Junto => { crate::casa::ligar("task", !self.junto); self.junto = crate::casa::ligado("task"); let _ = self.pedidos.send(Pedido::Inicio); }
-            Cmd::Fundo => { self.aj.fundo = !self.aj.fundo; self.guardar(); }
             Cmd::PorNucleo(s) => self.por_nucleo = s,
-            Cmd::Sub(_) | Cmd::MenuPagina => {}
+            Cmd::Sub(_) => {}
         }
     }
 
-    pub fn fazer(&mut self, a: Acao, x: f32, y: f32) {
+    pub fn fazer(&mut self, a: Acao) {
         if a != Acao::Busca && a != Acao::Limpar { self.na_busca = false; }
         match a {
+            Acao::Pagina(AJUSTES) => crate::central::abrir(crate::central::App::Task, None),
             Acao::Pagina(p) => self.ir(p),
             Acao::Coluna(c) => { let numero = self.colunas()[c].numero; let l = &mut self.listas[self.pagina]; if l.coluna == c { l.desce = !l.desce; } else { l.coluna = c; l.desce = numero; } self.montar(); }
             Acao::Linha(i) => if let Some(q) = self.linhas.get(i).map(|l| l.quem.clone()) { if !matches!(q, Quem::Titulo(_)) { self.listas[self.pagina].escolhido = Some(q); } },
@@ -242,7 +238,7 @@ impl Estado {
             Acao::Chave(i) => if let Some(Linha { quem: Quem::Inicio(c), chave: Some(l), .. }) = self.linhas.get(i) { self.mandar(Cmd::Inicio(c.clone(), !l)); },
             Acao::Recurso(i) => if let Some(r) = self.foto.as_ref().and_then(|f| f.recursos.get(i)) { self.recurso = r.id.clone(); },
             Acao::Botao(i) => if let Some(c) = self.botoes.get(i).cloned() {
-                if c == Cmd::MenuPagina { let itens = (0..6).map(|p| ItemMenu { marcado: self.aj.pagina == p, ..item(PAGINAS[p], Cmd::Pagina(p)) }).collect(); self.menu = Some(Menu { x, y, itens, escolhido: None }); } else { self.mandar(c); }
+                self.mandar(c);
             },
             Acao::Busca => self.na_busca = true,
             Acao::Limpar => { self.busca.clear(); self.montar(); }
@@ -358,13 +354,13 @@ impl Estado {
     /// Tab passa pelos botoes, setas andam na lista, Delete encerra.
     fn tecla(&mut self, k: VIRTUAL_KEY, shift: bool, ctrl: bool) -> bool {
         self.teclado = true;
-        if self.dialogo.is_some() { match k { VK_ESCAPE => self.dialogo = None, VK_RETURN if self.dialogo.as_ref().is_some_and(|d| !d.perigo) => self.fazer(Acao::Sim, 0.0, 0.0), VK_TAB => self.tab(shift), VK_SPACE | VK_RETURN => if let Some(f) = self.foco { self.fazer(f, 0.0, 0.0) }, _ => return false } return true; }
+        if self.dialogo.is_some() { match k { VK_ESCAPE => self.dialogo = None, VK_RETURN if self.dialogo.as_ref().is_some_and(|d| !d.perigo) => self.fazer(Acao::Sim), VK_TAB => self.tab(shift), VK_SPACE | VK_RETURN => if let Some(f) = self.foco { self.fazer(f) }, _ => return false } return true; }
         if let Some(m) = &mut self.menu {
             let n = m.itens.len();
             match k {
                 VK_ESCAPE | VK_LEFT => self.menu = None,
                 VK_UP | VK_DOWN if n > 0 => for _ in 0..n { m.escolhido = Some(match (m.escolhido, k == VK_DOWN) { (None, true) => 0, (None, false) => n - 1, (Some(i), true) => (i + 1) % n, (Some(i), false) => (i + n - 1) % n }); if m.itens[m.escolhido.unwrap()].cmd.is_some() { break; } },
-                VK_RETURN | VK_SPACE | VK_RIGHT => if let Some(i) = m.escolhido { self.fazer(Acao::Menu(i), 0.0, 0.0); },
+                VK_RETURN | VK_SPACE | VK_RIGHT => if let Some(i) = m.escolhido { self.fazer(Acao::Menu(i)); },
                 _ => return false,
             }
             return true;
@@ -390,7 +386,7 @@ impl Estado {
             VK_DELETE if !self.na_busca && [PROCESSOS, USUARIOS, DETALHES].contains(&self.pagina) => { let Some(q) = self.escolhido().cloned() else { return false }; self.mandar(Cmd::Encerrar(q)); }
             VK_LEFT | VK_RIGHT if !self.na_busca => { let g = match self.escolhido() { Some(Quem::Grupo(g)) => *g, Some(Quem::Sessao(s)) => sessao(*s), _ => return false }; if self.abertos.contains(&g) == (k == VK_LEFT) { self.mandar(Cmd::Abrir(g)); } }
             VK_APPS => { let Some(i) = self.escolhido().and_then(|q| self.linhas.iter().position(|l| l.quem == *q)) else { return false }; let (a, r) = (self.area_lista, self.lista().rolagem); let itens = self.menu_da_linha(); self.menu = Some(Menu { x: a.x + 60.0, y: a.y + (i + 1) as f32 * self.altura_linha() - r, itens, escolhido: None }); }
-            VK_SPACE | VK_RETURN if !self.na_busca => { let Some(f) = self.foco else { return false }; let a = self.alvos.iter().find(|a| a.1 == f).map(|a| a.0).unwrap_or_default(); self.fazer(f, a.x, a.y + a.h); }
+            VK_SPACE | VK_RETURN if !self.na_busca => { let Some(f) = self.foco else { return false }; self.fazer(f); }
             _ => return false,
         }
         true
@@ -425,6 +421,13 @@ impl Estado {
 pub fn sessao(s: u32) -> u32 { s | 0x8000_0000 }
 
 static ABERTA: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+/// A janela, daqui ou do processo reaberto como administrador.
+fn de_quem() -> Option<HWND> { unsafe { FindWindowW(if crate::ajustes::TESTE.load(std::sync::atomic::Ordering::SeqCst) { w!("MacTask.Teste") } else { w!("MacTask") }, None).ok() } }
+/// Os Ajustes mudaram o arquivo.
+pub fn reler() { if let Some(h) = de_quem() { unsafe { let _ = PostMessageW(Some(h), RELER, WPARAM(0), LPARAM(0)); } } }
+/// Se o MacTask que esta aberto manda em tudo.
+pub fn admin() -> bool { elevado() || de_quem().is_some_and(|h| unsafe { let mut p = 0; GetWindowThreadProcessId(h, Some(&mut p)); p != std::process::id() }) }
+pub fn como_admin() { match de_quem() { Some(h) => unsafe { let _ = PostMessageW(Some(h), ADMIN, WPARAM(0), LPARAM(0)); }, None => { crate::snap::peca::adiar(|| { executar(&std::env::current_exe().unwrap_or_default().to_string_lossy(), "--trocar 0", true); }); } } }
 pub fn aberto() -> bool { ABERTA.load(Relaxed) != 0 }
 pub fn fechar() { if aberto() { unsafe { let _ = PostMessageW(Some(HWND(ABERTA.load(Relaxed) as *mut _)), SAIR, WPARAM(0), LPARAM(0)); } } }
 /// Este mesmo programa em outro processo: o MacTask reaberto como administrador. Na duvida, vale como se fosse.
@@ -476,7 +479,7 @@ pub fn abrir(teste: bool, fora: bool, pagina: Option<usize>, trocar: bool, fundo
         centrar(h, fora);
         if topo { let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
         // Sem isto, aberto como administrador, nao ouviria o Explorer nem uma segunda copia.
-        for m in [BANDEJA, SAIR, barra_nova()] { let _ = ChangeWindowMessageFilterEx(h, m, MSGFLT_ALLOW, None); }
+        for m in [BANDEJA, SAIR, RELER, barra_nova()] { let _ = ChangeWindowMessageFilterEx(h, m, MSGFLT_ALLOW, None); }
         icone_da_bandeja(h, NIM_ADD, "MacTask", None);
         ESCONDIDA.store(fundo, Relaxed);
         if !fundo { let _ = ShowWindow(h, if fora { SW_SHOWNOACTIVATE } else { SW_SHOW }); }
@@ -612,6 +615,16 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
                 j.depois.insert(0, Depois::Esconder);
             }
             SAIR => j.depois.push(Depois::Sair),
+            ADMIN => j.depois.push(Depois::Admin),
+            RELER => {
+                let antes = std::mem::replace(&mut j.aj, Ajustes::abrir(j.teste));
+                if j.aj.topo != antes.topo { j.depois.push(Depois::Topo(j.aj.topo)); }
+                RITMO.store(j.aj.ritmo, Relaxed);
+                let _ = j.pedidos.send(Pedido::Agora);
+                let _ = j.pedidos.send(Pedido::Inicio);
+                if j.aj.agrupar != antes.agrupar { j.montar(); }
+                redesenhar();
+            }
             // l zero: foi alguem que pediu, e nao a janela de cima minimizando.
             WM_SHOWWINDOW => { if l.0 == 0 { ESCONDIDA.store(w.0 == 0, Relaxed); if w.0 != 0 { let _ = j.pedidos.send(Pedido::Agora); } } return None; }
             RECADO => { let t = *Box::from_raw(l.0 as *mut String); j.avisar(t); redesenhar(); }
@@ -648,16 +661,16 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
                 let a = j.achar(x, y);
                 if m == WM_RBUTTONDOWN {
                     let i = match a { Some(Acao::Linha(i) | Acao::Seta(i) | Acao::Chave(i)) => i, Some(Acao::Fundo) => { j.menu = None; j.desenhar_alvos(); match j.achar(x, y) { Some(Acao::Linha(i) | Acao::Seta(i)) => i, _ => { redesenhar(); return Some(LRESULT(0)); } } } _ => return Some(LRESULT(0)) };
-                    j.fazer(Acao::Linha(i), x, y);
+                    j.fazer(Acao::Linha(i));
                     if matches!(j.linhas.get(i), Some(l) if !matches!(l.quem, Quem::Titulo(_))) { let itens = j.menu_da_linha(); if !itens.is_empty() { j.menu = Some(Menu { x, y, itens, escolhido: None }); } }
                 } else if a == Some(Acao::Rolagem) {
                     let a = j.polegar();
                     j.arrasto = Some(if a.tem(a.x + 1.0, y) { y - a.y } else { a.h / 2.0 });
                     SetCapture(h);
                     j.arrastar(y);
-                } else if let (Some(Acao::Linha(i)), true) = (a, m == WM_LBUTTONDBLCLK) { j.fazer(Acao::Seta(i), x, y); }
+                } else if let (Some(Acao::Linha(i)), true) = (a, m == WM_LBUTTONDBLCLK) { j.fazer(Acao::Seta(i)); }
                 else if let Some(a) = a {
-                    j.fazer(a, x, y);
+                    j.fazer(a);
                     if a == Acao::Busca { SetCapture(h); j.no_campo(|c| { c.apertar(x, m == WM_LBUTTONDBLCLK, false); Fez::Moveu }); }
                 } else { j.na_busca = false; }
                 redesenhar();
@@ -718,7 +731,7 @@ pub fn foto(pasta: &str, claro: bool, paginas: &[&str]) -> windows::core::Result
             j.desenhar_alvos();
             if extra != "vazio" { let q = j.linhas.iter().find(|l| !matches!(l.quem, Quem::Titulo(_))).map(|l| l.quem.clone()); if let Some(Quem::Grupo(g)) = q { j.abertos.insert(g); } if let Some(Quem::Sessao(s)) = q { j.abertos.insert(sessao(s)); } j.listas[j.pagina].escolhido = q; j.montar(); }
             if extra == "menu" { let itens = j.menu_da_linha(); j.menu = Some(Menu { x: 420.0, y: 170.0, itens, escolhido: Some(2) }); }
-            if extra == "dialogo" { j.dialogo = Some(Dialogo { titulo: "Afinidade do processador".into(), texto: "Em quais núcleos o programa pode rodar?".into(), sim: "Aplicar", perigo: false, cmd: Cmd::Topo, caixas: Some((0xFF0F, 0xFFFF)), vram: vec![] }); }
+            if extra == "dialogo" { j.dialogo = Some(Dialogo { titulo: "Afinidade do processador".into(), texto: "Em quais núcleos o programa pode rodar?".into(), sim: "Aplicar", perigo: false, cmd: Cmd::NovaTarefa, caixas: Some((0xFF0F, 0xFFFF)), vram: vec![] }); }
             if extra == "vram" { let v = vec![Ocupante { nome: "Jogo de exemplo".into(), bytes: 3 << 30, alvos: vec![], renasce: false, marcado: false }, Ocupante { nome: "Google Chrome".into(), bytes: 620 << 20, alvos: vec![], renasce: true, marcado: true }, Ocupante { nome: "Claude".into(), bytes: 210 << 20, alvos: vec![], renasce: true, marcado: true }]; j.dialogo = Some(Dialogo { titulo: "Liberar VRAM".into(), texto: "Marque de quem tirar. Navegadores reabrem só o vídeo e as abas ficam: a tela deles pisca. Os outros são fechados, então salve antes.".into(), sim: "Liberar", perigo: false, cmd: Cmd::LiberarVram, caixas: None, vram: v }); }
             if extra == "aviso" { j.avisar(SEM_ACESSO); }
             let (w, h) = ((j.larg * j.escala) as i32, (j.alt * j.escala) as i32);
@@ -757,7 +770,7 @@ mod testes {
         j.na_busca = true;
         for l in "mactask-prova".chars() { j.letra(l); }
         let meu = j.linhas.iter().position(|l| matches!(l.quem, Quem::Grupo(g) if g == filho.id())).expect("a busca acha o processo");
-        j.fazer(Acao::Linha(meu), 0.0, 0.0);
+        j.fazer(Acao::Linha(meu));
         // Seguranca do teste: so segue se o alvo for exatamente o nosso.
         let alvo = j.processos(j.escolhido().unwrap());
         assert!(alvo.iter().all(|p| p.0 == filho.id() || j.proc(p.0).is_some_and(|x| x.pai == filho.id())));

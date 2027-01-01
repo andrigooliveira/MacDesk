@@ -518,7 +518,8 @@ pub unsafe fn provar(muda: impl FnOnce() -> Option<telas::Antes>, grava: bool) -
     std::thread::sleep(Duration::from_millis(1200));
     if unsafe { menu::confirmar(TELA, "Manter a tela assim?", "Manter", "Voltar como estava", 15) } { !grava || telas::firmar() } else { telas::voltar(&antes) }
 }
-pub fn papel_mudou() { if let Some(e) = unsafe { da() } { unsafe { SetTimer(Some(alca(e.h)), PAPEL, 300, None); } } }
+/// De qualquer linha.
+pub fn papel_mudou() { let h = CONTROLE.load(SeqCst); if h != 0 { unsafe { let _ = PostMessageW(Some(alca(h)), MUDOU, WPARAM(usize::MAX), LPARAM(0)); } } }
 static CONTROLE: AtomicIsize = AtomicIsize::new(0);
 /// O widget foi para o fundo, e a area precisa ficar embaixo dele.
 pub fn fechar() { if aberta() { unsafe { let _ = PostMessageW(Some(alca(CONTROLE.load(SeqCst))), WM_CLOSE, WPARAM(0), LPARAM(0)); } } }
@@ -631,7 +632,7 @@ unsafe fn fazer(h: HWND, f: Fazer, p: POINT) {
             Fazer::Tarefas => crate::casa::pedir_task(),
             Fazer::Papel => ajustar::abrir(crate::config::Pagina::Papel),
             Fazer::Telas => ajustar::abrir(crate::config::Pagina::Telas),
-            Fazer::Widget => crate::casa::pedir_tv(if crate::tv::janela::aberto() { crate::tv::janela::Pedido::Widget } else { crate::tv::janela::Pedido::Cenarios }),
+            Fazer::Widget => crate::tv::editor::abrir(Some(crate::tv::editor::WIDGET)),
             Fazer::Reler => e.reler(),
             Fazer::Voltar => desligar(e),
         }
@@ -813,7 +814,7 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
         let Some(e) = da() else { return DefWindowProcW(h, m, w, l) };
         let parar = |t: usize| { let _ = KillTimer(Some(h), t); };
         match m {
-            PEDIDO => match w.0 { 0 => ligar(e), 2 => desligar(e), 3 => crate::executar::abrir(), 4 => ajustar::abrir(*crate::casa::PAGINA.lock().unwrap()), _ => {} },
+            PEDIDO => match w.0 { 0 => ligar(e), 2 => desligar(e), 3 => crate::executar::abrir(), _ => {} },
             IMAGEM => { let c = Box::from_raw(l.0 as *mut Chegada); e.chegou(*c); }
             MUDOU => { SetTimer(Some(h), if w.0 < e.pastas.len() { RELER } else { PAPEL }, if w.0 < e.pastas.len() { 120 } else { 700 }, None); }
             LIXO => { casco::LIXEIRA_MUDOU.fetch_add(1, SeqCst); let c = casco::lixeira_cheia(); if c != e.cheia { e.cheia = c; e.sujar_este(&LIXEIRA.to_lowercase()); } }
@@ -1008,7 +1009,6 @@ pub fn fotos(pasta: &str, destino: &str, telas: Vec<RECT>) -> windows::core::Res
         Ok(())
     };
     menu(itens_do_menu(&e, ler_de_fora(HWND::default(), &[], pasta).as_ref()), "fundo", tema_claro())?;
-    for claro in [false, true] { for (p, ..) in crate::config::PAGINAS { ajustar::foto(&format!("{destino}/ajustes-{}-{claro}.bmp", format!("{p:?}").to_lowercase()), p, claro)?; } }
     menu(vec![menu::Item { inativo: true, ..item(TELA, "Manter a tela assim?", false, Fazer::Nada) }, risco(), menu::Item { ponta: "Enter".into(), ..item("", "Manter", false, Fazer::Sim) }, menu::Item { ponta: "15 s".into(), ..item("", "Voltar como estava", false, Fazer::Nada) }], "manter", false)?;
     for (n, (q, erro)) in [("", ""), ("ser", ""), (r"%SystemRoot%\Sys", ""), ("fotoxop", "Não achei “fotoxop”. Confira se o nome está certo.")].into_iter().enumerate() { crate::executar::foto(&format!("{destino}/executar-{n}.bmp"), q, erro, n == 1)?; }
     if let [a, b, ..] = &e.itens.iter().filter(|i| i.tipo != Tipo::Pasta && !i.sistema()).map(|i| i.caminho.clone()).collect::<Vec<_>>()[..] { andamento::fotos(destino, a, b)?; }

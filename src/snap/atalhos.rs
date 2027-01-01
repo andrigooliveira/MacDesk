@@ -4,8 +4,8 @@ use super::app::Jeito;
 use super::peca::apoio;
 use crate::ajustes::{TESTE, largo};
 use crate::json::J;
-use std::cell::{Cell, RefCell};
-use std::sync::atomic::Ordering::SeqCst;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Registry::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -18,7 +18,8 @@ pub struct Atalho { pub mods: u32, pub tecla: u32 }
 pub const PRINT: Atalho = Atalho { mods: 0, tecla: 0x2C };
 pub const TODOS: [(&str, Jeito); 8] = [("KeyArea", Jeito::Area), ("KeyWindow", Jeito::Janela), ("KeyScreen", Jeito::Tela), ("KeyBar", Jeito::Barra), ("KeyRecord", Jeito::Gravar), ("KeyText", Jeito::Texto), ("KeyScroll", Jeito::Rolar), ("KeyRepeat", Jeito::Repetir)];
 const ID_PRINT: i32 = 9; const PROVA: i32 = 100;
-thread_local! { static RECUSADOS: RefCell<Vec<&'static str>> = const { RefCell::new(vec![]) }; static PARADOS: Cell<bool> = const { Cell::new(false) }; }
+// Os Ajustes leem de outra linha.
+static RECUSADOS: Mutex<Vec<&'static str>> = Mutex::new(vec![]); static PARADOS: AtomicBool = AtomicBool::new(false);
 
 impl Atalho {
     pub fn ler(t: &str) -> Atalho { t.split_once(',').and_then(|(m, k)| Some(Atalho { mods: m.parse().ok()?, tecla: k.parse().ok()? })).unwrap_or_default() }
@@ -48,24 +49,24 @@ fn tecla(k: u32) -> String {
 pub fn de(nome: &str) -> Atalho { Atalho::ler(&txt(nome)) }
 /// O que aparece ao lado do jeito nos menus; vazio se nao ha atalho valendo.
 pub fn texto(j: Jeito) -> String { TODOS.iter().find(|t| t.1 == j).filter(|t| !recusado(t.0)).map(|t| de(t.0)).filter(|a| !a.vazio()).map_or(String::new(), |a| a.nome()) }
-pub fn recusado(nome: &str) -> bool { RECUSADOS.with_borrow(|r| r.iter().any(|n| *n == nome)) }
+pub fn recusado(nome: &str) -> bool { RECUSADOS.lock().unwrap().iter().any(|n| *n == nome) }
 pub fn usado(a: Atalho) -> bool { a == PRINT && txt("KeyPrint") != "Off" || TODOS.iter().any(|t| de(t.0) == a) }
 pub fn registrar() {
     if apoio() == 0 { return; }
     let h = Some(HWND(apoio() as *mut _));
     let mut r = vec![];
     // No ensaio, as teclas seguem com quem ja as tem.
-    let vale = !PARADOS.get() && !TESTE.load(SeqCst);
+    let vale = !PARADOS.load(SeqCst) && !TESTE.load(SeqCst);
     for (i, (n, _)) in TODOS.iter().enumerate() {
         unsafe { let _ = UnregisterHotKey(h, i as i32 + 1); }
         if vale && !de(n).vazio() && !de(n).registrar(i as i32 + 1) { r.push(*n); }
     }
     unsafe { let _ = UnregisterHotKey(h, ID_PRINT); }
     if vale && txt("KeyPrint") != "Off" && !PRINT.registrar(ID_PRINT) { r.push("KeyPrint"); }
-    RECUSADOS.set(r);
+    *RECUSADOS.lock().unwrap() = r;
 }
 /// Enquanto a pessoa escolhe um, senao o proprio atalho dispararia a captura.
-pub fn pausar(sim: bool) { PARADOS.set(sim); registrar(); }
+pub fn pausar(sim: bool) { PARADOS.store(sim, SeqCst); registrar(); }
 pub fn qual(id: usize) -> Option<Jeito> { if id == ID_PRINT as usize { return Some(match txt("KeyPrint").as_str() { "Bar" => Jeito::Barra, "Screen" => Jeito::Tela, _ => Jeito::Area }); } TODOS.get(id.checked_sub(1)?).map(|t| t.1) }
 /// Guarda um novo. O erro e o que dizer a pessoa.
 pub fn trocar(nome: &str, a: Atalho) -> Result<(), String> {

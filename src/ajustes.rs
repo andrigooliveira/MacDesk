@@ -16,7 +16,9 @@ pub fn numero(chave: &str, nome: &str) -> Option<u32> {
     let (mut v, mut n) = (0u32, 4u32);
     unsafe { RegGetValueW(HKEY_CURRENT_USER, PCWSTR(largo(chave).as_ptr()), PCWSTR(largo(nome).as_ptr()), RRF_RT_REG_DWORD, None, Some(&mut v as *mut _ as *mut _), Some(&mut n)).is_ok().then_some(v) }
 }
-pub fn tema_claro() -> bool { numero(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme") == Some(1) }
+/// Nas fotos de ensaio: 1 claro, 2 escuro, zero o do Windows.
+pub static TOM: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub fn tema_claro() -> bool { match TOM.load(SeqCst) { 1 => return true, 2 => return false, _ => {} } numero(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme") == Some(1) }
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Abrir com o Windows: sem isso, depois de reiniciar, voltaria a area do Windows.

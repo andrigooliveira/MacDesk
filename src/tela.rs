@@ -141,7 +141,6 @@ impl Tela {
             self.rt.SetTransform(&antes);
         }
     }
-    pub fn cartao(&self, a: Area, t: &Tema) { self.cheio(a, 12.0, t.cartao); self.contorno(a, 12.0, t.borda, 1.0); }
     /// Pontos BGRA ja multiplicados pela transparencia.
     pub fn imagem(&self, w: u32, h: u32, pontos: &[u8]) -> Option<ID2D1Bitmap> {
         let p = D2D1_BITMAP_PROPERTIES { pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED }, dpiX: 96.0, dpiY: 96.0 };

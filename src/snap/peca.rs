@@ -295,7 +295,8 @@ unsafe fn tratar(j: Jan, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_SETTINGCHANGE => { if comum { let v = windows::core::BOOL::from(!(c.casa.claro)()); let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &v as *const _ as *const _, 4); } dar(j, &c, E::Tema); j.redesenhar(); }
             WM_DESTROY => { sem_dica(); dar(j, &c, E::Cru(m, 0, 0)); }
             WM_NCDESTROY => { let p = SetWindowLongPtrW(h, GWLP_USERDATA, 0) as *const Caixa; if !p.is_null() { drop(Rc::from_raw(p)); } }
-            WM_HOTKEY | BANDEJA => { dar(j, &c, E::Cru(m, w.0, l.0)); }
+            WM_HOTKEY | BANDEJA | WM_DISPLAYCHANGE => { dar(j, &c, E::Cru(m, w.0, l.0)); }
+            m if (WM_APP..PINTAR).contains(&m) => { dar(j, &c, E::Cru(m, w.0, l.0)); }
             m if m >= 0xC000 => { dar(j, &c, E::Cru(m, w.0, l.0)); return DefWindowProcW(h, m, w, l); }
             _ => return DefWindowProcW(h, m, w, l),
         }

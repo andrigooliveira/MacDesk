@@ -13,17 +13,7 @@ const BRANCO: Tinta = tinta(0xFFFFFFFF);
 const AZULEJOS: [(&str, (u32, u32)); 7] = [("\u{ECAA}", (0xFF4FD8EB, 0xFF0079B8)), ("\u{E9D9}", (0xFF4FE07F, 0xFF06A35A)), ("\u{E945}", (0xFFFFD04A, 0xFFFF9500)), ("\u{E716}", (0xFFA78BFF, 0xFF5A35F0)), ("\u{EA37}", (0xFF3FB2FF, 0xFF0A5CFF)), ("\u{E90F}", (0xFFFF7AB8, 0xFFF0246E)), ("\u{E713}", (0xFFA6A6AD, 0xFF6C6C73))];
 
 // Icones coloridos dos ajustes, copiados do Icons.cs do MacBar.
-const ENERGIA: &str = "R~2.9|M7.2,5.6A8.3,8.3 0 1 0 16.8,5.6;O~2.9|M12,2.8V11";
-const BANDEJAS: &str = "D|M4.5,6H19.5A2.5,2.5 0 0 1 22,8.5V15.5A2.5,2.5 0 0 1 19.5,18H4.5A2.5,2.5 0 0 1 2,15.5V8.5A2.5,2.5 0 0 1 4.5,6Z;Y|M7,10.2A1.8,1.8 0 1 1 6.99,10.2Z;G|M12,10.2A1.8,1.8 0 1 1 11.99,10.2Z;K|M17,10.2A1.8,1.8 0 1 1 16.99,10.2Z";
-const MINIMIZAR: &str = "Y|M12,2A10,10 0 1 1 11.99,2Z;M~2.4|M7.5,12H16.5";
-const ALFINETE: &str = "M~2|M9,15L3,21;R|M14.3,2.6L21.4,9.7C21.9,10.4 21.2,11.2 20.4,11L18.6,10.8L14.6,14.8C15,16.6 14.5,18.2 13.4,19.3L4.7,10.6C5.8,9.5 7.4,9 9.2,9.4L13.2,5.4L13,3.6C12.9,2.8 13.6,2.1 14.3,2.6Z";
-const JANELA: &str = "S|M4.5,3H19.5A2.5,2.5 0 0 1 22,5.5V18.5A2.5,2.5 0 0 1 19.5,21H4.5A2.5,2.5 0 0 1 2,18.5V5.5A2.5,2.5 0 0 1 4.5,3Z;D|M4.5,3H19.5A2.5,2.5 0 0 1 22,5.5V8.5H2V5.5A2.5,2.5 0 0 1 4.5,3Z";
-const RELOGIO: &str = "B|M12,2A10,10 0 1 1 11.99,2Z;W~2.1|M12,6.2V12.3L16,14.6";
-const CAMADAS: &str = "D|M12,11.5L22,16.5L12,21.5L2,16.5Z;B|M12,7L22,12L12,17L2,12Z;S|M12,2.5L22,7.5L12,12.5L2,7.5Z";
-const CADEADO: &str = "M~2.3|M7.5,11V7.5A4.5,4.5 0 0 1 16.5,7.5V11;Y|M6.5,10H17.5A2.5,2.5 0 0 1 20,12.5V19.5A2.5,2.5 0 0 1 17.5,22H6.5A2.5,2.5 0 0 1 4,19.5V12.5A2.5,2.5 0 0 1 6.5,10Z;M|M12,14A1.7,1.7 0 1 1 11.99,14Z;M~1.6|M12,16.5V18.6";
-const SOBRE: &str = "B|M12,2A10,10 0 1 1 11.99,2Z;W|M12,6A1.5,1.5 0 1 1 11.99,6Z;W~2.4|M12,11.5V17";
 /// O que fica a direita de uma linha dos ajustes.
-enum Ajuste { Chave(Cmd, bool), Opcoes(Vec<(&'static str, Cmd, bool)>), Botao(&'static str, String, Cmd), Nota(&'static str) }
 
 /// `cabe`: a coluna some quando a lista for mais estreita que isso.
 pub struct Coluna { pub nome: &'static str, pub largura: f32, pub numero: bool, cabe: f32 }
@@ -159,7 +149,7 @@ impl Estado {
         l.texto(PAGINAS[self.pagina], area(a.x + 20.0, 0.0, 180.0, FAIXA), 20.0, true, Lado::Esq, t.texto);
         self.ferramentas(&l, &t);
         let corpo = area(a.x, FAIXA, a.w, a.h - FAIXA);
-        match self.pagina { DESEMPENHO => self.desempenho(&l, &t, corpo), AJUSTES => self.ajustes(&l, &t, corpo), _ => self.tabela(&l, &t, corpo) }
+        match self.pagina { DESEMPENHO => self.desempenho(&l, &t, corpo), _ => self.tabela(&l, &t, corpo) }
         for (i, (b, s)) in [(HTMINBUTTON, "\u{E921}"), (HTMAXBUTTON, if self.cheia { "\u{E923}" } else { "\u{E922}" }), (HTCLOSE, "\u{E8BB}")].into_iter().enumerate() {
             let r = area(self.larg - 138.0 + i as f32 * 46.0, 0.0, 46.0, 32.0);
             let em = self.moldura == Some(b);
@@ -440,68 +430,7 @@ impl Estado {
             l.texto(nome, r, 12.0, false, Lado::Meio, if *eu { BRANCO } else { t.texto });
         }
     }
-    /// O botao dos ajustes do MacBar. Devolve onde comeca, para o que vier antes dele.
-    fn capsula(&mut self, l: &Tela, t: &Tema, direita: f32, meio: f32, nome: &str, c: Cmd) -> f32 {
-        let w = l.medida(nome, 12.0, false).ceil() + 24.0;
-        let r = area(direita - w, meio - 11.5, w, 23.0);
-        self.botoes.push(c);
-        let s = self.alvo(r, Acao::Botao(self.botoes.len() - 1));
-        l.cheio(r, 11.0, if s { t.trilho } else { t.aberto });
-        l.texto(nome, r, 12.0, false, Lado::Meio, t.texto);
-        r.x
-    }
 
-    /// Os mesmos grupos, linhas e icones dos ajustes do MacBar.
-    fn ajustes(&mut self, l: &Tela, t: &Tema, a: Area) {
-        const LINHA: f32 = 38.0;
-        let r = self.aj.ritmo;
-        let ritmos = vec![("Pausada", Cmd::Ritmo(0), r == 0), ("Baixa", Cmd::Ritmo(4000), r == 4000), ("Normal", Cmd::Ritmo(1000), r == 1000), ("Alta", Cmd::Ritmo(500), r == 500)];
-        let grupos = [
-            ("", vec![
-                (ENERGIA, "Iniciar com o Windows", Ajuste::Chave(Cmd::Junto, self.junto)),
-                (BANDEJAS, "Continuar perto do relógio ao fechar", Ajuste::Chave(Cmd::Fundo, self.aj.fundo)),
-                (MINIMIZAR, "Esconder ao minimizar", Ajuste::Chave(Cmd::Esconder, self.aj.esconder)),
-                (ALFINETE, "Sempre visível", Ajuste::Chave(Cmd::Topo, self.aj.topo)),
-            ]),
-            ("Conteúdo", vec![
-                (JANELA, "Abrir mostrando", Ajuste::Botao("", format!("{}  ⌄", PAGINAS[self.aj.pagina]), Cmd::MenuPagina)),
-                (RELOGIO, "Velocidade dos números", Ajuste::Opcoes(ritmos)),
-                (CAMADAS, "Separar processos por tipo", Ajuste::Chave(Cmd::Agrupar, self.aj.agrupar)),
-            ]),
-            ("Sobre", vec![
-                (CADEADO, "Administrador", if self.admin { Ajuste::Nota("Ligado") } else { Ajuste::Botao("Sem ele, o disco vira E/S", "Abrir como admin".into(), Cmd::Admin) }),
-                (SOBRE, concat!("Versão ", env!("CARGO_PKG_VERSION")), Ajuste::Nota("")),
-            ]),
-        ];
-        let (x, w) = (a.x + 20.0, (a.w - 40.0).min(880.0));
-        let mut y = a.y + 2.0;
-        for (titulo, linhas) in grupos {
-            if !titulo.is_empty() { l.texto(titulo, area(x + 15.0, y, w - 30.0, 16.0), 12.0, true, Lado::Esq, t.fraco); y += 22.0; }
-            let c = area(x, y, w, linhas.len() as f32 * (LINHA + 1.0) + 3.0);
-            l.cartao(c, t);
-            let (dir, mut ly) = (x + w - 15.0, y + 2.0);
-            for (i, (icone, nome, o_que)) in linhas.into_iter().enumerate() {
-                if i > 0 { l.linha(x + 47.0, ly - 1.0, w - 62.0, t.sobre); }
-                let meio = ly + LINHA / 2.0;
-                l.colorido(icone, area(x + 15.0, meio - 10.0, 20.0, 20.0));
-                l.texto(nome, area(x + 47.0, ly, 260.0, LINHA), 13.0, false, Lado::Esq, t.texto);
-                let nota = |n: &str, fim: f32| l.texto(n, area(x + 310.0, ly, fim - x - 310.0, LINHA), 12.0, false, Lado::Dir, t.fraco);
-                match o_que {
-                    Ajuste::Chave(cmd, on) => {
-                        self.botoes.push(cmd);
-                        let k = area(dir - 38.0, meio - 11.0, 38.0, 22.0);
-                        self.alvo(k, Acao::Botao(self.botoes.len() - 1));
-                        interruptor(l, t, k, on);
-                    }
-                    Ajuste::Opcoes(v) => self.segmento(l, t, dir, meio - 13.5, &v),
-                    Ajuste::Botao(n, nome, cmd) => { let fim = self.capsula(l, t, dir, meio, &nome, cmd); nota(n, fim - 10.0); }
-                    Ajuste::Nota(n) => nota(n, dir),
-                }
-                ly += LINHA + 1.0;
-            }
-            y += c.h + 16.0;
-        }
-    }
 
     fn menu(&mut self, l: &Tela, t: &Tema) {
         let Some(m) = self.menu.take() else { return };

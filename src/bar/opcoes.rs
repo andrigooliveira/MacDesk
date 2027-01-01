@@ -1,20 +1,20 @@
-//! Os Ajustes do MacBar: as secoes de um lado e as linhas de cada uma do outro. Tudo vale na hora; o arquivo so e gravado quando a mao para.
-use super::{CASA, ajustes, copia, desenhos, dock, iniciar, nomes, tecla, topo, trocar};
+//! Os Ajustes do MacBar e os do MacDesk, na janela de `central.rs`. Tudo vale na hora, na linha da barra; o arquivo so e gravado quando a mao para.
+use super::{ajustes, copia, desenhos, dock, iniciar, nomes, tecla, topo, trocar};
 use crate::casa::{self, Pedido};
+use crate::central::{self, App, LINHA, Secao, TOPO};
 use crate::files::campo::{Campo, Fez};
 use crate::files::escolher::Escolha;
 use crate::json::J;
 use crate::snap::peca::*;
-use crate::snap::tomada::{self, alt, larg};
 use crate::tela::*;
-use std::cell::Cell;
-use windows::Win32::Foundation::*;
+use std::sync::Mutex;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::PCWSTR;
 
-const LADO: f32 = 214.0; const LINHA: f32 = 38.0; const LARGO: f32 = 900.0; const ALTO: f32 = 660.0; const TOPO: f32 = 58.0;
-const ABAS: [(&str, &str); 10] = [("Geral", "gear"), ("Módulos", "apps"), ("Iniciar", "start"), ("Visual do iniciar", "plate"), ("Dock", "dock"), ("Visual da dock", "palette"), ("Uso da dock", "cursor"), ("Barra", "menu"), ("Visual da barra", "brush"), ("Atalhos", "keyboard")];
+/// As duas ultimas sao as do MacDesk.
+const ABAS: [(&str, &str); 11] = [("Geral", "gear"), ("Iniciar", "start"), ("Visual do iniciar", "plate"), ("Dock", "dock"), ("Visual da dock", "palette"), ("Uso da dock", "cursor"), ("Barra", "menu"), ("Visual da barra", "brush"), ("Atalhos", "keyboard"), ("Área de trabalho", "desktop"), ("Módulos", "apps")];
+const DO_BAR: usize = 9;
 const CORES: [(&str, u32); 8] = [("Automática", 0), ("Preto", 0xFF000000), ("Branco", 0xFFFFFFFF), ("Azul", 0xFF0A84FF), ("Roxo", 0xFFBF5AF2), ("Rosa", 0xFFFF375F), ("Laranja", 0xFFFF9F0A), ("Verde", 0xFF30D158)];
 const VELOZ: [(&str, f32); 4] = [("Suave", 500.0), ("Normal", 300.0), ("Rápida", 200.0), ("Relâmpago", 120.0)];
 const GENIOS: [&str; 3] = ["GenieOpenTime", "GenieMinimizeTime", "GenieCloseTime"];
@@ -50,113 +50,111 @@ fn aplicar_modelo(de: De, n: usize) { ajustes::zerar(match de { De::Dock => DOCK
 // ---- As linhas de cada secao ----
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum F { Comeca, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Pastas, Area, Cenarios, Widget, Ajustes(&'static str), VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa, DoWindows }
+enum F { Comeca, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Area, VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa }
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Ac { Aba(usize), Busca, Limpa, Chave(&'static str), Escolha(&'static str, usize), Cor(&'static str, usize), Trilho(&'static str), Veloz(usize), Tecla(&'static str), Faz(F), Fechar, Min }
+enum Ac { Busca, Limpa, Chave(&'static str), Escolha(&'static str, usize), Cor(&'static str, usize), Trilho(&'static str), Veloz(usize), Tecla(&'static str), Faz(F) }
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Un { Nada, Px, Cento, Ms }
 enum C { Chave(&'static str), Liga(bool, F), Escolha(&'static str, &'static [(&'static str, &'static str)]), Veloz, Trilho(&'static str, f32, Un), Cor(&'static str), Tecla(&'static str), Botoes(Vec<(&'static str, F)>), Texto(&'static str) }
-struct L { icone: &'static str, texto: String, c: C }
+struct L { texto: String, c: C }
 enum Parte { Titulo(&'static str), Nota(&'static str), Grupo(Vec<L>), Botao(&'static str, F) }
 
 fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
     use Parte::*; use Un::*;
-    let l = |icone, t: &str, c: C| L { icone, texto: t.into(), c };
-    let c = |icone, t: &str, k: &'static str| L { icone, texto: t.into(), c: C::Chave(k) };
-    let t = |icone, x: &str, k: &'static str, passo: f32, u: Un| L { icone, texto: x.into(), c: C::Trilho(k, passo, u) };
-    let modelo = |de: De| Grupo(vec![L { icone: "brush", texto: "Aplicar".into(), c: C::Botoes(modelos(de).iter().enumerate().map(|(n, m)| (m.0, F::Modelo(de, n))).collect()) }]);
+    let l = |t: &str, c: C| L { texto: t.into(), c };
+    let c = |t: &str, k: &'static str| L { texto: t.into(), c: C::Chave(k) };
+    let t = |x: &str, k: &'static str, passo: f32, u: Un| L { texto: x.into(), c: C::Trilho(k, passo, u) };
+    let modelo = |de: De| Grupo(vec![L { texto: "Aplicar".into(), c: C::Botoes(modelos(de).iter().enumerate().map(|(n, m)| (m.0, F::Modelo(de, n))).collect()) }]);
     match aba {
         0 => {
-            let mut v = vec![Grupo(vec![l("power", "Iniciar com o Windows", C::Liga(s.comeca, F::Comeca)), l("contrast", "Aparência", C::Escolha("Theme", &[("Automática", "Auto"), ("Clara", "Light"), ("Escura", "Dark")])), c("fullscreen", "Sumir em jogos e vídeos em tela cheia", "HideInFullscreen")]),
-                Titulo("Liquid Glass"), Grupo(vec![c("layers", "Usar vidro líquido na interface", "Glass")])];
+            let mut v = vec![Grupo(vec![l("Iniciar com o Windows", C::Liga(s.comeca, F::Comeca)), l("Aparência", C::Escolha("Theme", &[("Automática", "Auto"), ("Clara", "Light"), ("Escura", "Dark")])), c("Sumir em jogos e vídeos em tela cheia", "HideInFullscreen")]),
+                Titulo("Liquid Glass"), Grupo(vec![c("Usar vidro líquido na interface", "Glass")])];
             if ajustes::sim("Glass") {
-                v.extend([Grupo(vec![t("palette", "Cor por cima", "GlassTint", 0.01, Cento), t("sun", "Desfoque", "GlassBlur", 1.0, Px), t("size", "Refração", "GlassDepth", 5.0, Nada), t("outline", "Largura da borda", "GlassBezel", 1.0, Px), t("contrast", "Separação de cores", "GlassDispersion", 0.01, Cento), l("restart", "Vidro de fábrica", C::Botoes(vec![("Restaurar", F::Vidro)]))]),
-                    Titulo("Onde o vidro aparece"), Grupo(vec![c("dock", "Dock", "GlassDock"), c("menu", "Barra do topo", "GlassBar"), c("sliders", "Painéis (som, rede, central de ações…)", "GlassPanels"), c("search", "Busca", "GlassSearch"), c("start", "Menu iniciar", "GlassStart"), c("window", "Prévias das janelas", "GlassPreviews")])]);
+                v.extend([Grupo(vec![t("Cor por cima", "GlassTint", 0.01, Cento), t("Desfoque", "GlassBlur", 1.0, Px), t("Refração", "GlassDepth", 5.0, Nada), t("Largura da borda", "GlassBezel", 1.0, Px), t("Separação de cores", "GlassDispersion", 0.01, Cento), l("Vidro de fábrica", C::Botoes(vec![("Restaurar", F::Vidro)]))]),
+                    Titulo("Onde o vidro aparece"), Grupo(vec![c("Dock", "GlassDock"), c("Barra do topo", "GlassBar"), c("Painéis (som, rede, central de ações…)", "GlassPanels"), c("Busca", "GlassSearch"), c("Menu iniciar", "GlassStart"), c("Prévias das janelas", "GlassPreviews")])]);
             }
-            v.extend([Titulo("Levar para outro computador"), Grupo(vec![l("sliders", "Ajustes, dock, iniciar e ícones", C::Botoes(vec![("Importar…", F::Importar), ("Salvar em arquivo…", F::Salvar)]))]),
-                Titulo("Sobre"), Grupo(vec![l("info", "Versão", C::Texto(env!("CARGO_PKG_VERSION"))), l("folder", "Pasta dos ajustes", C::Botoes(vec![("Abrir", F::Programa)])), l("gear", "Configurações do Windows", C::Botoes(vec![("Abrir", F::DoWindows)]))])]);
+            v.extend([Titulo("Levar para outro computador"), Grupo(vec![l("Ajustes, dock, iniciar e ícones", C::Botoes(vec![("Importar…", F::Importar), ("Salvar em arquivo…", F::Salvar)]))]),
+                Titulo("Sobre"), Grupo(vec![l("Versão", C::Texto(env!("CARGO_PKG_VERSION"))), l("Pasta dos ajustes", C::Botoes(vec![("Abrir", F::Programa)]))])]);
             v
         }
-        1 => {
-            let com = |m: &'static str| L { icone: "power", texto: "Deixar pronto ao ligar o computador".into(), c: C::Liga(s.liga(m), F::Liga(m)) };
-            vec![Titulo("MacFiles · Explorador de Arquivos"), Grupo(vec![l("folder", "Abrir pastas e discos no MacFiles", C::Liga(s.pastas, F::Pastas)), com("files"), l("open", "Janela do MacFiles", C::Botoes(vec![("Abrir", F::Abre("MacFiles"))]))]),
-                Titulo("MacTask · Gerenciador de Tarefas"), Grupo(vec![com("task"), l("tasks", "Janela do MacTask", C::Botoes(vec![("Abrir", F::Abre("MacTask"))]))]),
-                Titulo("MacDesk · Área de trabalho"), Grupo(vec![l("desktop", "Usar no lugar da área de trabalho do Windows", C::Liga(s.area, F::Area)), c("close", "Manter o Explorer do Windows fechado", "CloseExplorer"), c("info", "Mostrar os avisos dos programas na tela", "ToastBanners")]), Nota("Com ele fechado, os avisos e os atalhos do Windows ficam com o MacDesk. A lista está em Atalhos."),
-                Titulo("MacTV · Cenários de telas"), Grupo(vec![c("sliders", "Mostrar os cenários na central de ações", "ShowScenes"), com("tv"), l("desktop", "Cenários", C::Botoes(vec![("Editar…", F::Cenarios)])), l("brush", "Widget da área de trabalho", C::Botoes(vec![("Personalizar…", F::Widget)]))]),
-                Titulo("MacSnap · Capturas e gravações"), Grupo(vec![com("snap"), l("picture", "Janela do MacSnap", C::Botoes(vec![("Ajustes…", F::Ajustes("snap")), ("Abrir", F::Abre("MacSnap"))]))]),
-                Titulo("MacView · Fotos e vídeos"), Grupo(vec![l("picture", "Janela do MacView", C::Botoes(vec![("Abrir", F::Abre("MacView"))]))])]
-        }
-        2 => vec![
-            Grupo(vec![c("start", "Usar no lugar do menu Iniciar do Windows", "OwnStart"), l("align", "Posição", C::Escolha("StartPlace", &[("Esquerda", "Left"), ("Centro", "Center"), ("Direita", "Right"), ("Meio da tela", "Middle")]))]),
-            Titulo("Conteúdo"), Grupo(vec![l("open", "Abrir mostrando", C::Escolha("StartPage", &[("Fixados", "Pinned"), ("Todos", "All")])), l("apps", "Todos os aplicativos", C::Escolha("StartList", &[("Grade", "Grid"), ("Por letra", "Letters"), ("Lista", "Rows")])), c("clock", "Arquivos recentes", "StartRecents"), t("sliders", "Quantos arquivos", "StartRecentCount", 1.0, Nada)]),
-            Titulo("Rodapé"), Grupo(vec![c("tag", "Sua conta", "StartAccount"), c("open", "Pasta pessoal", "StartHome"), c("divider", "Documentos", "StartDocuments"), c("jump", "Downloads", "StartDownloads"), c("gear", "Configurações do Windows", "StartGear"), c("power", "Energia", "StartPower")]),
+        1 => vec![
+            Grupo(vec![c("Usar no lugar do menu Iniciar do Windows", "OwnStart"), l("Posição", C::Escolha("StartPlace", &[("Esquerda", "Left"), ("Centro", "Center"), ("Direita", "Right"), ("Meio da tela", "Middle")]))]),
+            Titulo("Conteúdo"), Grupo(vec![l("Abrir mostrando", C::Escolha("StartPage", &[("Fixados", "Pinned"), ("Todos", "All")])), l("Todos os aplicativos", C::Escolha("StartList", &[("Grade", "Grid"), ("Por letra", "Letters"), ("Lista", "Rows")])), c("Arquivos recentes", "StartRecents"), t("Quantos arquivos", "StartRecentCount", 1.0, Nada)]),
+            Titulo("Rodapé"), Grupo(vec![c("Sua conta", "StartAccount"), c("Pasta pessoal", "StartHome"), c("Documentos", "StartDocuments"), c("Downloads", "StartDownloads"), c("Configurações do Windows", "StartGear"), c("Energia", "StartPower")]),
             Botao("Restaurar padrão do iniciar", F::Zerar(De::Inicio)),
         ],
+        2 => vec![
+            Titulo("Modelos prontos"), modelo(De::Inicio), Grupo(vec![l("Ver como ficou", C::Botoes(vec![("Abrir o iniciar", F::VerInicio)]))]),
+            Titulo("Tamanho"), Grupo(vec![t("Apps por linha", "StartColumns", 1.0, Nada), t("Altura", "StartHeight", 10.0, Px), t("Tamanho dos ícones", "StartIcon", 1.0, Px), t("Espaço entre apps", "StartSpacing", 1.0, Px), c("Mostrar nomes", "StartNames"), t("Tamanho dos nomes", "StartText", 1.0, Px)]),
+            Titulo("Fundo"), Grupo(vec![l("Cor", C::Cor("StartColor")), t("Opacidade (sem o vidro)", "StartOpacity", 0.01, Cento), t("Cantos arredondados", "StartCorner", 1.0, Px)]),
+            Titulo("Animação"), Grupo(vec![l("Ao abrir", C::Escolha("StartFade", &[("Sem", "None"), ("Rápida", "Fast"), ("Suave", "Soft")]))]),
+        ],
         3 => vec![
-            Titulo("Modelos prontos"), modelo(De::Inicio), Grupo(vec![l("window", "Ver como ficou", C::Botoes(vec![("Abrir o iniciar", F::VerInicio)]))]),
-            Titulo("Tamanho"), Grupo(vec![t("apps", "Apps por linha", "StartColumns", 1.0, Nada), t("thickness", "Altura", "StartHeight", 10.0, Px), t("size", "Tamanho dos ícones", "StartIcon", 1.0, Px), t("spacing", "Espaço entre apps", "StartSpacing", 1.0, Px), c("tag", "Mostrar nomes", "StartNames"), t("tag", "Tamanho dos nomes", "StartText", 1.0, Px)]),
-            Titulo("Fundo"), Grupo(vec![l("palette", "Cor", C::Cor("StartColor")), t("sun", "Opacidade (sem o vidro)", "StartOpacity", 0.01, Cento), t("corners", "Cantos arredondados", "StartCorner", 1.0, Px)]),
-            Titulo("Animação"), Grupo(vec![l("speed", "Ao abrir", C::Escolha("StartFade", &[("Sem", "None"), ("Rápida", "Fast"), ("Suave", "Soft")]))]),
+            Titulo("Modelos prontos"), modelo(De::Dock),
+            Titulo("Tamanho e posição"), Grupo(vec![t("Tamanho dos ícones", "IconSize", 1.0, Px), t("Espaço entre ícones", "Spacing", 1.0, Nada), t("Espessura", "Thickness", 1.0, Nada), t("Espaço nas pontas", "EndSpace", 1.0, Nada), t("Distância da borda", "EdgeGap", 1.0, Px), t("Cantos", "CornerRadius", 1.0, Nada), l("Posição", C::Escolha("Alignment", &[("Esquerda", "Left"), ("Centro", "Center"), ("Direita", "Right")]))]),
+            Titulo("Ampliação"), Grupo(vec![t("Intensidade", "Magnification", 0.05, Cento), t("Alcance", "Reach", 10.0, Nada)]),
         ],
         4 => vec![
-            Titulo("Modelos prontos"), modelo(De::Dock),
-            Titulo("Tamanho e posição"), Grupo(vec![t("size", "Tamanho dos ícones", "IconSize", 1.0, Px), t("spacing", "Espaço entre ícones", "Spacing", 1.0, Nada), t("thickness", "Espessura", "Thickness", 1.0, Nada), t("ends", "Espaço nas pontas", "EndSpace", 1.0, Nada), t("edge", "Distância da borda", "EdgeGap", 1.0, Px), t("corners", "Cantos", "CornerRadius", 1.0, Nada), l("align", "Posição", C::Escolha("Alignment", &[("Esquerda", "Left"), ("Centro", "Center"), ("Direita", "Right")]))]),
-            Titulo("Ampliação"), Grupo(vec![t("magnify", "Intensidade", "Magnification", 0.05, Cento), t("reach", "Alcance", "Reach", 10.0, Nada)]),
+            Titulo("Fundo"), Grupo(vec![l("Cor", C::Cor("ShelfColor")), t("Opacidade", "ShelfOpacity", 0.01, Cento), c("Desfoque (vidro)", "Blur"), c("Contorno", "ShowShelfBorder")]),
+            Titulo("Indicador de app aberto"), Grupo(vec![l("Estilo", C::Escolha("Indicator", &[("Ponto", "Dot"), ("Traço", "Line"), ("Um por janela", "PerWindow"), ("Nenhum", "None")])), l("Cor", C::Cor("IndicatorColor"))]),
+            Titulo("Ícones"), Grupo(vec![c("Usar o pack de ícones personalizado", "IconPack"), l("Ícone de cada programa", C::Botoes(vec![("Ícones dos programas…", F::Icones)])), c("Fundo padronizado atrás dos ícones", "IconPlate"), c("Apagar ícones de apps fechados", "DimClosed")]),
         ],
-        5 => vec![
-            Titulo("Fundo"), Grupo(vec![l("palette", "Cor", C::Cor("ShelfColor")), t("sun", "Opacidade", "ShelfOpacity", 0.01, Cento), c("layers", "Desfoque (vidro)", "Blur"), c("outline", "Contorno", "ShowShelfBorder")]),
-            Titulo("Indicador de app aberto"), Grupo(vec![l("indicator", "Estilo", C::Escolha("Indicator", &[("Ponto", "Dot"), ("Traço", "Line"), ("Um por janela", "PerWindow"), ("Nenhum", "None")])), l("palette", "Cor", C::Cor("IndicatorColor"))]),
-            Titulo("Ícones"), Grupo(vec![c("apps", "Usar o pack de ícones personalizado", "IconPack"), l("picture", "Ícone de cada programa", C::Botoes(vec![("Ícones dos programas…", F::Icones)])), c("plate", "Fundo padronizado atrás dos ícones", "IconPlate"), c("moon", "Apagar ícones de apps fechados", "DimClosed")]),
-        ],
-        6 => {
-            let mut pastas = vec![l("folder", "Pastas na dock", C::Botoes(vec![("Adicionar Pasta…", F::Pasta)]))];
-            pastas.extend(s.pontas.iter().enumerate().map(|(n, p)| l("folder", p, C::Botoes(vec![("Tirar", F::Tirar(n))]))));
+        5 => {
+            let mut pastas = vec![l("Pastas na dock", C::Botoes(vec![("Adicionar Pasta…", F::Pasta)]))];
+            pastas.extend(s.pontas.iter().enumerate().map(|(n, p)| l(p, C::Botoes(vec![("Tirar", F::Tirar(n))]))));
             vec![
-                Titulo("Itens"), Grupo(vec![c("start", "Botão Iniciar", "ShowStart"), c("trash", "Lixeira", "ShowTrash"), c("apps", "Apps abertos que não estão fixados", "ShowRunning"), c("divider", "Divisórias", "ShowDivider"), c("tag", "Nome ao passar o mouse", "ShowNames"), c("badge", "Número de avisos no ícone", "ShowBadges"), c("desktop", "Dock também nos outros monitores", "DockEverywhere")]), Grupo(pastas),
-                Titulo("Prévia das janelas"), Grupo(vec![c("window", "Mostrar ao parar o mouse em um app aberto", "WindowPreviews"), t("timer", "Espera para mostrar", "PreviewDelay", 50.0, Ms), c("magnify", "Ampliar ao parar o mouse em uma tela", "WindowPeek"), t("timer", "Espera para ampliar", "PeekDelay", 50.0, Ms)]),
-                Titulo("Animação das janelas"), Grupo(vec![c("minimize", "Efeito gênio", "Genie"), l("speed", "Velocidade", C::Veloz), t("timer", "Abrir e restaurar", GENIOS[0], 20.0, Ms), t("timer", "Minimizar", GENIOS[1], 20.0, Ms), t("timer", "Fechar", GENIOS[2], 20.0, Ms)]),
-                Titulo("Esconder"), Grupo(vec![l("hide", "Quando", C::Escolha("DockHiding", &[("Se encostar", "Smart"), ("Sempre", "Always"), ("Nunca", "Never")])), c("start", "Aparecer junto com o menu Iniciar", "ShowWithStart"), t("timer", "Espera para esconder", "HideDelay", 100.0, Ms), t("speed", "Duração do movimento", "SlideTime", 20.0, Ms)]),
-                Titulo("Cliques"), Grupo(vec![l("cursor", "Clicar no app em uso", C::Escolha("ClickActive", &[("Minimiza", "Minimize"), ("Alterna janelas", "Cycle"), ("Nada", "Nothing")])), c("mouse", "Botão do meio abre nova janela", "MiddleClickOpens"), c("jump", "Ícone pula ao abrir", "Bounce"), c("lock", "Travar ordem dos ícones", "LockDock")]),
+                Titulo("Itens"), Grupo(vec![c("Botão Iniciar", "ShowStart"), c("Lixeira", "ShowTrash"), c("Apps abertos que não estão fixados", "ShowRunning"), c("Divisórias", "ShowDivider"), c("Nome ao passar o mouse", "ShowNames"), c("Número de avisos no ícone", "ShowBadges"), c("Dock também nos outros monitores", "DockEverywhere")]), Grupo(pastas),
+                Titulo("Prévia das janelas"), Grupo(vec![c("Mostrar ao parar o mouse em um app aberto", "WindowPreviews"), t("Espera para mostrar", "PreviewDelay", 50.0, Ms), c("Ampliar ao parar o mouse em uma tela", "WindowPeek"), t("Espera para ampliar", "PeekDelay", 50.0, Ms)]),
+                Titulo("Animação das janelas"), Grupo(vec![c("Efeito gênio", "Genie"), l("Velocidade", C::Veloz), t("Abrir e restaurar", GENIOS[0], 20.0, Ms), t("Minimizar", GENIOS[1], 20.0, Ms), t("Fechar", GENIOS[2], 20.0, Ms)]),
+                Titulo("Esconder"), Grupo(vec![l("Quando", C::Escolha("DockHiding", &[("Se encostar", "Smart"), ("Sempre", "Always"), ("Nunca", "Never")])), c("Aparecer junto com o menu Iniciar", "ShowWithStart"), t("Espera para esconder", "HideDelay", 100.0, Ms), t("Duração do movimento", "SlideTime", 20.0, Ms)]),
+                Titulo("Cliques"), Grupo(vec![l("Clicar no app em uso", C::Escolha("ClickActive", &[("Minimiza", "Minimize"), ("Alterna janelas", "Cycle"), ("Nada", "Nothing")])), c("Botão do meio abre nova janela", "MiddleClickOpens"), c("Ícone pula ao abrir", "Bounce"), c("Travar ordem dos ícones", "LockDock")]),
                 Botao("Restaurar padrão da dock", F::Zerar(De::Dock)),
             ]
         }
-        7 => vec![
-            Grupo(vec![c("hide", "Recolher a barra (protege telas OLED)", "HideBar"), c("window", "Juntar com os menus do Photoshop", "MergeAppMenus")]), Nota("Recolhida, ela some por inteiro."),
-            Titulo("Lado esquerdo"), Grupo(vec![c("start", "Botão do Windows", "BarSystem"), c("apps", "Nome do app em uso", "BarAppName"), c("menu", "Menu Janela", "BarWindowMenu")]),
-            Titulo("Relógio"), Grupo(vec![l("clock", "Data", C::Escolha("BarDate", &[("Completa", "Full"), ("Curta", "Short"), ("Nenhuma", "None")])), c("sun", "Formato de 12 horas", "Clock12"), c("timer", "Segundos", "ShowSeconds")]),
-            Titulo("Tocando agora"), Grupo(vec![c("music", "Controles de música", "BarMedia"), c("cursor", "Abrir o painel ao passar o mouse", "MediaHover"), c("tag", "Título da música", "ShowMediaTitle"), t("align", "Máximo de letras", "MediaChars", 1.0, Nada)]),
-            Titulo("Também na ilha"), Grupo(vec![c("info", "Avisos de volume, bateria e fones", "IslandNotices"), c("mic", "Programa que usa o microfone", "IslandMic")]),
-            Titulo("Lado direito"), Grupo(vec![c("tray", "Ícones da bandeja", "ShowTray"), c("battery", "Bateria", "BarBattery"), c("volume", "Volume", "BarVolume"), c("bluetooth", "Bluetooth", "ShowBluetooth"), c("wifi", "Rede", "BarNetwork"), c("search", "Busca", "ShowSearch"), c("sliders", "Central de ações", "ShowControlCenter")]),
+        6 => vec![
+            Grupo(vec![c("Recolher a barra (protege telas OLED)", "HideBar"), c("Juntar com os menus do Photoshop", "MergeAppMenus")]),
+            Titulo("Lado esquerdo"), Grupo(vec![c("Botão do Windows", "BarSystem"), c("Nome do app em uso", "BarAppName"), c("Menu Janela", "BarWindowMenu")]),
+            Titulo("Relógio"), Grupo(vec![l("Data", C::Escolha("BarDate", &[("Completa", "Full"), ("Curta", "Short"), ("Nenhuma", "None")])), c("Formato de 12 horas", "Clock12"), c("Segundos", "ShowSeconds")]),
+            Titulo("Tocando agora"), Grupo(vec![c("Controles de música", "BarMedia"), c("Abrir o painel ao passar o mouse", "MediaHover"), c("Título da música", "ShowMediaTitle"), t("Máximo de letras", "MediaChars", 1.0, Nada)]),
+            Titulo("Também na ilha"), Grupo(vec![c("Avisos de volume, bateria e fones", "IslandNotices"), c("Programa que usa o microfone", "IslandMic")]),
+            Titulo("Lado direito"), Grupo(vec![c("Ícones da bandeja", "ShowTray"), c("Bateria", "BarBattery"), c("Volume", "BarVolume"), c("Bluetooth", "ShowBluetooth"), c("Rede", "BarNetwork"), c("Busca", "ShowSearch"), c("Central de ações", "ShowControlCenter"), c("Cenários na central de ações", "ShowScenes")]),
             Botao("Restaurar padrão da barra", F::Zerar(De::Barra)),
         ],
-        8 => vec![
+        7 => vec![
             Titulo("Modelos prontos"), modelo(De::Barra),
-            Titulo("Tamanho"), Grupo(vec![t("thickness", "Altura", "BarHeight", 1.0, Px), t("size", "Tamanho dos ícones e textos", "BarScale", 0.05, Cento), t("spacing", "Espaço entre itens", "BarSpacing", 1.0, Nada), t("ends", "Espaço nas pontas", "BarEnds", 1.0, Nada)]),
-            Titulo("Fundo"), Grupo(vec![l("palette", "Cor", C::Cor("BarColor")), t("sun", "Opacidade", "BarOpacity", 0.01, Cento), c("layers", "Desfoque (vidro)", "BarBlur"), c("outline", "Linha embaixo", "BarLine")]),
-            Titulo("Textos e ícones"), Grupo(vec![l("palette", "Cor", C::Cor("BarInk"))]),
+            Titulo("Tamanho"), Grupo(vec![t("Altura", "BarHeight", 1.0, Px), t("Tamanho dos ícones e textos", "BarScale", 0.05, Cento), t("Espaço entre itens", "BarSpacing", 1.0, Nada), t("Espaço nas pontas", "BarEnds", 1.0, Nada)]),
+            Titulo("Fundo"), Grupo(vec![l("Cor", C::Cor("BarColor")), t("Opacidade", "BarOpacity", 0.01, Cento), c("Desfoque (vidro)", "BarBlur"), c("Linha embaixo", "BarLine")]),
+            Titulo("Textos e ícones"), Grupo(vec![l("Cor", C::Cor("BarInk"))]),
         ],
+        9 => vec![Grupo(vec![l("Usar no lugar da área de trabalho do Windows", C::Liga(s.area, F::Area)), c("Manter o Explorer do Windows fechado", "CloseExplorer"), c("Mostrar os avisos dos programas na tela", "ToastBanners")])],
+        10 => {
+            let com = |n: &str, m: &'static str| l(n, C::Liga(s.liga(m), F::Liga(m)));
+            let abre = |n: &'static str| l(n, C::Botoes(vec![("Abrir", F::Abre(n))]));
+            vec![Titulo("Iniciar com o Windows"), Grupo(vec![l("MacBar", C::Liga(s.comeca, F::Comeca)), com("MacFiles", "files"), com("MacSnap", "snap"), com("MacTV", "tv"), com("MacTask", "task")]),
+                Titulo("Janelas"), Grupo(vec![abre("MacFiles"), abre("MacSnap"), abre("MacTask"), abre("MacView")])]
+        }
         _ => {
-            let k = |icone, x: &str, t: &'static str| L { icone, texto: x.into(), c: C::Texto(t) };
-            let mut mouse = vec![k("volume", "Mudar o volume, sobre o ícone dele", "Roda do mouse"), k("clock", "Mudar o mês do calendário", "Roda do mouse"), k("gear", "Ver o menu da barra ou da dock", "Botão direito")];
-            if ajustes::sim("MiddleClickOpens") { mouse.push(k("window", "Abrir outra janela do programa, na dock", "Botão do meio")); }
+            let k = |x: &str, t: &'static str| L { texto: x.into(), c: C::Texto(t) };
+            let mut mouse = vec![k("Mudar o volume, sobre o ícone dele", "Roda do mouse"), k("Mudar o mês do calendário", "Roda do mouse"), k("Ver o menu da barra ou da dock", "Botão direito")];
+            if ajustes::sim("MiddleClickOpens") { mouse.push(k("Abrir outra janela do programa, na dock", "Botão do meio")); }
             vec![
-                Titulo("Em qualquer lugar"), Grupo(vec![k("start", "Abrir o menu iniciar", "Windows ou Ctrl+Esc"), l("search", "Atalho da busca", C::Tecla("SearchHotkey")), l("mission", "Atalho do Mission Control", C::Tecla("MissionHotkey")), k("dock", "Mostrar ou esconder a barra do Windows", "Ctrl+Alt+B")]),
-                Titulo("Com o Explorer fechado"), Grupo(vec![k("window", "Trocar de janela", "Alt+Tab"), k("close", "Fechar a janela marcada no Alt+Tab", "Q, W ou Delete"), k("mission", "Mission Control", "Win+Tab"), k("folder", "Abrir o MacFiles", "Win+E"), k("desktop", "Mostrar a área de trabalho", "Win+D"), k("hide", "Minimizar tudo e trazer de volta", "Win+M e Win+Shift+M"), k("window", "Encaixar a janela na tela", "Win+Setas"), k("window", "Levar a janela para a outra tela", "Win+Shift+← e →"), k("menu", "Colar algo copiado antes", "Win+V"), k("badge", "Emojis e símbolos", "Win+."), k("tasks", "Ferramentas do sistema", "Win+X"), k("search", "Buscar", "Win+S"), k("sliders", "Central de ações", "Win+A"), k("info", "Avisos e calendário", "Win+N"), k("dock", "Abrir um programa da dock", "Win+1 a Win+9"), k("outline", "Capturar um pedaço da tela", "Win+Shift+S"), k("gear", "Configurações do Windows", "Win+I")]),
+                Titulo("Em qualquer lugar"), Grupo(vec![k("Abrir o menu iniciar", "Windows ou Ctrl+Esc"), l("Atalho da busca", C::Tecla("SearchHotkey")), l("Atalho do Mission Control", C::Tecla("MissionHotkey")), k("Mostrar ou esconder a barra do Windows", "Ctrl+Alt+B")]),
+                Titulo("Com o Explorer fechado"), Grupo(vec![k("Trocar de janela", "Alt+Tab"), k("Fechar a janela marcada no Alt+Tab", "Q, W ou Delete"), k("Mission Control", "Win+Tab"), k("Abrir o MacFiles", "Win+E"), k("Mostrar a área de trabalho", "Win+D"), k("Minimizar tudo e trazer de volta", "Win+M e Win+Shift+M"), k("Encaixar a janela na tela", "Win+Setas"), k("Levar a janela para a outra tela", "Win+Shift+← e →"), k("Colar algo copiado antes", "Win+V"), k("Emojis e símbolos", "Win+."), k("Ferramentas do sistema", "Win+X"), k("Buscar", "Win+S"), k("Central de ações", "Win+A"), k("Avisos e calendário", "Win+N"), k("Abrir um programa da dock", "Win+1 a Win+9"), k("Capturar um pedaço da tela", "Win+Shift+S"), k("Configurações do Windows", "Win+I")]),
                 Nota("Com o Explorer aberto, quem cuida destes é o Windows."),
-                Titulo("Na busca"), Grupo(vec![k("cursor", "Escolher um resultado", "↑ e ↓"), k("open", "Abrir o escolhido", "Enter"), k("folder", "Mostrar o arquivo na pasta", "Ctrl+Enter"), k("menu", "Ver mais opções", "Menu"), k("hide", "Limpar o texto ou fechar", "Esc")]),
-                Titulo("No menu iniciar"), Grupo(vec![k("cursor", "Escolher um programa", "Setas"), k("open", "Abrir o escolhido", "Enter"), k("apps", "Trocar entre fixados e todos", "Tab"), k("hide", "Voltar ou fechar", "Esc")]),
-                Titulo("No Mission Control"), Grupo(vec![k("cursor", "Escolher uma janela", "Setas ou Tab"), k("open", "Ir para a janela escolhida", "Enter ou Espaço"), k("close", "Fechar uma janela", "Botão do meio"), k("hide", "Voltar sem escolher", "Esc")]),
+                Titulo("Na busca"), Grupo(vec![k("Escolher um resultado", "↑ e ↓"), k("Abrir o escolhido", "Enter"), k("Mostrar o arquivo na pasta", "Ctrl+Enter"), k("Ver mais opções", "Menu"), k("Limpar o texto ou fechar", "Esc")]),
+                Titulo("No menu iniciar"), Grupo(vec![k("Escolher um programa", "Setas"), k("Abrir o escolhido", "Enter"), k("Trocar entre fixados e todos", "Tab"), k("Voltar ou fechar", "Esc")]),
+                Titulo("No Mission Control"), Grupo(vec![k("Escolher uma janela", "Setas ou Tab"), k("Ir para a janela escolhida", "Enter ou Espaço"), k("Fechar uma janela", "Botão do meio"), k("Voltar sem escolher", "Esc")]),
                 Titulo("Com o mouse"), Grupo(mouse),
-                Titulo("Nos ajustes"), Grupo(vec![k("search", "Buscar opção", "Ctrl+F")]),
+                Titulo("Nos ajustes"), Grupo(vec![k("Buscar opção", "Ctrl+F")]),
             ]
         }
     }
 }
 /// As linhas que tem todas as palavras, no nome delas ou no do grupo e da secao.
-fn achar(texto: &str, s: &Sabe) -> Vec<(usize, Vec<L>)> {
+fn achar(texto: &str, s: &Sabe, desk: bool) -> Vec<(usize, Vec<L>)> {
     let busca = nomes::simples(texto);
     let p: Vec<&str> = busca.split_whitespace().collect();
-    (0..ABAS.len()).filter_map(|a| {
+    (if desk { DO_BAR..ABAS.len() } else { 0..DO_BAR }).filter_map(|a| {
         let (mut v, mut grupo) = (vec![], "");
         for parte in pagina(a, s) { match parte {
             Parte::Titulo(t) => grupo = t,
@@ -171,18 +169,17 @@ fn achar(texto: &str, s: &Sabe) -> Vec<(usize, Vec<L>)> {
 
 /// O que se pergunta ao Windows uma vez, e nao a cada desenho.
 #[derive(Default)]
-struct Sabe { comeca: bool, ligados: Vec<&'static str>, pastas: bool, area: bool, pontas: Vec<String> }
+struct Sabe { comeca: bool, ligados: Vec<&'static str>, area: bool, pontas: Vec<String> }
 impl Sabe {
-    fn ler() -> Sabe { Sabe { comeca: casa::ligado("bar"), ligados: ["files", "task", "tv", "snap"].into_iter().filter(|m| casa::ligado(m)).collect(), pastas: crate::files::ligacao::ligada(), area: crate::ajustes::Ajustes::abrir().ligada, pontas: ajustes::pastas().iter().filter_map(|p| Some(super::programas::nome(p.em("Path")?.txt()?))).collect() } }
+    fn ler() -> Sabe { Sabe { comeca: casa::ligado("bar"), ligados: ["files", "task", "tv", "snap"].into_iter().filter(|m| casa::ligado(m)).collect(), area: crate::ajustes::Ajustes::abrir().ligada, pontas: ajustes::pastas().iter().filter_map(|p| Some(super::programas::nome(p.em("Path")?.txt()?))).collect() } }
     fn liga(&self, m: &str) -> bool { self.ligados.contains(&m) }
 }
-struct Opcoes { aba: usize, rolou: f32, sobra: f32, bot: Botoes<Ac>, puxa: Option<(&'static str, f32, Area)>, s: Sabe, busca: Campo, escreve: bool, aceso: bool, ouvindo: Option<&'static str>, recado: Option<(&'static str, String)>, aviso: Option<String>, pend: u8 }
-thread_local! { static ABERTA: Cell<isize> = const { Cell::new(0) }; static ABA: Cell<usize> = const { Cell::new(0) }; }
-const IR: usize = 1; const GRAVAR: usize = 2; const VALER: usize = 3; const PISCA: usize = 4; const RELER: usize = 5; const AVISO: usize = 6;
-const P_DOCK: u8 = 1; const P_BARRA: u8 = 2; const P_TEMA: u8 = 4; const P_TECLA: u8 = 8;
+struct Opcoes { /** Mostra as secoes do MacDesk. */ desk: bool, aba: usize, rolou: f32, sobra: f32, bot: Botoes<Ac>, puxa: Option<(&'static str, f32, Area)>, s: Sabe, busca: Campo, escreve: bool, aceso: bool, ouvindo: Option<&'static str>, recado: Option<(&'static str, String)>, aviso: Option<String>, pend: u8 }
+const GRAVAR: usize = 2; const VALER: usize = 3; const PISCA: usize = 4; const RELER: usize = 5; const AVISO: usize = 6;
+const P_DOCK: u8 = 1; const P_BARRA: u8 = 2; const P_TECLA: u8 = 8;
 fn quem(c: &str) -> u8 {
     match c {
-        "Theme" | "HideInFullscreen" => P_DOCK | P_BARRA | P_TEMA,
+        "Theme" | "HideInFullscreen" => P_DOCK | P_BARRA,
         "OwnStart" => P_TECLA,
         c if c.starts_with("Glass") => P_DOCK | P_BARRA,
         c if c.starts_with("Start") || c.starts_with("Genie") => 0,
@@ -190,23 +187,24 @@ fn quem(c: &str) -> u8 {
         _ => P_DOCK,
     }
 }
-thread_local! { static RECADO: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) }; }
+static RECADO: Mutex<Option<String>> = Mutex::new(None);
+fn na_janela(t: usize) { central::entregar(Box::new(move || central::janela().avisar(t))); }
 /// Uma frase na janela, se ela estiver aberta.
-pub fn avisar(t: String) { let j = Jan(ABERTA.get()); if j.viva() { RECADO.set(Some(t)); j.avisar(AVISO); } }
-pub fn reler() { let j = Jan(ABERTA.get()); if j.viva() { j.avisar(RELER); } }
-/// Uma janela so: pedir de novo traz a que esta aberta.
-pub fn abrir(aba: Option<usize>) {
-    let j = Jan(ABERTA.get());
-    if j.viva() { if let Some(a) = aba { ABA.set(a); j.avisar(IR); } unsafe { if IsIconic(j.h()).as_bool() { let _ = ShowWindow(j.h(), SW_RESTORE); } let _ = SetForegroundWindow(j.h()); } return; }
-    let m = tomada::sob_o_mouse();
-    let (l, a) = (((LARGO * m.k) as i32).min(larg(m.livre)), ((ALTO * m.k) as i32).min(alt(m.livre)));
-    let (x, y) = (m.livre.left + (larg(m.livre) - l) / 2, m.livre.top + (alt(m.livre) - a) / 2);
-    if let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ajustes do MacBar".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Opcoes::nova(aba.unwrap_or(ABA.get()))) { ABERTA.set(j.0); j.mostrar(true); }
+pub fn avisar(t: String) { *RECADO.lock().unwrap() = Some(t); na_janela(AVISO); }
+pub fn reler() { na_janela(RELER); }
+/// Na linha da barra. Com ela fechada, nao ha o que acertar.
+fn la(f: impl FnOnce() + Send + 'static) { if super::aberto() { super::entregar(Box::new(f)); } }
+pub fn abrir() { central::abrir(App::Bar, None); }
+pub fn nova(desk: bool) -> impl central::Pagina { if !super::aberto() { ajustes::abrir(); } RECADO.lock().unwrap().take(); Opcoes::nova(desk) }
+impl central::Pagina for Opcoes {
+    fn secoes(&self) -> Vec<Secao> { let v = if self.desk { &ABAS[DO_BAR..] } else { &ABAS[..DO_BAR] }; v.iter().map(|a| central::secao(a.0, desenhos::de(a.1))).collect() }
+    fn aba(&self) -> usize { if self.busca.vazio() { self.aba - self.base() } else { usize::MAX } }
+    fn ir(&mut self, j: Jan, n: usize) { self.parar_de_ouvir(); (self.aba, self.rolou) = (self.base() + n, 0.0); self.busca.por(""); self.escrever(j, false); }
 }
 /// Abre no MacFiles uma janela de escolher por cima desta, e a resposta volta para ca.
 pub fn perguntar(j: Jan, e: impl FnOnce() -> Escolha + Send + 'static, f: impl FnOnce(String) + Send + 'static) {
     let (r, k, n) = (j.lugar(), j.k(), j.0);
-    crate::files::perguntar(n, r, k, e, move |v| { if let Some(c) = v.into_iter().next() { super::entregar(Box::new(move || f(c))); } });
+    crate::files::perguntar(n, r, k, e, move |v| { if let Some(c) = v.into_iter().next() { let f = Box::new(move || f(c)); if super::aberto() { super::entregar(f); } else { central::entregar(f); } } });
 }
 pub fn por_pasta(c: String) {
     let c = c.trim_end_matches('\\').to_string();
@@ -214,10 +212,10 @@ pub fn por_pasta(c: String) {
     if c.len() < 3 || v.iter().any(|p| p.em("Path").and_then(|p| p.txt()).is_some_and(|p| p.eq_ignore_ascii_case(&c))) { return; }
     v.push(J::Obj(vec![("Path".into(), J::Txt(c)), ("View".into(), J::Txt("Auto".into())), ("Sort".into(), J::Txt("Name".into()))]));
     ajustes::por_pastas(v);
-    dock::acertar(); reler();
+    la(dock::acertar); reler();
 }
 fn importar(c: String) {
-    crate::casco::em_outra_linha(move || { let r = copia::ler(&c); super::entregar(Box::new(move || match r {
+    crate::casco::em_outra_linha(move || { let r = copia::ler(&c); central::entregar(Box::new(move || match r {
         Err(e) => avisar(format!("Não deu para importar: {e}")),
         Ok(p) => {
             let mut t = "Trocar os ajustes, a dock e o iniciar pelos do arquivo?".to_string();
@@ -228,10 +226,11 @@ fn importar(c: String) {
     })); });
 }
 /// Os arquivos mudaram por inteiro.
-fn recarregar() { ajustes::abrir(); nomes::esquecer(); super::iniciar::esquecer_icones(); dock::acertar(); topo::acertar(); tecla::religar(); reler(); }
+fn recarregar() { ajustes::abrir(); nomes::esquecer(); la(|| { super::iniciar::esquecer_icones(); dock::acertar(); topo::acertar(); tecla::religar(); }); reler(); }
 
 impl Opcoes {
-    fn nova(aba: usize) -> Opcoes { Opcoes { aba, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, s: Sabe::ler(), busca: Campo::default(), escreve: false, aceso: true, ouvindo: None, recado: None, aviso: None, pend: 0 } }
+    fn base(&self) -> usize { if self.desk { DO_BAR } else { 0 } }
+    fn nova(desk: bool) -> Opcoes { Opcoes { desk, aba: if desk { DO_BAR } else { 0 }, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, s: Sabe::ler(), busca: Campo::default(), escreve: false, aceso: true, ouvindo: None, recado: None, aviso: None, pend: 0 } }
     fn mudou(&mut self, j: Jan, c: &str) { self.valer(j, quem(c)); }
     fn valer(&mut self, j: Jan, p: u8) { if self.pend == 0 && p != 0 { j.tempo(VALER, 30); } self.pend |= p; j.tempo(GRAVAR, 400); }
     fn arrastar(&mut self, j: Jan, x: f32) {
@@ -242,15 +241,12 @@ impl Opcoes {
     }
     fn fazer(&mut self, j: Jan, a: Ac) {
         match a {
-            Ac::Aba(n) => { (self.aba, self.rolou) = (n, 0.0); ABA.set(n); self.busca.por(""); self.escreve = false; }
             Ac::Limpa => { self.busca.por(""); self.rolou = 0.0; }
             Ac::Chave(c) => { ajustes::mudar(c, J::Sim(!ajustes::sim(c))); self.mudou(j, c); }
             Ac::Escolha(c, n) => if let Some(v) = opcoes_de(c).and_then(|o| o.get(n)) { ajustes::mudar(c, J::Txt(v.1.into())); self.mudou(j, c); },
             Ac::Cor(c, n) => { ajustes::mudar(c, J::Txt(valor_da_cor(c, n))); self.mudou(j, c); }
             Ac::Veloz(n) => { for g in GENIOS { ajustes::mudar(g, J::Num(VELOZ[n].1 as f64)); } self.valer(j, 0); }
             Ac::Tecla(c) => { self.ouvindo = Some(c); self.recado = None; tecla::desligar(); }
-            Ac::Fechar => j.fechar(),
-            Ac::Min => adiar(move || unsafe { let _ = ShowWindow(j.h(), SW_MINIMIZE); }),
             Ac::Faz(f) => self.faz(j, f),
             Ac::Busca | Ac::Trilho(_) => {}
         }
@@ -259,20 +255,16 @@ impl Opcoes {
         match f {
             F::Comeca => { casa::ligar("bar", !self.s.comeca); self.s = Sabe::ler(); }
             F::Liga(m) => { casa::ligar(m, !self.s.liga(m)); self.s = Sabe::ler(); }
-            F::Pastas => { crate::files::ligacao::ligar(!self.s.pastas); self.s = Sabe::ler(); }
             F::Area => { casa::pedir(Pedido::Area(if self.s.area { crate::janela::Pedido::Desligar } else { crate::janela::Pedido::Ligar })); self.s.area = !self.s.area; }
             F::Abre(m) => if m == "MacFiles" { casa::pedir_pasta(""); } else { casa::mostrar_modulo(m); },
-            F::Ajustes(_) => casa::pedir(Pedido::Snap(crate::Snap::Ajustes)),
-            F::Cenarios => casa::pedir_tv(crate::tv::janela::Pedido::Cenarios),
-            F::Widget => casa::pedir_tv(crate::tv::janela::Pedido::Widget),
-            F::VerInicio => { ajustes::guardar(); adiar(|| if !iniciar::aberto() { iniciar::alternar(true); }); }
+            F::VerInicio => { ajustes::guardar(); la(|| if !iniciar::aberto() { iniciar::alternar(true); }); }
             F::Modelo(d, n) => { aplicar_modelo(d, n); self.valer(j, P_DOCK | P_BARRA); }
             F::Zerar(d) => {
                 let (a, b, t) = match d { De::Dock => (DOCK, DOCK_RESTO, "Voltar a dock ao padrão?"), De::Barra => (BARRA, BARRA_RESTO, "Voltar a barra ao padrão?"), De::Inicio => (INICIO, INICIO_RESTO, "Voltar o iniciar ao padrão?") };
-                adiar(move || if modal(|| unsafe { crate::menu::confirmar(desenhos::de("restart"), t, "Restaurar", "Cancelar", 60) }) { ajustes::zerar(a); ajustes::zerar(b); ajustes::guardar(); dock::acertar(); topo::acertar(); reler(); });
+                adiar(move || if modal(|| unsafe { crate::menu::confirmar(desenhos::de("restart"), t, "Restaurar", "Cancelar", 60) }) { ajustes::zerar(a); ajustes::zerar(b); ajustes::guardar(); la(|| { dock::acertar(); topo::acertar(); }); reler(); });
             }
             F::Vidro => { ajustes::zerar(VIDRO); self.valer(j, P_DOCK | P_BARRA); }
-            F::Icones => adiar(|| trocar::abrir(None)),
+            F::Icones => la(|| trocar::abrir(None)),
             F::Pasta => adiar(move || perguntar(j, || Escolha::de_pasta("Escolha uma pasta para a dock", "Adicionar"), por_pasta)),
             F::Tirar(n) => { let mut v = ajustes::pastas(); if n < v.len() { v.remove(n); ajustes::por_pastas(v); self.s = Sabe::ler(); self.valer(j, P_DOCK); } }
             F::Importar => adiar(move || perguntar(j, || Escolha::de_arquivo("Importar ajustes", "Importar", "Ajustes do MacBar (*.macbar)", &["*.macbar"]), importar)),
@@ -282,10 +274,9 @@ impl Opcoes {
                 avisar(match copia::salvar(&c) { Ok(()) => format!("Salvo em {c}"), Err(e) => format!("Não deu para salvar: {e}") });
             })),
             F::Programa => casa::pedir_pasta(&ajustes::pasta().display().to_string()),
-            F::DoWindows => crate::casco::abrir("ms-settings:"),
         }
     }
-    fn parar_de_ouvir(&mut self) { if self.ouvindo.take().is_some() { tecla::religar(); } }
+    fn parar_de_ouvir(&mut self) { if self.ouvindo.take().is_some() && super::aberto() { tecla::religar(); } }
     fn ouvir(&mut self, j: Jan, k: VIRTUAL_KEY) {
         let Some(c) = self.ouvindo else { return };
         if matches!(k, VK_CONTROL | VK_LCONTROL | VK_RCONTROL | VK_MENU | VK_LMENU | VK_RMENU | VK_SHIFT | VK_LSHIFT | VK_RSHIFT | VK_LWIN | VK_RWIN) { return; }
@@ -331,14 +322,8 @@ impl Opcoes {
         }
     }
     fn grupo(&mut self, d: &Tela, t: &Tema, g: Vec<L>, a: Area, v: &mut Vec<(Area, Ac, &'static str)>) {
-        d.cartao(a, t);
-        for (n, l) in g.into_iter().enumerate() {
-            let y = a.y + 2.0 + n as f32 * LINHA;
-            if n > 0 { d.linha(a.x + 46.0, y, a.w - 60.0, t.sobre); }
-            d.colorido(desenhos::de(l.icone), area(a.x + 14.0, y + 9.0, 20.0, 20.0));
-            d.texto(&l.texto, area(a.x + 46.0, y, a.w - 60.0, LINHA), 13.0, false, Lado::Esq, t.texto);
-            self.controle(d, t, l.c, a.x + a.w - 14.0, y + LINHA / 2.0, v);
-        }
+        central::cartao(d, t, a);
+        for (n, l) in g.into_iter().enumerate() { let (dir, meio) = central::linha(d, t, a, n, &l.texto); self.controle(d, t, l.c, dir, meio, v); }
     }
     fn escrever(&mut self, j: Jan, sim: bool) { self.escreve = sim; self.aceso = true; if sim { self.busca.todo(); j.tempo(PISCA, 530); } else { j.parar(PISCA); } }
 }
@@ -351,72 +336,54 @@ fn pagina_toda(a: usize) -> Vec<Parte> { pagina(a, &Sabe::default()) }
 
 impl Peca for Opcoes {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32) {
-        let t = ajustes::tema();
+        let t = central::tema();
         let mut v = vec![];
-        d.cheio(area(0.0, 0.0, w, h), 0.0, t.fundo);
-        let (x, dir) = (LADO + 24.0, w - 22.0);
+        let (x, dir) = central::margens(w);
         let mut y = TOPO - self.rolou;
         let texto = self.busca.texto();
         let buscando = !texto.trim().is_empty();
-        d.cortar(area(LADO, TOPO - 4.0, w - LADO, h - TOPO + 4.0), || {
-            let titulo = |y: &mut f32, s: &str| { d.texto(s, area(x + 15.0, *y, 500.0, 18.0), 12.0, true, Lado::Esq, t.fraco); *y += 24.0; };
+        d.cortar(area(x - 4.0, TOPO, dir - x + 8.0, h - TOPO), || {
             if buscando {
-                let v2 = achar(&texto, &self.s);
+                let v2 = achar(&texto, &self.s, self.desk);
                 if v2.is_empty() { d.texto("Nenhuma opção encontrada", area(x, TOPO, dir - x, 80.0), 13.0, false, Lado::Meio, t.fraco); }
-                for (n, g) in v2 { titulo(&mut y, ABAS[n].0); let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0); self.grupo(d, &t, g, a, &mut v); y += a.h + 16.0; }
+                for (n, g) in v2 { central::titulo(d, &t, ABAS[n].0, x, &mut y); let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0); self.grupo(d, &t, g, a, &mut v); y += a.h + 14.0; }
                 return;
             }
             for p in pagina(self.aba, &self.s) { match p {
-                Parte::Titulo(s) => titulo(&mut y, s),
-                Parte::Nota(s) => { y -= 8.0; for l in crate::snap::opcoes::linhas(d, s, dir - x - 30.0, 12.0) { d.texto(&l, area(x + 15.0, y, dir - x - 26.0, 16.0), 12.0, false, Lado::Esq, t.fraco); y += 16.0; } y += 16.0; }
-                Parte::Grupo(g) => { let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0); self.grupo(d, &t, g, a, &mut v); y += a.h + 16.0; }
-                Parte::Botao(n, f) => { let l = d.medida(n, 13.0, false).ceil() + 32.0; let q = area(x, y, l, 30.0); pilula(d, &t, q, n, None, self.bot.sobre == Some(Ac::Faz(f)), true); v.push((q, Ac::Faz(f), "")); y += 46.0; }
+                Parte::Titulo(s) => central::titulo(d, &t, s, x, &mut y),
+                Parte::Nota(s) => central::nota(d, &t, s, x, dir, &mut y),
+                Parte::Grupo(g) => { let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0); self.grupo(d, &t, g, a, &mut v); y += a.h + 14.0; }
+                Parte::Botao(n, f) => { let l = d.medida(n, 13.0, false).ceil() + 32.0; let q = area(x, y, l, 30.0); pilula(d, &t, q, n, None, self.bot.sobre == Some(Ac::Faz(f)), true); v.push((q, Ac::Faz(f), "")); y += 44.0; }
             } }
         });
         self.sobra = (y + self.rolou - h + 6.0).max(0.0);
         self.rolou = self.rolou.min(self.sobra);
         // O que rolou para fora nao recebe o clique.
-        v.retain(|b| b.0.y + b.0.h > TOPO - 4.0);
-        if self.sobra > 0.0 { let m = h - TOPO; let l = m * m / (m + self.sobra); d.cheio(area(w - 8.0, TOPO + (m - l) * self.rolou / self.sobra, 5.0, l), 2.5, t.trilho); }
-        d.texto(if buscando { "Resultados" } else { ABAS[self.aba].0 }, area(x + 2.0, 12.0, 300.0, 34.0), 21.0, true, Lado::Esq, t.texto);
-        d.cheio(area(0.0, 0.0, LADO, h), 0.0, t.lado);
-        d.cheio(area(LADO - 1.0, 0.0, 1.0, h), 0.0, t.sobre);
-        d.texto("MacBar", area(18.0, 8.0, 140.0, 30.0), 13.0, true, Lado::Esq, t.fraco);
-        let q = area(12.0, 42.0, LADO - 25.0, 30.0);
-        d.cheio(q, 8.0, t.sobre);
-        if self.escreve { d.contorno(q, 8.0, t.destaque, 1.5); }
-        d.simbolo("\u{E721}", area(q.x + 6.0, q.y, 22.0, q.h), 12.0, t.fraco);
-        if self.busca.vazio() && !self.escreve { d.texto("Buscar opção", area(q.x + 32.0, q.y, q.w - 40.0, q.h), 12.5, false, Lado::Esq, t.fraco); }
-        self.busca.pintar(d, &t, area(q.x + 32.0, q.y, q.w - 58.0, q.h), 12.5, self.escreve, self.aceso, false);
-        v.push((q, Ac::Busca, ""));
-        if !self.busca.vazio() { let b = area(q.x + q.w - 26.0, q.y + 3.0, 24.0, 24.0); d.simbolo("\u{E8BB}", b, 8.0, if self.bot.sobre == Some(Ac::Limpa) { t.texto } else { t.fraco }); v.push((b, Ac::Limpa, "Limpar")); }
-        for (n, (s, i)) in ABAS.into_iter().enumerate() {
-            let q = area(8.0, 84.0 + n as f32 * 38.0, LADO - 17.0, 36.0);
-            if n == self.aba && !buscando { d.cheio(q, 9.0, t.aberto); } else if self.bot.sobre == Some(Ac::Aba(n)) { d.cheio(q, 9.0, t.cartao); }
-            d.colorido(desenhos::de(i), area(q.x + 10.0, q.y + 8.0, 20.0, 20.0));
-            d.texto(s, area(q.x + 40.0, q.y, 150.0, 36.0), 13.0, false, Lado::Esq, t.texto);
-            v.push((q, Ac::Aba(n), ""));
+        v.retain(|b| b.0.y + b.0.h > TOPO);
+        central::rolagem(d, &t, w, h, self.rolou, self.sobra);
+        central::nome_da_pagina(d, &t, if buscando { "Resultados" } else { ABAS[self.aba].0 });
+        // So aparece com o Ctrl+F.
+        if self.escreve || buscando {
+            let q = area(dir - 250.0, 20.0, 220.0, 30.0);
+            d.cheio(q, 8.0, t.sobre);
+            if self.escreve { d.contorno(q, 8.0, t.destaque, 1.5); }
+            d.simbolo("\u{E721}", area(q.x + 6.0, q.y, 22.0, q.h), 12.0, t.fraco);
+            self.busca.pintar(d, &t, area(q.x + 32.0, q.y, q.w - 58.0, q.h), 12.5, self.escreve, self.aceso, false);
+            v.push((q, Ac::Busca, ""));
+            if !self.busca.vazio() { let b = area(q.x + q.w - 26.0, q.y + 3.0, 24.0, 24.0); d.simbolo("\u{E8BB}", b, 8.0, if self.bot.sobre == Some(Ac::Limpa) { t.texto } else { t.fraco }); v.push((b, Ac::Limpa, "Limpar")); }
         }
-        if let Some(a) = &self.aviso { let l = (d.medida(a, 12.5, false).ceil() + 32.0).min(w - LADO - 40.0); let q = area(LADO + (w - LADO - l) / 2.0, h - 48.0, l, 34.0); d.cheio(q, 10.0, t.menu); d.contorno(q, 10.0, t.borda, 1.0); d.texto(a, area(q.x + 14.0, q.y, q.w - 28.0, q.h), 12.5, false, Lado::Meio, t.texto); }
-        for (n, (s, a, nome)) in [("\u{E921}", Ac::Min, "Minimizar"), ("\u{E8BB}", Ac::Fechar, "Fechar")].into_iter().enumerate() {
-            let q = area(w - 92.0 + n as f32 * 46.0, 0.0, 46.0, 32.0);
-            let em = self.bot.sobre == Some(a);
-            if em { d.cheio(q, 0.0, if a == Ac::Fechar { tinta(0xFFC42B1C) } else { t.sobre }); }
-            d.simbolo(s, q, 10.0, if em && a == Ac::Fechar { tinta(0xFFFFFFFF) } else { t.texto });
-            v.push((q, a, nome));
-        }
+        if let Some(a) = &self.aviso { let l = (d.medida(a, 12.5, false).ceil() + 32.0).min(dir - x); let q = area(x + (dir - x - l) / 2.0, h - 48.0, l, 34.0); d.cheio(q, 10.0, t.menu); d.contorno(q, 10.0, t.borda, 1.0); d.texto(a, area(q.x + 14.0, q.y, q.w - 28.0, q.h), 12.5, false, Lado::Meio, t.texto); }
         self.bot.v = v;
     }
     fn evento(&mut self, j: Jan, e: E) -> bool {
         match e {
-            E::Tempo(IR) => { let a = ABA.get(); self.fazer(j, Ac::Aba(a)); }
-            E::Tempo(RELER) => self.s = Sabe::ler(),
-            E::Tempo(AVISO) => if let Some(t) = RECADO.take() { self.aviso = Some(t); j.tempo(AVISO, 7000); } else { j.parar(AVISO); self.aviso = None; },
+            E::Tempo(RELER | central::MUDOU) => self.s = Sabe::ler(),
+            E::Tempo(AVISO) => if let Some(t) = RECADO.lock().unwrap().take() { self.aviso = Some(t); j.tempo(AVISO, 7000); } else { j.parar(AVISO); self.aviso = None; },
             E::Tempo(GRAVAR) => { j.parar(GRAVAR); ajustes::guardar(); return true; }
             E::Tempo(VALER) => {
                 j.parar(VALER);
                 let p = std::mem::take(&mut self.pend);
-                adiar(move || { if p & P_DOCK != 0 { dock::acertar(); } if p & P_BARRA != 0 { topo::acertar(); } if p & P_TECLA != 0 { tecla::religar(); } if p & P_TEMA != 0 { unsafe { let _ = SendMessageW(j.h(), WM_SETTINGCHANGE, None, None); } } });
+                la(move || { if p & P_DOCK != 0 { dock::acertar(); } if p & P_BARRA != 0 { topo::acertar(); } if p & P_TECLA != 0 { tecla::religar(); } });
                 return true;
             }
             E::Tempo(PISCA) => { if !self.escreve { j.parar(PISCA); } self.aceso = !self.aceso; }
@@ -438,33 +405,33 @@ impl Peca for Opcoes {
             E::Tecla(k) if self.escreve => { let (c, s, _) = teclas(); self.aceso = true; match self.busca.tecla(k, c, s) { Fez::Esc => { if self.busca.vazio() { self.escrever(j, false); } self.busca.por(""); self.rolou = 0.0; } Fez::Mudou => self.rolou = 0.0, _ => {} } }
             E::Letra(c) if self.escreve => { self.busca.letra(c); self.aceso = true; self.rolou = 0.0; }
             E::Tecla(VK_ESCAPE) => j.fechar(),
-            E::Tecla(k @ (VK_UP | VK_DOWN)) => { let n = (self.aba + if k == VK_UP { ABAS.len() - 1 } else { 1 }) % ABAS.len(); self.fazer(j, Ac::Aba(n)); }
+            E::Tecla(k @ (VK_UP | VK_DOWN)) => { let (q, n) = (if self.desk { ABAS.len() - DO_BAR } else { DO_BAR }, self.aba - self.base()); central::Pagina::ir(self, j, (n + if k == VK_UP { q - 1 } else { 1 }) % q); }
             E::Foco(true) => self.s = Sabe::ler(),
-            E::Foco(false) => { self.recado = None; self.parar_de_ouvir(); }
+            E::Foco(false) => { self.recado = None; self.parar_de_ouvir(); if self.escreve { self.escrever(j, false); } }
             E::Medida | E::Tema => {}
-            E::Cru(WM_DESTROY, ..) => { self.parar_de_ouvir(); ajustes::guardar(); ABERTA.set(0); return true; }
+            E::Cru(WM_DESTROY, ..) => {
+                self.parar_de_ouvir(); ajustes::guardar();
+                // Trocou de aplicativo antes de a ultima mudanca valer.
+                if self.pend != 0 { self.evento(j, E::Tempo(VALER)); }
+                return true;
+            }
             _ => return false,
         }
         j.redesenhar();
         true
     }
-    fn zona(&self, x: f32, y: f32) -> Zona { if self.puxa.is_none() && y < 40.0 && self.bot.em(x, y).is_none() { Zona::Titulo } else { Zona::Dentro } }
+    fn zona(&self, x: f32, y: f32) -> Zona { central::no_topo(y, self.bot.em(x, y).is_none()) }
     fn cursor(&self) -> PCWSTR { match self.bot.sobre { Some(Ac::Busca) => IDC_IBEAM, Some(_) => IDC_HAND, None => IDC_ARROW } }
     fn dica(&self) -> Option<(String, Area)> { self.bot.dica() }
-}
-pub fn fotos(destino: &str, k: f32, tom: &str) -> windows::core::Result<()> {
-    for n in 0..ABAS.len() { foto(&format!("{destino}\\opcoes-{n}-{tom}.bmp"), &mut Opcoes::nova(n), LARGO, ALTO, k, 0xFF000000)?; }
-    let mut b = Opcoes::nova(0); b.busca.por("cor"); b.escreve = true; b.aviso = Some("Salvo em C:\\MacBar.macbar".into());
-    foto(&format!("{destino}\\opcoes-busca-{tom}.bmp"), &mut b, LARGO, ALTO, k, 0xFF000000)
 }
 
 #[cfg(test)]
 mod testes {
     use super::*;
     fn linhas() -> Vec<L> { (0..ABAS.len()).flat_map(|a| pagina(a, &Sabe { pontas: vec!["x".into()], ..Default::default() })).flat_map(|p| if let Parte::Grupo(g) = p { g } else { vec![] }).collect() }
-    #[test] fn toda_linha_tem_ajuste_e_desenho() {
+    #[test] fn toda_linha_tem_ajuste() {
+        for a in ABAS { assert!(!desenhos::de(a.1).is_empty(), "{}", a.1); }
         for l in linhas() {
-            assert!(!desenhos::de(l.icone).is_empty(), "{}", l.icone);
             match l.c {
                 C::Chave(c) => assert!(matches!(ajustes::de_fabrica(c), Some(J::Sim(_))), "{c}"),
                 C::Trilho(c, ..) => { let (a, b) = ajustes::limites(c); assert!(b > a && matches!(ajustes::de_fabrica(c), Some(J::Num(_))), "{c}"); }
@@ -480,9 +447,9 @@ mod testes {
     }
     #[test] fn busca_sem_acento() {
         let s = Sabe::default();
-        assert!(achar("icone dock", &s).iter().any(|a| a.0 == 4));
-        assert!(achar("OPCAO buscar", &s).iter().any(|a| a.0 == 9));
-        assert!(achar("zzzz", &s).is_empty());
+        assert!(achar("icone dock", &s, false).iter().any(|a| a.0 == 3));
+        assert!(achar("OPCAO buscar", &s, false).iter().any(|a| a.0 == 8));
+        assert!(achar("zzzz", &s, true).is_empty());
         assert_eq!(passar(0.33, 0.05), 0.35);
         assert_eq!((quem("BarInk"), quem("Reach"), quem("StartIcon")), (P_BARRA, P_DOCK, 0));
     }

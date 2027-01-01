@@ -73,7 +73,7 @@ pub fn perguntar(dono: isize, r: windows::Win32::Foundation::RECT, k: f32, e: im
 }
 /// Uma janela fechou. Sem nenhuma, devolve a memoria e, se nao for para ficar de prontidao, sai.
 pub fn fechou() {
-    if !janela::todas().is_empty() || opcoes::aberta() { return; }
+    if !janela::todas().is_empty() { return; }
     figuras::soltar(); guia::esquecer_vistas();
     if TESTE.load(SeqCst) || !crate::casa::ligado("files") { unsafe { PostQuitMessage(0); } }
 }
@@ -85,8 +85,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     let tom = if claro { "claro" } else { "escuro" };
     lista::fotos(destino, claro, k)?;
     janela::fotos(destino, claro, k, "C:\\Windows\\Web")?;
-    espiar::fotos(destino, tom, k)?;
-    opcoes::fotos(destino, tom, k)
+    espiar::fotos(destino, tom, k)
 }
 
 #[cfg(test)]

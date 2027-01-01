@@ -7,7 +7,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) {
     ajustes::mudar("Theme", crate::json::J::Txt(if claro { "Light" } else { "Dark" }.into()));
     let tela = imagem::Imagem::desenhar(1600, 1000, false, |d| { use crate::tela::*; marcas::degrade(d, area(0.0, 0.0, 1600.0, 1000.0), 0.0, (0xFF2B5876, 0xFF4E4376)); d.cheio(area(200.0, 150.0, 900.0, 550.0), 10.0, tinta(0xFFF4F4F6)); for i in 0..9 { d.texto("Documentos de exemplo para a foto do editor", area(240.0, 190.0 + i as f32 * 50.0, 700.0, 30.0), 16.0, i == 0, Lado::Esq, tinta(0xFF303034)); } });
     let Some(t) = tela else { return };
-    for r in [veu::fotos(destino, t.clone(), k), paineis::fotos(destino, k), paineis::foto_da_pergunta(destino, k), opcoes::fotos(destino, k), editor::fotos(destino, t.recortar(200, 150, 1100, 620), k)] { if let Err(e) = r { println!("{e:?}"); } }
+    for r in [veu::fotos(destino, t.clone(), k), paineis::fotos(destino, k), paineis::foto_da_pergunta(destino, k), editor::fotos(destino, t.recortar(200, 150, 1100, 620), k)] { if let Err(e) = r { println!("{e:?}"); } }
 }
 
 #[cfg(test)]

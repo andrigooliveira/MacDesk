@@ -616,7 +616,7 @@ impl Topo {
             Op::Abrir(e) => crate::casco::abrir(e),
             Op::Tarefas => crate::casa::pedir_task(),
             Op::DoWindows => super::original::alternar(),
-            Op::Ajustes => peca::adiar(|| super::opcoes::abrir(None)),
+            Op::Ajustes => super::opcoes::abrir(),
             // No ensaio, o computador segue ligado.
             Op::Dormir | Op::Desligar(..) | Op::Bloquear if !de_verdade() => {}
             Op::Dormir => crate::casco::em_outra_linha(|| unsafe { windows::Win32::System::Power::SetSuspendState(false, false, false); }),

@@ -7,7 +7,7 @@ use crate::tela::*;
 pub use crate::menu::entregar_desenho;
 use crate::tv::telas::{self, Caixa, Registro, TESTE};
 use crate::tv::widget;
-use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
 use std::time::Duration;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
@@ -30,10 +30,22 @@ pub const PRAZO: u32 = 15;
 const FEITO: u32 = WM_APP + 1;
 const BANDEJA: u32 = WM_APP + 2;
 const PEDIDO: u32 = WM_APP + 3;
+const MUDEI: u32 = WM_APP + 4;
 const RELOGIO: usize = 1; const RECADO: usize = 2; const ASSENTAR: usize = 3; const BAIXAR: usize = 4;
 /// Cada troca tem um numero: o som de uma troca desfeita nao pode chegar depois.
 static VEZ: AtomicU32 = AtomicU32::new(0);
 static ESTADO: AtomicIsize = AtomicIsize::new(0);
+static EM_TROCA: AtomicBool = AtomicBool::new(false);
+pub fn em_troca() -> bool { aberto() && EM_TROCA.load(SeqCst) }
+type Mudanca = (Vec<Cenario>, widget::Visual, u32);
+/// Dos Ajustes, de outra linha: os cenarios e o widget como ficaram. `olhar`: o cenario que acabou de ganhar um atalho.
+pub fn receber(c: Vec<Cenario>, v: widget::Visual, olhar: u32) { let p = Box::into_raw(Box::new((c, v, olhar))); unsafe { if PostMessageW(Some(HWND(WIDGET.load(SeqCst) as *mut _)), MUDEI, WPARAM(0), LPARAM(p as isize)).is_err() { drop(Box::from_raw(p)); } } }
+/// O Ctrl+Alt+T precisa de dois cenarios que existam.
+pub fn acertar_ids(aj: &mut Ajustes, agora: Option<u32>) {
+    let existe = |aj: &Ajustes, i| aj.cenarios.iter().any(|c| c.id == i);
+    if !existe(aj, aj.atual) { aj.atual = agora.or(aj.cenarios.first().map(|c| c.id)).unwrap_or(0); }
+    if !existe(aj, aj.anterior) || aj.anterior == aj.atual { aj.anterior = aj.cenarios.iter().map(|c| c.id).find(|c| *c != aj.atual).unwrap_or(0); }
+}
 
 /// O que outra abertura do app, como a do MacBar, pede a que ja esta aberta.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -73,7 +85,16 @@ pub fn miniatura(caixas: &[Caixa], a: Area) -> Vec<Area> {
 impl Estado {
     pub fn novo(aj: Ajustes) -> windows::core::Result<Estado> { Ok(Estado { h: 0, tela: std::rc::Rc::new(Tela::nova(false)?), vidro: Tela::nova(true)?, k: 1.0, claro: tema_claro(), tema: tema(tema_claro()), aj, telas: vec![], agora: None, ocupado: None, pergunta: None, antes: vec![], veio: 0, som_era: String::new(), recado: None, sobre: None, segue: false, erguido: false, na_mesa: false, cheia: false, pego: None, atalho: false, ed: Editor::default() }) }
     pub fn hwnd(&self) -> HWND { HWND(self.h as *mut _) }
-    pub fn redesenhar(&self) { unsafe { if self.h != 0 { pintar(self, None); } if self.ed.h != 0 { let _ = InvalidateRect(Some(HWND(self.ed.h as *mut _)), None, false); } } }
+    pub fn redesenhar(&self) { unsafe { if self.h != 0 { pintar(self, None); } } self.contar(); }
+    /// Os Ajustes abertos seguem o cenario em uso e a troca em andamento.
+    fn contar(&self) {
+        static ANTES: AtomicU32 = AtomicU32::new(0);
+        if self.h == 0 { return; }
+        let troca = self.ocupado.is_some() || self.pergunta.is_some();
+        EM_TROCA.store(troca, SeqCst);
+        let agora = self.agora.unwrap_or(0) << 1 | troca as u32;
+        if ANTES.swap(agora, SeqCst) != agora { crate::central::mudou(crate::central::App::Tv); }
+    }
     pub fn reler(&mut self) {
         let Ok(t) = telas::telas() else { return };
         self.aj.anotar(&t);
@@ -249,7 +270,7 @@ pub fn abrir(pedido: Pedido) -> windows::core::Result<()> {
         if !matches!(pedido, Pedido::Mostrar) { let (w, l) = pedido.numero(); let _ = PostMessageW(Some(h), PEDIDO, WPARAM(w), LPARAM(l)); }
         let gancho = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(frente), 0, 0, WINEVENT_OUTOFCONTEXT);
         let mut m = MSG::default();
-        while GetMessageW(&mut m, None, 0, 0).as_bool() { if editor::tecla(&m) { continue; } let _ = TranslateMessage(&m); DispatchMessageW(&m); }
+        while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); }
         let _ = UnhookWinEvent(gancho);
         Ok(())
     }
@@ -411,11 +432,26 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             WM_DISPLAYCHANGE | WM_DPICHANGED => { SetTimer(Some(h), ASSENTAR, 600, None); }
             WM_SETTINGCHANGE => { vestir(h); SetTimer(Some(h), ASSENTAR, 600, None); e.redesenhar(); }
             FEITO => { let f = Box::from_raw(l.0 as *mut Fim); e.chegou(*f); }
+            MUDEI => {
+                let (c, v, olhar) = *Box::from_raw(l.0 as *mut Mudanca);
+                e.aj.visual = v;
+                // Durante uma troca o cenario nao muda por baixo dela.
+                if e.ocupado.is_none() && e.pergunta.is_none() && !(e.aj.cenarios.len() == c.len() && e.aj.cenarios.iter().zip(&c).all(|(a, b)| a.igual(b))) {
+                    e.aj.cenarios = c;
+                    e.reler();
+                    let agora = e.agora;
+                    acertar_ids(&mut e.aj, agora);
+                    if !e.atalhos(olhar) { let n = e.aj.cenario_mut(olhar).map_or(0, |c| std::mem::take(&mut c.tecla)); e.aj.guardar(); editor::avisar(format!("Ctrl+Alt+F{n} já é de outro programa.")); }
+                }
+                e.aj.guardar();
+                colocar(e);
+                e.redesenhar();
+            }
             PEDIDO => match w.0 { 1 => e.ir(l.0 as u32), 2 => editor::abrir(None), 3 => editor::abrir(Some(editor::WIDGET)), _ => { let _ = PostMessageW(Some(h), BANDEJA, WPARAM(0), LPARAM(WM_LBUTTONUP as isize)); } },
             BANDEJA => match l.0 as u32 { WM_LBUTTONUP => { e.erguido = true; empilhar(h); SetTimer(Some(h), BAIXAR, 8000, None); } WM_RBUTTONUP => menu(h), _ => {} },
             // No meio de uma troca nao sai: ninguem ficaria para desfazer.
             WM_CLOSE if e.ocupado.is_some() || e.pergunta.is_some() => {}
-            WM_DESTROY => { WIDGET.store(0, SeqCst); bandeja(h, NIM_DELETE); let ed = e.ed.h; let p = ESTADO.swap(0, SeqCst) as *mut Estado; if ed != 0 { let _ = DestroyWindow(HWND(ed as *mut _)); } drop(Box::from_raw(p)); PostQuitMessage(0); }
+            WM_DESTROY => { WIDGET.store(0, SeqCst); bandeja(h, NIM_DELETE); let p = ESTADO.swap(0, SeqCst) as *mut Estado; drop(Box::from_raw(p)); PostQuitMessage(0); }
             _ if m == barra_nova() => bandeja(h, NIM_ADD),
             _ => return padrao(),
         }
@@ -438,12 +474,6 @@ pub fn fotos(pasta: &str) -> windows::core::Result<()> {
         let v = base.com_modelo(m as u32);
         foto(&e, &format!("w-{nome}"), v)?;
         foto(&e, &format!("x-{nome}"), widget::Visual { fundo: 0, tema: 1, destaque: 1, cantos: 100, borda: 4, borda_cor: 1, fundo_cor: 1, vertical: v.tem_direcao(), mostra: [true; 5], ..v })?;
-    }
-    for claro in [false, true] {
-        (e.tema, e.claro) = (tema(claro), claro);
-        let n = if claro { "claro" } else { "escuro" };
-        editor::foto_visual(&mut e, &format!("{pasta}/p-visual-{n}.bmp"))?;
-        for (nome, pagina) in [("cenario", e.aj.cenarios.last().map_or(0, |c| c.id)), ("ajustes", 0), ("widget", editor::WIDGET)] { editor::foto(&mut e, &format!("{pasta}/p-{nome}-{n}.bmp"), pagina)?; }
     }
     for claro in [false, true] { menu::foto(&format!("{pasta}/menu-{}.bmp", if claro { "claro" } else { "escuro" }), &e.tela, &itens_do_menu(&e), claro)?; }
     e.recado = Some("TV-PHILCO não responde. Está ligada?".into());

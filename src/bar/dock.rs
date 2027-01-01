@@ -531,7 +531,7 @@ impl Dock {
             Op::Pasta(i, c, v) => if let Some(x) = self.f.v.get(i) { pilha::por_modo(&x.chave, c, v); },
             Op::Travar => ajustes::por("LockDock", J::Sim(!ajustes::sim("LockDock"))),
             Op::Missao => peca::adiar(super::missao::alternar),
-            Op::Ajustes => peca::adiar(|| super::opcoes::abrir(None)),
+            Op::Ajustes => super::opcoes::abrir(),
             Op::Icone(i) => if let Some(c) = self.f.v.get(i) { let q = (c.chave.clone(), c.nome.clone()); peca::adiar(move || super::trocar::abrir(Some(q))); },
             Op::Sozinho(i) => if let Some(c) = self.f.v.get(i) { super::nomes::escolher(&c.chave, &c.nome, None); peca::adiar(acertar); },
             Op::Tarefas => crate::casa::pedir_task(),

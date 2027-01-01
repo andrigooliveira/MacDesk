@@ -110,3 +110,4 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Telas sem textos que ensinam a usar, como nos apps da Apple.
 - [x] Um menu de cada tipo desenhado no Figma com auto layout, para a pessoa mexer; o que mudar lá volta para `menu.rs`.
 - [ ] Por último: entrar no lugar do Explorer ao ligar o PC, só nesta conta (`Winlogon\Shell` do usuário).
+- [x] **Ajustes numa janela só** (`central.rs`): os oito aplicativos de um lado, as seções no meio e a página à direita, no desenho do Figma. Cada um entrega a sua página (`ajustar.rs`, `bar/opcoes.rs`, `files/opcoes.rs`, `snap/opcoes.rs`, `tv/editor.rs`, `task/opcoes.rs`, `view/opcoes.rs`); a janela tem uma linha própria, e o que é de um módulo aberto vai para a linha dele. A busca dos ajustes do MacBar abre com Ctrl+F. Ver sem abrir nada: `--foto-ajustes pasta 1 [apps]`; ensaio: `--teste --ajustes n`.

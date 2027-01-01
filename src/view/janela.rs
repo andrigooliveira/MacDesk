@@ -53,9 +53,11 @@ pub struct Estado {
     pub folha: Option<Folha>, pub pergunta: bool, esperando: bool, pub alvos: Vec<(Area, Acao)>, pub sobre: Option<Acao>, pub dica: Option<Acao>, arrasto: Option<Arrasto>, apertou: Option<(f64, f64)>, rato: POINT, depois: Vec<Depois>,
 }
 
-const CHEGOU: u32 = WM_APP + 1; const FILME: u32 = WM_APP + 2; const COPIOU: u32 = WM_APP + 3;
+const CHEGOU: u32 = WM_APP + 1; const FILME: u32 = WM_APP + 2; const COPIOU: u32 = WM_APP + 3; const RELER: u32 = WM_APP + 4;
 const ANIMA: usize = 1; const TORRADA: usize = 2; const CONTROLES: usize = 3; const QUIETO: usize = 4; const RELOGIO: usize = 5; const DICA: usize = 6;
 static JANELAS: Mutex<Vec<isize>> = Mutex::new(vec![]);
+/// As escolhas mudaram nos Ajustes.
+pub fn reler() { for h in JANELAS.lock().unwrap().iter() { unsafe { let _ = PostMessageW(Some(HWND(*h as *mut _)), RELER, WPARAM(0), LPARAM(0)); } } }
 pub fn fechar() { for h in JANELAS.lock().unwrap().iter() { unsafe { let _ = PostMessageW(Some(HWND(*h as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)); } } }
 
 impl Estado {
@@ -566,6 +568,12 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
             WM_ERASEBKGND => return Some(LRESULT(1)),
             CHEGOU => { let c = *Box::from_raw(l.0 as *mut Chegou); e.chegou(c); }
             FILME => { let r = *Box::from_raw(l.0 as *mut Recado); e.recado(w.0, r); }
+            RELER => {
+                let antes = std::mem::replace(&mut e.aj, super::ajustes::Ajustes::abrir());
+                if e.aj.tema != antes.tema { e.vestir(); }
+                if e.aj.fita != antes.fita { e.acertar(); e.pedir_minis(); }
+                e.som();
+            }
             COPIOU => e.avisar(match (w.0, l.0) { (0, _) => "Não foi possível copiar", (_, 1) => "Vídeo copiado", _ => "Copiado" }),
             WM_TIMER => if e.placa.is_none() { e.desmarcar(ANIMA); e.refazer(); } else { e.relogio(w.0) },
             WM_SIZE => {
