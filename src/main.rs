@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod atualizar; mod instalador; mod instalar; mod bar; mod casa; mod central; mod casco; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sistema;
+mod ajustar; mod ajustes; mod andamento; mod atualizar; mod aviso; mod instalador; mod instalar; mod bar; mod casa; mod central; mod casco; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sistema;
 mod sozinho; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
@@ -63,6 +63,7 @@ fn main() {
         ["--foto-snap", destino, tema, k] => { teste(); snap::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)); }
         ["--foto-files", destino, tema, k] => { teste(); if let Err(e) = files::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
         ["--foto-bar", destino, tema, k] => { teste(); if let Err(e) = bar::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
+        ["--foto-aviso", destino, tema, k] => { teste(); if let Err(e) = aviso::fotos(destino, tema == "claro", k.parse().unwrap_or(1.0)) { println!("{e:?}"); } }
         // So espera o programa terminar para devolver a barra do Windows.
         ["--soltar-vigia", ref resto @ ..] => bar::original::soltar_vigia(resto),
         ["--vigia", n, ref resto @ ..] => { if *resto == ["teste"] { teste(); } bar::original::vigiar(n); }

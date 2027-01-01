@@ -187,10 +187,53 @@ pub fn abrir_no_windows(caminho: &str) {
         if let Some(p) = crate::sozinho::e_pasta(&c) { return crate::casa::pasta_de_dentro(&p); }
         crate::files::alheias::esperar_nova();
         let (a, d) = (largo(&c), largo(&Path::new(&c).parent().map(|p| p.display().to_string()).unwrap_or_default()));
-        let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | if crate::sozinho::so() && crate::sozinho::precisa(&c) { SEE_MASK_FLAG_NO_UI } else { 0 }, lpFile: PCWSTR(a.as_ptr()), lpDirectory: PCWSTR(d.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
-        // Se nem assim abriu, o Windows diz por que.
-        if crate::sozinho::com_socorro(&c, || ShellExecuteExW(&mut i)).is_err() && i.fMask & SEE_MASK_FLAG_NO_UI != 0 { i.fMask = SEE_MASK_NOASYNC; let _ = ShellExecuteExW(&mut i); }
+        let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpFile: PCWSTR(a.as_ptr()), lpDirectory: PCWSTR(d.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
+        if let Err(e) = crate::sozinho::com_socorro(&c, || ShellExecuteExW(&mut i)) { falhou(&c, &e); }
     });
+}
+/// O que fazer quando o Windows nao abriu.
+#[derive(PartialEq, Debug)]
+enum Falha { Nada, NoView, AbrirCom, /** O texto do aviso e se vale oferecer outro programa. */ Dizer(String, bool) }
+pub fn nao_abriu(nome: &str) -> String { format!("Não foi possível abrir “{}”", crate::aviso::encurtar(nome)) }
+/// https:, shell:, ms-settings:. Uma letra so e um disco.
+fn e_endereco(c: &str) -> bool { c.find(':').is_some_and(|i| i > 1 && c[..i].chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))) }
+/// `alvo`: o que um atalho abre ou, sem atalho, o proprio caminho. Os dois ultimos: se cada um existe.
+fn entender_falha(erro: WIN32_ERROR, mensagem: &str, c: &str, alvo: &str, ha: bool, ha_alvo: bool) -> Falha {
+    let dizer = |t: &str| Falha::Dizer(t.into(), false);
+    let sem_ele = matches!(erro, ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND);
+    if erro == ERROR_CANCELLED { return Falha::Nada; }
+    if e_endereco(c) {
+        if c.to_ascii_lowercase().starts_with("shell:appsfolder") && sem_ele { return dizer("O aplicativo não está mais instalado."); }
+        if sem_ele || erro == ERROR_NO_ASSOCIATION { return dizer("Nenhum programa instalado abre este endereço."); }
+    } else {
+        if !ha { return dizer("O arquivo foi movido, renomeado ou apagado."); }
+        if !ha_alvo { return dizer("O arquivo deste atalho foi movido, renomeado ou apagado."); }
+    }
+    if erro == ERROR_ACCESS_DENIED { return dizer("Você não tem permissão para abrir este arquivo."); }
+    let ext = Path::new(alvo).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let documento = !e_endereco(c) && !["exe", "com", "bat", "cmd", "msi", "scr", "lnk", "url"].contains(&ext.as_str()) && !Path::new(alvo).is_dir();
+    // O arquivo esta la: o que o Windows nao achou e o programa dele.
+    if documento && (sem_ele || erro == ERROR_NO_ASSOCIATION) { return if crate::view::arquivos::serve(alvo) { Falha::NoView } else { Falha::AbrirCom }; }
+    let m = mensagem.split_whitespace().collect::<Vec<_>>().join(" ").replace("%1", &format!("“{}”", crate::aviso::encurtar(&crate::obra::nome(alvo))));
+    Falha::Dizer(if m.is_empty() { "O Windows não informou o motivo.".into() } else { m }, documento)
+}
+fn falhou(c: &str, e: &windows::core::Error) {
+    let n = e.code().0 as u32;
+    let erro = WIN32_ERROR(if n >> 16 == 0x8007 { n & 0xFFFF } else { n });
+    // Sem acesso a pasta nao se sabe: so some o que o Windows diz que nao existe.
+    let ha = |c: &str| !matches!(Path::new(c).try_exists(), Ok(false));
+    let alvo = if c.to_ascii_lowercase().ends_with(".lnk") { crate::task::inicio::atalho(c) } else { None }.unwrap_or_else(|| c.into());
+    match entender_falha(erro, &e.message(), c, &alvo, ha(c), ha(&alvo)) {
+        Falha::Nada => {}
+        Falha::NoView => crate::casa::abrir_no_view(&alvo),
+        Falha::AbrirCom => abrir_com(&alvo),
+        Falha::Dizer(t, outro) => {
+            let nome = if e_endereco(c) { nome_de(c).unwrap_or_else(|| c.into()) } else { crate::obra::nome(c) };
+            let mut b = vec![crate::aviso::fecha("OK")];
+            if outro { b.push(crate::aviso::faz("Abrir com…", move || abrir_com(&alvo))); }
+            crate::aviso::mostrar(&nao_abriu(&nome), &t, b);
+        }
+    }
 }
 pub fn lixeira_cheia() -> bool { unsafe { let mut i = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() }; SHQueryRecycleBinW(None, &mut i).is_ok() && i.i64NumItems > 0 } }
 /// Quantas vezes o Windows avisou que a Lixeira mudou. Perguntar a ela custa milissegundos. Fica em 0 sem ninguem escutando.
@@ -333,4 +376,22 @@ pub fn verbos(m: &IContextMenu) -> Vec<String> {
 }
 
 #[cfg(test)]
-mod testes { #[test] fn sem_o_sublinhado() { assert_eq!(super::sem_tecla("E&xtrair && abrir "), "Extrair & abrir"); } }
+mod testes {
+    use super::*;
+    #[test] fn sem_o_sublinhado() { assert_eq!(sem_tecla("E&xtrair && abrir "), "Extrair & abrir"); }
+    #[test] fn o_que_fazer_quando_nao_abre() {
+        let f = |e, c: &str, ha| entender_falha(e, "%1 falhou.\r\n", c, c, ha, ha);
+        let diz = |t: &str| Falha::Dizer(t.into(), false);
+        assert_eq!(f(ERROR_FILE_NOT_FOUND, r"C:\a\foto.jpg", false), diz("O arquivo foi movido, renomeado ou apagado."));
+        // Existe, mas o programa que a abria sumiu.
+        for e in [ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_NO_ASSOCIATION] { assert_eq!(f(e, r"C:\a\foto.JPG", true), Falha::NoView); assert_eq!(f(e, r"C:\a\x.zzqq", true), Falha::AbrirCom); }
+        assert_eq!(f(ERROR_CANCELLED, r"C:\a\x.exe", true), Falha::Nada);
+        assert_eq!(f(ERROR_ACCESS_DENIED, r"C:\a\foto.jpg", true), diz("Você não tem permissão para abrir este arquivo."));
+        // Um programa nunca vai para o "Abrir com".
+        assert_eq!(f(ERROR_FILE_NOT_FOUND, r"C:\a\x.exe", true), diz("“x.exe” falhou."));
+        assert_eq!(f(ERROR_SHARING_VIOLATION, r"C:\a\x.pdf", true), Falha::Dizer("“x.pdf” falhou.".into(), true));
+        assert_eq!(f(ERROR_NO_ASSOCIATION, "zoom:1", false), diz("Nenhum programa instalado abre este endereço."));
+        assert_eq!(entender_falha(ERROR_FILE_NOT_FOUND, "", r"C:\a\x.lnk", r"C:\b\foto.jpg", true, false), diz("O arquivo deste atalho foi movido, renomeado ou apagado."));
+        assert_eq!(entender_falha(ERROR_FILE_NOT_FOUND, "", r"C:\a\x.lnk", r"C:\b\foto.jpg", true, true), Falha::NoView);
+    }
+}
