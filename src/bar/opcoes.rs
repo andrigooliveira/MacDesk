@@ -199,6 +199,7 @@ pub fn nova(desk: bool) -> impl central::Pagina { if !super::aberto() { ajustes:
 impl central::Pagina for Opcoes {
     fn secoes(&self) -> Vec<Secao> { let v = if self.desk { &ABAS[DO_BAR..] } else { &ABAS[..DO_BAR] }; v.iter().map(|a| central::secao(a.0, desenhos::de(a.1))).collect() }
     fn aba(&self) -> usize { if self.busca.vazio() { self.aba - self.base() } else { usize::MAX } }
+    fn rolar_para(&mut self, y: f32) { self.rolou = y.clamp(0.0, self.sobra); }
     fn ir(&mut self, j: Jan, n: usize) { self.parar_de_ouvir(); (self.aba, self.rolou) = (self.base() + n, 0.0); self.busca.por(""); self.escrever(j, false); }
 }
 /// Abre no MacFiles uma janela de escolher por cima desta, e a resposta volta para ca.

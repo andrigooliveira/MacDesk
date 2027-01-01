@@ -4,6 +4,7 @@ use crate::ajustes::tema_claro;
 use crate::snap::peca::*;
 use crate::snap::tomada::{self, alt, larg};
 use crate::tela::*;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
@@ -16,7 +17,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::PCWSTR;
 
-pub const LARGO: f32 = 1107.0; pub const ALTO: f32 = 690.0;
+pub const LARGO: f32 = 1107.0; pub const ALTO: f32 = 860.0;
 /// Onde comeca a pagina, e onde comecam as linhas dela.
 pub const LADO: f32 = 358.0; pub const TOPO: f32 = 62.0; pub const LINHA: f32 = 38.0;
 const APPS: f32 = 162.0; const PASSO: f32 = 40.0; const COMECO: f32 = 25.0;
@@ -33,6 +34,8 @@ pub trait Pagina: Peca {
     fn secoes(&self) -> Vec<Secao>;
     fn aba(&self) -> usize;
     fn ir(&mut self, j: Jan, n: usize);
+    /// A mao na barra de rolagem: ate onde a pagina desce.
+    fn rolar_para(&mut self, _: f32) {}
     /// O que se pediu de fora, na ordem das secoes.
     fn de_fora(&mut self, q: u32) -> usize { q as usize }
 }
@@ -54,7 +57,25 @@ pub fn linha(d: &Tela, t: &Tema, a: Area, n: usize, nome: &str) -> (f32, f32) {
     d.texto(nome, area(a.x + 12.0, y, a.w - 24.0, LINHA), 13.0, false, Lado::Esq, t.texto);
     (a.x + a.w - 12.0, y + LINHA / 2.0)
 }
-pub fn rolagem(d: &Tela, t: &Tema, w: f32, h: f32, rolou: f32, sobra: f32) { if sobra > 0.0 { let m = h - TOPO; let l = (m * m / (m + sobra)).max(30.0); d.cheio(area(w - 9.0, TOPO + (m - l - 6.0) * rolou / sobra, 5.0, l), 2.5, t.trilho); } }
+pub fn rolagem(d: &Tela, t: &Tema, w: f32, h: f32, rolou: f32, sobra: f32) { polegar(d, t, w, TOPO, h - TOPO - 6.0, h - TOPO, rolou, sobra); }
+/// A barra de rolagem da pagina: onde corre, o tamanho do pedaco que se pega e ate onde a pagina desce.
+#[derive(Clone, Copy)]
+struct Trilha { pista: Area, pega: f32, rolou: f32, sobra: f32 }
+impl Trilha {
+    fn pega_y(&self) -> f32 { self.pista.y + (self.pista.h - self.pega) * (self.rolou / self.sobra).clamp(0.0, 1.0) }
+    /// Ate onde a pagina desce com o topo do pedaco aqui.
+    fn para(&self, y: f32) -> f32 { ((y - self.pista.y) / (self.pista.h - self.pega).max(1.0)).clamp(0.0, 1.0) * self.sobra }
+}
+thread_local! { static TRILHA: Cell<Option<Trilha>> = const { Cell::new(None) }; static ACESA: Cell<bool> = const { Cell::new(false) }; }
+/// `visto`: quanto da pagina cabe de uma vez.
+#[allow(clippy::too_many_arguments)]
+pub fn polegar(d: &Tela, t: &Tema, w: f32, y: f32, alto: f32, visto: f32, rolou: f32, sobra: f32) {
+    if sobra <= 0.0 { return; }
+    let r = Trilha { pista: area(w - 18.0, y, 18.0, alto), pega: (alto * visto / (visto + sobra)).max(36.0), rolou, sobra };
+    TRILHA.set(Some(r));
+    let l = if ACESA.get() { 9.0 } else { 6.0 };
+    d.cheio(area(w - 9.0 - l / 2.0, r.pega_y(), l, r.pega), l / 2.0, if ACESA.get() { t.fraco } else { t.trilho });
+}
 /// O topo da pagina arrasta a janela, menos em cima do que se clica.
 pub fn no_topo(y: f32, livre: bool) -> Zona { if y < 44.0 && livre { Zona::Titulo } else { Zona::Dentro } }
 
@@ -131,9 +152,9 @@ fn pagina(app: App) -> Box<dyn Pagina> {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ac { App(usize), Secao(usize), Fechar }
-struct Central { app: App, pag: Box<dyn Pagina>, bot: Botoes<Ac>, /** O clique comecou na pagina: tudo vai para ela ate soltar. */ pega: bool, desce: f32, sobra: f32, figs: HashMap<(usize, i32), Option<ID2D1Bitmap>> }
+struct Central { app: App, pag: Box<dyn Pagina>, bot: Botoes<Ac>, /** O clique comecou na pagina: tudo vai para ela ate soltar. */ pega: bool, /** A mao na barra de rolagem: de onde, dentro do pedaco, ela pegou. */ puxa: Option<f32>, desce: f32, sobra: f32, figs: HashMap<(usize, i32), Option<ID2D1Bitmap>> }
 impl Central {
-    fn nova(app: App) -> Central { ULTIMO.store(app as u32, SeqCst); Central { app, pag: pagina(app), bot: Botoes::default(), pega: false, desce: 0.0, sobra: 0.0, figs: HashMap::new() } }
+    fn nova(app: App) -> Central { ULTIMO.store(app as u32, SeqCst); Central { app, pag: pagina(app), bot: Botoes::default(), pega: false, puxa: None, desce: 0.0, sobra: 0.0, figs: HashMap::new() } }
     fn trocar(&mut self, j: Jan, app: App) {
         if app == self.app { return; }
         // O que sai guarda o que faltava, e os relogios dele param.
@@ -183,6 +204,7 @@ impl Peca for Central {
         let t = tema();
         let mut v = vec![];
         d.cheio(area(0.0, 0.0, w, h), 0.0, t.fundo);
+        TRILHA.set(None);
         self.pag.pintar(d, w, h);
         LEMBRA[self.app as usize].store(self.pag.aba() as u32, SeqCst);
         d.cheio(area(0.0, 0.0, APPS, h), 0.0, t.lado);
@@ -225,12 +247,25 @@ impl Peca for Central {
             E::Tempo(CABER) => caber(j, true),
             E::Medida => { adiar(move || caber(j, false)); self.pag.evento(j, e); }
             E::Move(x, y) => {
+                if let (Some(de), Some(r)) = (self.puxa, TRILHA.get()) { self.pag.rolar_para(r.para(y - de)); j.redesenhar(); return true; }
                 if self.pega { return self.pag.evento(j, e); }
                 if self.bot.mover(x, y) { j.redesenhar(); }
-                self.pag.evento(j, if x < LADO || self.bot.sobre.is_some() { E::Saiu } else { e });
+                let na_barra = self.bot.sobre.is_none() && TRILHA.get().is_some_and(|r| r.pista.tem(x, y));
+                if ACESA.replace(na_barra) != na_barra { j.redesenhar(); }
+                self.pag.evento(j, if x < LADO || na_barra || self.bot.sobre.is_some() { E::Saiu } else { e });
             }
-            E::Saiu => { if self.bot.sair() { j.redesenhar(); } self.pag.evento(j, e); }
+            E::Saiu => { if self.bot.sair() | (self.puxa.is_none() && ACESA.replace(false)) { j.redesenhar(); } self.pag.evento(j, e); }
+            E::Desce(x, y, _) if TRILHA.get().is_some_and(|r| r.pista.tem(x, y)) => if let Some(r) = TRILHA.get() {
+                // Fora do pedaco, ele vem para baixo do mouse.
+                let de = y - r.pega_y();
+                let de = if (0.0..r.pega).contains(&de) { de } else { r.pega / 2.0 };
+                self.pag.evento(j, E::Foco(false));
+                (self.puxa, self.bot.preso) = (Some(de), None);
+                self.pag.rolar_para(r.para(y - de));
+                j.redesenhar();
+            },
             E::Desce(x, y, _) => if self.bot.descer(x, y).is_some() || x < LADO { self.pag.evento(j, E::Foco(false)); } else { self.pega = true; self.pag.evento(j, e); },
+            E::Sobe(x, y) if self.puxa.take().is_some() => { self.evento(j, E::Move(x, y)); }
             E::Sobe(x, y) => if std::mem::take(&mut self.pega) { self.pag.evento(j, e); if self.bot.mover(x, y) { j.redesenhar(); } } else if let Some(a) = self.bot.subir(x, y) { self.fazer(j, a); j.redesenhar(); },
             E::Roda(n, x, _) if x < LADO => { self.desce = (self.desce - n * 60.0).clamp(0.0, self.sobra); j.redesenhar(); }
             E::Tecla(VK_F4) if teclas().2 => return false,
@@ -240,8 +275,8 @@ impl Peca for Central {
         }
         true
     }
-    fn zona(&self, x: f32, y: f32) -> Zona { if self.bot.em(x, y).is_some() { Zona::Dentro } else if x < LADO { no_topo(y, true) } else { self.pag.zona(x, y) } }
-    fn cursor(&self) -> PCWSTR { if self.bot.sobre.is_some() { IDC_HAND } else { self.pag.cursor() } }
+    fn zona(&self, x: f32, y: f32) -> Zona { if self.bot.em(x, y).is_some() { Zona::Dentro } else if x < LADO { no_topo(y, true) } else if TRILHA.get().is_some_and(|r| r.pista.tem(x, y)) { Zona::Dentro } else { self.pag.zona(x, y) } }
+    fn cursor(&self) -> PCWSTR { if self.bot.sobre.is_some() { IDC_HAND } else if ACESA.get() { IDC_ARROW } else { self.pag.cursor() } }
     fn dica(&self) -> Option<(String, Area)> { self.pag.dica() }
 }
 /// Na tela em que ela esta, com a pagina sempre inteira.

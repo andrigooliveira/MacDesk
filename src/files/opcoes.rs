@@ -71,6 +71,7 @@ pub fn nova() -> impl central::Pagina { if !super::aberto() { ajustes::abrir(); 
 impl central::Pagina for Opcoes {
     fn secoes(&self) -> Vec<Secao> { ABAS.iter().map(|a| central::secao(a.0, a.1)).collect() }
     fn aba(&self) -> usize { self.aba }
+    fn rolar_para(&mut self, y: f32) { self.rolou = y.clamp(0.0, self.sobra); }
     fn ir(&mut self, _: Jan, n: usize) { self.guardar_nomes(); (self.aba, self.rolou) = (n, 0.0); }
 }
 impl Opcoes {

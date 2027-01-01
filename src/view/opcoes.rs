@@ -17,6 +17,7 @@ pub fn nova() -> impl central::Pagina { Opcoes { aba: 0, rolou: 0.0, sobra: 0.0,
 impl central::Pagina for Opcoes {
     fn secoes(&self) -> Vec<Secao> { vec![central::secao("Geral", AJUSTE), central::secao("Atalhos", TECLADO)] }
     fn aba(&self) -> usize { self.aba }
+    fn rolar_para(&mut self, y: f32) { self.rolou = y.clamp(0.0, self.sobra); }
     fn ir(&mut self, _: Jan, n: usize) { (self.aba, self.rolou) = (n, 0.0); }
 }
 impl Opcoes {

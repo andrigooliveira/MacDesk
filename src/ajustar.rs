@@ -120,9 +120,9 @@ impl Painel {
         }
         None
     }
-    fn galeria(&self) -> Area { area(LADO + 24.0, 312.0, LARGO - LADO - 48.0, ALTO - 312.0 - 14.0) }
+    fn galeria(&self) -> Area { area(LADO + 24.0, 312.0, LARGO - LADO - 48.0, ALTO - 312.0) }
     fn casa(&self) -> (f32, f32) { let w = (self.galeria().w - VAO * (COLUNAS - 1) as f32) / COLUNAS as f32; (w, w * 0.6 + 24.0) }
-    fn fundo(&self) -> f32 { let n = (self.pastas.len() + self.imagens.len()).div_ceil(COLUNAS) as f32; (n * (self.casa().1 + VAO) - VAO - self.galeria().h).max(0.0) }
+    fn fundo(&self) -> f32 { let n = (self.pastas.len() + self.imagens.len()).div_ceil(COLUNAS) as f32; (n * (self.casa().1 + VAO) - VAO + 14.0 - self.galeria().h).max(0.0) }
     fn rolar(&mut self, d: f32) { self.rola = (self.rola + d).clamp(0.0, self.fundo()); }
 
     /// Desenha, se `pinta`, e devolve onde se pode tocar.
@@ -233,7 +233,7 @@ impl Painel {
                 d.cortar(g.folga(2.0), || casas(&mut r));
                 if self.pastas.is_empty() && self.imagens.is_empty() { d.texto("Nenhuma imagem nesta pasta", area(g.x, g.y, g.w, 120.0), 13.0, false, Lado::Meio, t.fraco); }
                 let f = self.fundo();
-                if f > 0.0 { let h = (g.h * g.h / (g.h + f)).max(30.0); d.cheio(area(g.x + g.w + 8.0, g.y + (g.h - h) * self.rola / f, 5.0, h), 2.5, t.trilho); }
+                central::polegar(d, &t, LARGO + 1.0, g.y, g.h - 6.0, g.h, self.rola, f);
             } else { casas(&mut r); }
             return r;
         }
@@ -276,7 +276,7 @@ impl Painel {
         r
     }
     /// Onde rolam as paginas em lista.
-    fn vista(&self) -> Area { let topo = if self.pag == Pagina::Apps { TOPO + 44.0 } else { TOPO }; area(LADO + 24.0, topo, LARGO - LADO - 48.0, ALTO - topo - 14.0) }
+    fn vista(&self) -> Area { let topo = if self.pag == Pagina::Apps { TOPO + 44.0 } else { TOPO }; area(LADO + 24.0, topo, LARGO - LADO - 48.0, ALTO - topo) }
     fn descer(&mut self, d: f32) { self.desce = (self.desce + d).clamp(0.0, (self.alto.get() - self.vista().h).max(0.0)); }
     /// Uma pagina de `config.rs`: cartoes com linhas.
     fn em_lista(&self, d: &Tela, pinta: bool, r: &mut Vec<(Area, Toque)>) {
@@ -378,7 +378,7 @@ impl Painel {
         };
         if pinta { d.cortar(area(g.x - 4.0, g.y, g.w + 8.0, g.h), &mut corpo); } else { corpo(); }
         let total = self.alto.get();
-        if pinta && total > g.h { let h = (g.h * g.h / total).max(30.0); d.cheio(area(g.x + g.w + 8.0, g.y + (g.h - h) * self.desce / (total - g.h), 5.0, h), 2.5, t.trilho); }
+        if pinta { central::polegar(d, &t, LARGO + 1.0, g.y, g.h - 6.0, g.h, self.desce, total - g.h); }
     }
     /// Le a pagina em outra linha; a resposta chega por mensagem.
     fn ler(&mut self) { self.ler_e(true); }
@@ -504,6 +504,7 @@ impl Janelas { pub fn nova() -> Janelas { Janelas { pag: Pagina::Rede } } }
 fn levar(j: Jan, m: u32, w: usize, l: isize) { peca::adiar(move || peca::modal(|| unsafe { mensagens(j.h(), m, WPARAM(w), LPARAM(l)); })); }
 impl central::Pagina for Janelas {
     fn secoes(&self) -> Vec<Secao> { PAGINAS.into_iter().map(|(_, nome, simbolo, cores)| Secao { nome: nome.into(), icone: central::Icone::Azulejo(simbolo, cores) }).collect() }
+    fn rolar_para(&mut self, y: f32) { if let Some(p) = unsafe { dele() } { if p.pag.em_lista() { p.descer(y - p.desce); } else { p.rolar(y - p.rola); } p.sobre = None; } }
     fn aba(&self) -> usize { let p = unsafe { dele() }.map_or(self.pag, |p| p.pag); PAGINAS.iter().position(|x| x.0 == p).unwrap_or(0) }
     fn ir(&mut self, j: Jan, n: usize) {
         self.pag = PAGINAS[n].0;
