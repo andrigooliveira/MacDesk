@@ -1,7 +1,7 @@
 //! As janelas saem do icone da dock ao abrir e escorrem de volta para ele ao minimizar e fechar.
 //! Enquanto a imagem voa, a janela de verdade fica invisivel, o que tambem encobre a animacao do Windows.
 //! Roda numa linha propria, para a dock ocupada nao engasgar o movimento.
-use super::{ajustes, dock, previas, programas};
+use super::{ajustes, dock, genio_placa as placa, previas, programas};
 use crate::files::alheias::{classe, h, viva};
 use crate::snap::grafica::{Grafica, Olho};
 use crate::snap::peca::Jan;
@@ -38,6 +38,12 @@ fn repartir(p: &mut [u8], passo: usize, f: impl Fn(usize, &mut [u8]) + Sync) {
     std::thread::scope(|e| for (i, v) in p.chunks_mut(faixa * passo).enumerate() { e.spawn(move || for (y, l) in v.chunks_mut(passo).enumerate() { f(i * faixa + y, l); }); });
 }
 fn misturar(a: u32, b: u32, f: u32) -> u32 { let g = 256 - f; ((a & 0xFF00FF) * g + (b & 0xFF00FF) * f >> 8 & 0xFF00FF) | ((a >> 8 & 0xFF00FF) * g + (b >> 8 & 0xFF00FF) * f & 0xFF00FF00) }
+const CURVA: f64 = 0.45; const PUXA: f64 = 0.22;
+fn conta(t: f64, onde: RECT, de: RECT, para: POINT, gola: f64, largura: usize) -> placa::Conta {
+    let (curva, desliza) = (suave(t / CURVA), suave((t - PUXA) / (1.0 - PUXA)));
+    let (dt, db, y) = (de.top as f64, de.bottom as f64, para.y as f64);
+    placa::Conta { topo: (dt + (y - dt) * desliza) as f32, base: (db + (y - db) * curva) as f32, dt: dt as f32, vao: (y - dt).max(1.0) as f32, dl: de.left as f32, dr: de.right as f32, x: para.x as f32, gola: gola as f32, curva: curva as f32, ox: onde.left as f32, oy: onde.top as f32, largura: largura as f32 }
+}
 impl Pintor {
     pub fn novo(foto: Foto) -> Pintor { Pintor { foto, metades: vec![] } }
     fn preparar(&mut self, estreito: f64) {
@@ -55,7 +61,6 @@ impl Pintor {
     /// `t` vai de 0, a janela inteira, a 1, dentro do icone. Primeiro as laterais se curvam e a base estica ate o icone; depois a janela
     /// escorre pelo funil, que fica parado no lugar. `onde`: o pedaco da tela que `p` cobre.
     pub fn pintar(&mut self, t: f64, p: &mut [u8], onde: RECT, de: RECT, para: POINT, gola: f64) {
-        const CURVA: f64 = 0.45; const PUXA: f64 = 0.22;
         if t > 0.0 { self.preparar(gola); }
         let (curva, desliza) = (suave(t / CURVA), suave((t - PUXA) / (1.0 - PUXA)));
         let (dt, db, dl, dr, x, y) = (de.top as f64, de.bottom as f64, de.left as f64, de.right as f64, para.x as f64, para.y as f64);
@@ -136,26 +141,34 @@ impl Espelho {
 #[derive(Clone, Copy)]
 pub struct Alvo { pub em: POINT, pub w: f64, pub atras: isize }
 /// A janela transparente onde a imagem de outra aparece parada ou escorre para a dock.
-struct Folha { j: isize, dc: HDC, bmp: HBITMAP, antes: HGDIOBJ, p: *mut u8, onde: RECT, de: RECT, alvo: Alvo, pintor: Pintor }
-impl Drop for Folha { fn drop(&mut self) { unsafe { let _ = DestroyWindow(h(self.j)); SelectObject(self.dc, self.antes); let _ = DeleteObject(self.bmp.into()); let _ = DeleteDC(self.dc); } } }
+/// Sem a placa, quem pinta e o processador.
+enum Meio { Placa(placa::Quadro), Mao { dc: HDC, bmp: HBITMAP, antes: HGDIOBJ, p: *mut u8 } }
+struct Folha { j: isize, meio: Meio, onde: RECT, de: RECT, alvo: Alvo, pintor: Pintor }
+impl Drop for Folha { fn drop(&mut self) { unsafe { let _ = DestroyWindow(h(self.j)); if let Meio::Mao { dc, bmp, antes, .. } = self.meio { SelectObject(dc, antes); let _ = DeleteObject(bmp.into()); let _ = DeleteDC(dc); } } } }
 impl Folha {
-    fn nova(foto: Foto, de: RECT, alvo: Alvo) -> Result<Folha> {
+    fn nova(foto: Foto, de: RECT, alvo: Alvo) -> Result<Folha> { Folha::por(foto, de, alvo, true) }
+    fn por(foto: Foto, de: RECT, alvo: Alvo, na_placa: bool) -> Result<Folha> {
         let g = alvo.w as i32;
         let onde = RECT { left: de.left.min(alvo.em.x - g), top: de.top, right: de.right.max(alvo.em.x + g), bottom: de.bottom.max(alvo.em.y) };
         unsafe {
+            if na_placa && let Ok(j) = janela(WS_EX_LAYERED | WS_EX_NOREDIRECTIONBITMAP) {
+                let _ = SetLayeredWindowAttributes(h(j), COLORREF(0), 255, LWA_ALPHA);
+                match placa::Quadro::novo(j, larg(onde) as u32, alt(onde) as u32, foto.w as u32, foto.h as u32, &foto.p) { Ok(q) => return Ok(Folha { j, meio: Meio::Placa(q), onde, de, alvo, pintor: Pintor::novo(foto) }), Err(_) => { placa::esfriar(true); let _ = DestroyWindow(h(j)); } }
+            }
             let j = janela(WS_EX_LAYERED)?;
             let dc = CreateCompatibleDC(None);
             let Some((bmp, p)) = tela::quadro(dc, larg(onde), alt(onde)) else { let _ = DeleteDC(dc); let _ = DestroyWindow(h(j)); return Err(E_OUTOFMEMORY.into()) };
             let antes = SelectObject(dc, bmp.into());
-            Ok(Folha { j, dc, bmp, antes, p, onde, de, alvo, pintor: Pintor::novo(foto) })
+            Ok(Folha { j, meio: Meio::Mao { dc, bmp, antes, p }, onde, de, alvo, pintor: Pintor::novo(foto) })
         }
     }
     fn pintar(&mut self, t: f64) {
         let (w, a) = (larg(self.onde), alt(self.onde));
+        let (dc, p) = match &self.meio { Meio::Placa(q) => { if q.pintar(&conta(t, self.onde, self.de, self.alvo.em, self.alvo.w, self.pintor.foto.w)).is_err() { placa::esfriar(true); } return; } Meio::Mao { dc, p, .. } => (*dc, *p) };
         // A tela de pintura e deste tamanho e so esta linha a usa.
-        let p = unsafe { std::slice::from_raw_parts_mut(self.p, w as usize * a as usize * 4) };
+        let p = unsafe { std::slice::from_raw_parts_mut(p, w as usize * a as usize * 4) };
         self.pintor.pintar(t, p, self.onde, self.de, self.alvo.em, self.alvo.w);
-        unsafe { let _ = UpdateLayeredWindow(h(self.j), None, Some(&POINT { x: self.onde.left, y: self.onde.top }), Some(&SIZE { cx: w, cy: a }), Some(self.dc), Some(&POINT::default()), COLORREF(0), Some(&BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() }), ULW_ALPHA); }
+        unsafe { let _ = UpdateLayeredWindow(h(self.j), None, Some(&POINT { x: self.onde.left, y: self.onde.top }), Some(&SIZE { cx: w, cy: a }), Some(dc), Some(&POINT::default()), COLORREF(0), Some(&BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() }), ULW_ALPHA); }
     }
     /// Parada logo abaixo da janela de verdade: quando ela sumir, nada muda na tela.
     fn sob(&mut self, n: isize) { self.pintar(0.0); let r = self.onde; unsafe { let _ = SetWindowPos(h(self.j), Some(h(n)), r.left, r.top, larg(r), alt(r), SWP_NOACTIVATE | SWP_SHOWWINDOW); } }
@@ -306,12 +319,12 @@ enum Fase { Esconder(Instant), Respirar(Instant), Olhar(Guarda, Option<Espelho>,
 struct Voo { n: isize, tipo: Tipo, de: RECT, fase: Fase }
 /// Copia pronta, embaixo da janela em uso, esperando que ela minimize ou feche.
 struct Pronta { f: Folha, n: isize, de: RECT }
-enum Ordem { Minimizar(isize), Subir(isize), Conferir(isize, Instant), Guardada(isize, Pacote), Sair }
+enum Ordem { Aquecer, Minimizar(isize), Subir(isize), Conferir(isize, Instant), Guardada(isize, Pacote), Sair }
 static ORDENS: Mutex<VecDeque<Ordem>> = Mutex::new(VecDeque::new());
 static LINHA: AtomicU32 = AtomicU32::new(0);
 thread_local! { static VISTOS: RefCell<VecDeque<(u32, isize)>> = const { RefCell::new(VecDeque::new()) }; }
 #[derive(Default)]
-struct Genio { g: Option<Grafica>, voos: Vec<Voo>, quadros: HashMap<isize, RECT>, /** A janela em uso e a anterior, que pode estar fechando. */ seguras: Vec<Guarda>, calmas: HashSet<isize>, pronta: Option<Pronta>, pronta_em: Option<Instant>, pedida: Option<Instant>, trocou: Option<Instant>, guardadas: Vec<(isize, Pacote)>, conferir: Vec<(isize, Instant)>, atras: isize, cursor: POINT, folga: bool, falhas: u32, descanso: Option<Instant>, vista: Option<Instant> }
+struct Genio { g: Option<Grafica>, voos: Vec<Voo>, quadros: HashMap<isize, RECT>, /** A janela em uso e a anterior, que pode estar fechando. */ seguras: Vec<Guarda>, calmas: HashSet<isize>, pronta: Option<Pronta>, pronta_em: Option<Instant>, pedida: Option<Instant>, trocou: Option<Instant>, guardadas: Vec<(isize, Pacote)>, conferir: Vec<(isize, Instant)>, subir_logo: Vec<(isize, Instant)>, atras: isize, cursor: POINT, folga: bool, falhas: u32, descanso: Option<Instant>, vista: Option<Instant> }
 
 fn ligado() -> bool { ajustes::sim("Genie") }
 /// Janela com moldura de programa, e nao aviso, menu ou painel sem borda.
@@ -337,6 +350,7 @@ fn destino(n: isize, r: RECT) -> Option<Alvo> {
     let a = rx.recv_timeout(Duration::from_millis(200)).ok().filter(|a| a.em.y > r.top);
     Some(a.unwrap_or(Alvo { em: POINT { x: (m.area.left + m.area.right) / 2, y: m.area.bottom }, w: 60.0 * m.k as f64, atras: 0 }))
 }
+fn dura(t: Tipo) -> f64 { ajustes::num(match t { Tipo::Minimizar => "GenieMinimizeTime", Tipo::Fechar => "GenieCloseTime", _ => "GenieOpenTime" }) as f64 / 1000.0 }
 fn daqui(ms: u64) -> Instant { Instant::now() + Duration::from_millis(ms) }
 
 impl Genio {
@@ -400,6 +414,13 @@ impl Genio {
     // ---- Os quatro movimentos ----
 
     fn comecar(&mut self, n: isize, tipo: Tipo, de: Option<RECT>) {
+        // Chamada de volta enquanto escorre: a mesma imagem da meia-volta.
+        if tipo == Tipo::Subir && let Some(v) = self.voos.iter_mut().find(|v| v.n == n && v.tipo == Tipo::Minimizar) && let Fase::Correr { desde, quadros, .. } = &mut v.fase && *quadros > 3 {
+            let t = (desde.elapsed().as_secs_f64() / dura(Tipo::Minimizar)).min(1.0);
+            *desde = Instant::now().checked_sub(Duration::from_secs_f64((1.0 - t) * dura(Tipo::Subir))).unwrap_or_else(Instant::now);
+            v.tipo = Tipo::Subir;
+            return;
+        }
         // Outro movimento da mesma janela: quem a devolve e o novo.
         self.voos.retain(|v| v.n != n);
         if self.voos.len() >= MAX_VOOS { return revelar(n); }
@@ -484,7 +505,7 @@ impl Genio {
             }
             Fase::Correr { mut f, mut quadros, mut espelho, mut desde } => {
                 let volta = matches!(v.tipo, Tipo::Voltar | Tipo::Subir | Tipo::Abrir);
-                let dura = ajustes::num(match v.tipo { Tipo::Minimizar => "GenieMinimizeTime", Tipo::Fechar => "GenieCloseTime", _ => "GenieOpenTime" }) as f64 / 1000.0;
+                let dura = dura(v.tipo);
                 if quadros == 0 { f.pintar(if volta { 1.0 } else { 0.0 }); colocar(f.j, f.onde, f.alvo.atras); desde = Instant::now(); }
                 else { let t = (desde.elapsed().as_secs_f64() / dura).min(1.0); f.pintar(if volta { 1.0 - t } else { t }); }
                 quadros += 1;
@@ -538,13 +559,21 @@ impl Genio {
         self.pronta = Some(Pronta { f, n, de });
         Ok(())
     }
+    fn erguer(&mut self, n: isize) {
+        let sobe = |s: &Self| s.voos.iter().any(|v| v.n == n && v.tipo == Tipo::Subir);
+        if self.liga() && programas::minimizada(n) && !sobe(self) { self.comecar(n, Tipo::Subir, None); }
+        if !sobe(self) { restaurar(n); }
+    }
     /// Falso para terminar.
     fn atender(&mut self) -> bool {
         while let Some(o) = { let o = ORDENS.lock().unwrap().pop_front(); o } {
             match o {
                 Ordem::Sair => return false,
+                Ordem::Aquecer => if self.liga() && !self.folga { placa::aquecer(); },
                 Ordem::Minimizar(n) => { if self.liga() { self.pedida = Some(daqui(400)); self.deixar_pronta(n); } unsafe { let _ = ShowWindowAsync(h(n), SW_MINIMIZE); } }
-                Ordem::Subir(n) => { if self.liga() && !self.voa(n) { self.comecar(n, Tipo::Subir, None); } if !self.voos.iter().any(|v| v.n == n && v.tipo == Tipo::Subir) { restaurar(n); } }
+                // Pedida no meio do caminho para baixo: espera ela minimizar, ou a ordem de minimizar chega por ultimo.
+                Ordem::Subir(n) if !programas::minimizada(n) && self.subir_logo.iter().all(|s| s.0 != n) => self.subir_logo.push((n, daqui(500))),
+                Ordem::Subir(n) => self.erguer(n),
                 Ordem::Conferir(n, q) => self.conferir.push((n, q)),
                 // Se ja voltou, nao serve mais.
                 Ordem::Guardada(n, p) => if viva(n) && programas::minimizada(n) { self.guardadas.retain(|g| g.0 != n); if self.guardadas.len() >= MAX_GUARDADAS { self.guardadas.remove(0); } self.guardadas.push((n, p)); },
@@ -555,7 +584,9 @@ impl Genio {
     fn viver(&mut self) {
         loop {
             // Num jogo em tela cheia, quase parado.
-            let espera = if !self.voos.is_empty() { 2 } else if !self.liga() || self.folga { 300 } else { 25 };
+            // Correndo, quem marca o passo e o monitor: aqui, 2 ms viram ate 16 no relogio do Windows.
+            let corre = self.voos.iter().any(|v| matches!(v.fase, Fase::Correr { .. }));
+            let espera = if corre { 0 } else if !self.voos.is_empty() || !self.subir_logo.is_empty() { 2 } else if !self.liga() || self.folga { 300 } else { 25 };
             let mut m = MSG::default();
             unsafe {
                 MsgWaitForMultipleObjects(None, false, espera, QS_ALLINPUT);
@@ -567,11 +598,12 @@ impl Genio {
             let agora = Instant::now();
             let vencidas: Vec<isize> = self.conferir.extract_if(.., |c| agora >= c.1).map(|c| c.0).collect();
             for n in vencidas { if !self.voa(n) { revelar(n); } }
-            if self.vista.is_none_or(|q| q.elapsed().as_millis() > 900) { self.observar(); }
-            if !self.folga { self.vigiar(); }
+            let prontas: Vec<isize> = self.subir_logo.extract_if(.., |s| programas::minimizada(s.0) || agora >= s.1).map(|s| s.0).collect();
+            for n in prontas { self.erguer(n); }
+            if !corre { if self.vista.is_none_or(|q| q.elapsed().as_millis() > 900) { self.observar(); } if !self.folga { self.vigiar(); } if self.voos.is_empty() && self.pronta.is_none() { placa::esfriar(false); } }
             self.andar();
             // O ritmo e o do monitor.
-            if self.voos.iter().any(|v| matches!(v.fase, Fase::Correr { .. })) { unsafe { let _ = DwmFlush(); } }
+            if self.voos.iter().any(|v| matches!(v.fase, Fase::Correr { .. })) { placa::ritmo(); }
         }
     }
 }
@@ -580,6 +612,8 @@ impl Genio {
 
 fn mandar(o: Ordem) { ORDENS.lock().unwrap().push_back(o); let l = LINHA.load(SeqCst); if l != 0 { unsafe { let _ = PostThreadMessageW(l, WM_APP, WPARAM(0), LPARAM(0)); } } }
 fn vivo() -> bool { LINHA.load(SeqCst) != 0 }
+/// O mouse chegou na dock: um clique pode vir logo.
+pub fn aquecer() { if vivo() && ligado() { mandar(Ordem::Aquecer); } }
 /// Esconde a janela antes de ela voltar, para nao aparecer inteira por um instante.
 pub fn antes_de_voltar(n: isize) { if vivo() && ligado() && moldura(n) && esconder(n) { mandar(Ordem::Conferir(n, daqui(700))); } }
 /// Sem o Explorer nao ha como esconder a janela: quem a traz de volta e a animacao, no fim dela. Falso: quem chamou a traz.
@@ -615,6 +649,7 @@ pub fn ligar() {
         for n in escondidas(|e| e.keys().copied().collect::<Vec<_>>()) { revelar(n); }
         q.soltar_calmas();
         drop(q);
+        placa::esfriar(true);
         CASCO.set(None);
     }).ok();
 }
@@ -664,6 +699,34 @@ mod testes {
         assert!(p.chunks_exact(4).all(|c| c[..3].iter().all(|x| *x <= c[3])));
     }
     #[test] fn a_guardada_volta_igual() { let f = lisa(640, 400); let p = Pacote::novo(&f).unwrap(); assert!(p.p.len() < f.p.len() / 2); assert!(p.abrir().unwrap().p == f.p); }
+    /// A placa e o processador tem de desenhar a mesma coisa.
+    #[test] #[ignore] fn a_placa_desenha_igual() {
+        for t in [0.0, 0.3, 0.6] {
+            let j = janela(WS_EX_NOREDIRECTIONBITMAP).unwrap();
+            let f = lisa(300, 200);
+            let q = placa::Quadro::novo(j, 400, 490, 300, 200, &f.p).unwrap();
+            let (a, b) = (q.ler(&conta(t, ONDE, DE, PARA, 40.0, 300)).unwrap(), quadro(t));
+            let longe = a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(a, b)| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > 24)).count();
+            println!("{t}: {longe} pontos diferentes de {}", 400 * 490);
+            assert!(longe < 400 * 490 / 50);
+            drop(q); unsafe { let _ = DestroyWindow(h(j)); }
+        }
+    }
+    /// Um voo na tela de verdade, com uma imagem de mentira: quantos quadros por segundo.
+    #[test] #[ignore] fn ritmo_do_voo() {
+        let m = monitores().into_iter().find(|m| m.area.left == 0 && m.area.top == 0).unwrap();
+        let de = RECT { bottom: m.area.bottom - 60, top: 28, ..m.area };
+        let alvo = Alvo { em: POINT { x: larg(m.area) / 2, y: m.area.bottom - 30 }, w: 44.0, atras: 0 };
+        for (na_placa, antes) in [(true, false), (false, true), (false, false), (true, false)] {
+            let i = Instant::now();
+            let mut f = Folha::por(lisa(larg(de) as usize, alt(de) as usize), de, alvo, na_placa).unwrap();
+            f.pintar(0.0); colocar(f.j, f.onde, 0);
+            let pronta = i.elapsed();
+            let (q, mut n, mut pior, mut u) = (Instant::now(), 0, 0f64, Instant::now());
+            while q.elapsed().as_secs_f64() < 0.3 { if antes { unsafe { MsgWaitForMultipleObjects(None, false, 2, QS_ALLINPUT); let _ = DwmFlush(); } } else { placa::ritmo(); } f.pintar(q.elapsed().as_secs_f64() / 0.3); n += 1; pior = pior.max(u.elapsed().as_secs_f64() * 1000.0); u = Instant::now(); }
+            println!("como era {antes}, placa {}: {:.0} quadros por segundo, pior intervalo {pior:.1} ms, pronta em {pronta:?}", matches!(f.meio, Meio::Placa(_)), n as f64 / q.elapsed().as_secs_f64());
+        }
+    }
     /// Uma janela cheia tem de caber folgada num quadro do monitor.
     #[test] #[ignore] fn quanto_custa() { let mut p = vec![0u8; 1920 * 1080 * 4]; let mut q = Pintor::novo(lisa(1920, 1040)); let r = RECT { left: 0, top: 0, right: 1920, bottom: 1080 }; for t in [0.01, 0.3, 0.6] { q.pintar(t, &mut p, r, RECT { bottom: 1040, ..r }, POINT { x: 900, y: 1070 }, 40.0); let i = Instant::now(); q.pintar(t, &mut p, r, RECT { bottom: 1040, ..r }, POINT { x: 900, y: 1070 }, 40.0); println!("{t}: {:?}", i.elapsed()); } }
 }

@@ -334,8 +334,8 @@ impl Editor {
         let (tipo, cor, cobre, tam) = m.map_or((self.fer, self.cor, self.cobre, self.tam), |m| (m.tipo, m.cor, m.cobre, m.tam));
         let mut o = vec![];
         match tipo {
-            Fer::Ponteiro => o.push(Op::Dica("Clique em uma marca para mover, mudar ou apagar")),
-            Fer::Recortar => o.extend([Op::Dica("Arraste para recortar"), Op::Vao, Op::Botao("Imagem inteira", Ac::Inteira)]),
+            Fer::Ponteiro => {}
+            Fer::Recortar => o.extend([Op::Botao("Imagem inteira", Ac::Inteira)]),
             Fer::Fundo => {
                 let c = self.doc.cena;
                 o.push(Op::Bola(None, c.is_none(), Ac::Estilo(None), "Sem fundo"));

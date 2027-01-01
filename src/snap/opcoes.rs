@@ -62,7 +62,7 @@ fn pagina(aba: usize) -> Vec<Parte> {
             Grupo(vec![(TECLADO, "Tecla Print Screen", Escolha("KeyPrint", &[("Windows", T("Off")), ("Área", T("Area")), ("Barra", T("Bar")), ("Tela", T("Screen"))])), (AREA, "Win+Shift+S", Recorte)]),
             Nota("Escolha o que a tecla captura; a Ferramenta de Captura do Windows deixa de usá-la. Se ela ainda abrir, saia da sua conta do Windows e entre de novo."), Nota("O Win+Shift+S abre a barra de captura. Clique em Escolher e, na tela do Windows, ponha o MacSnap em MS-SCREENCLIP. É uma vez só."),
             Grupo(vec![(AREA, "Capturar uma área", Tecla("KeyArea")), (FOTO_JANELA, "Capturar uma janela", Tecla("KeyWindow")), (TELA, "Capturar a tela inteira", Tecla("KeyScreen")), (REPETIR, "Repetir a última área", Tecla("KeyRepeat")), (BARRA, "Todas as opções", Tecla("KeyBar"))]),
-            Grupo(vec![(GRAVAR_TELA, "Gravar a tela", Tecla("KeyRecord")), (ROLAR, "Capturar com rolagem", Tecla("KeyScroll")), (LER, "Copiar o texto de uma área", Tecla("KeyText"))]), Nota("Clique em um atalho e aperte o novo. Backspace deixa sem atalho."),
+            Grupo(vec![(GRAVAR_TELA, "Gravar a tela", Tecla("KeyRecord")), (ROLAR, "Capturar com rolagem", Tecla("KeyScroll")), (LER, "Copiar o texto de uma área", Tecla("KeyText"))]),
         ],
     }
 }

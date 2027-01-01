@@ -50,8 +50,8 @@ fn pagina(aba: usize, inicio: bool) -> Vec<Parte> {
         }
         2 => {
             let v = ajustes::fixados().unwrap_or_default();
-            let f = if v.is_empty() { vec![(FIXAR, s("Nenhuma: use o botão direito em uma pasta para fixar"), C::Nada)] } else { v.iter().enumerate().map(|(n, c)| (PASTA, super::guia::titulo(c), C::Botao("Desafixar", Ac::Soltar(n)))).collect() };
-            vec![Grupo(vec![secao(INICIO, "Favoritos"), secao(FOTO, "Galeria"), secao(FIXAR, "Fixados"), secao(NUVEM, "Nuvem"), secao(DISCO, "Locais"), chave(RELOGIO, "Recentes", "Recents")]), Nota("Uma seção desligada fica recolhida: clique no nome dela para abrir. Recentes some por completo."), Titulo("Pastas fixadas"), Grupo(f)]
+            let f = if v.is_empty() { vec![(FIXAR, s("Nenhuma pasta fixada"), C::Nada)] } else { v.iter().enumerate().map(|(n, c)| (PASTA, super::guia::titulo(c), C::Botao("Desafixar", Ac::Soltar(n)))).collect() };
+            vec![Grupo(vec![secao(INICIO, "Favoritos"), secao(FOTO, "Galeria"), secao(FIXAR, "Fixados"), secao(NUVEM, "Nuvem"), secao(DISCO, "Locais"), chave(RELOGIO, "Recentes", "Recents")]), Nota("Uma seção desligada fica recolhida. Recentes some por completo."), Titulo("Pastas fixadas"), Grupo(f)]
         }
         3 => vec![
             Grupo(vec![(PASTA, s("Abrir pastas e discos no MacFiles"), C::Chave(super::ligacao::ligada(), Ac::Pastas)), chave(JANELA, "Trocar as janelas do Explorer", "Explorer"), chave(DOCUMENTO, "Trocar as janelas de Abrir e Salvar", "Dialogs")]),

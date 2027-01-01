@@ -339,7 +339,7 @@ impl Janela {
                 let y = 14.0 - l.rolou + match pego { Some(p) => { let n = l.fixados.len() as f32; x.y + (p.y - p.de).clamp(-(p.n as f32) * 28.0 - 6.0, (n - 1.0 - p.n as f32) * 28.0 + 6.0) } None => *l.ys.get(&x.chave).unwrap_or(&x.y) };
                 if y > h || y + x.h < 0.0 { continue; }
                 match x.que {
-                    Que::Aviso => d.texto("Arraste uma pasta para cá", area(19.0, y, LADO - 30.0, x.h), 11.5, false, Lado::Esq, t.fraco),
+                    Que::Aviso => d.texto("Nenhum favorito", area(19.0, y, LADO - 30.0, x.h), 11.5, false, Lado::Esq, t.fraco),
                     Que::Cabeca(n) => {
                         let fechada = ajustes::recolhida(SECOES[n]);
                         d.texto(SECOES[n], area(19.0, y, LADO - 50.0, x.h), 11.0, true, Lado::Esq, t.fraco);

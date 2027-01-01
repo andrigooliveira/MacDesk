@@ -7,8 +7,8 @@ use windows::Win32::Foundation::RECT;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-const UM: f32 = 104.0; const VAO: f32 = 8.0; const MARGEM: f32 = 20.0; const TOPO: f32 = 66.0; const ALTA: f32 = 104.0;
-const LARGO: f32 = MARGEM * 2.0 + UM * 5.0 + VAO * 4.0; const ALTO: f32 = TOPO + ALTA + 46.0;
+const UM: f32 = 104.0; const VAO: f32 = 8.0; const MARGEM: f32 = 20.0; const TOPO: f32 = 20.0; const ALTA: f32 = 104.0;
+const LARGO: f32 = MARGEM * 2.0 + UM * 5.0 + VAO * 4.0; const ALTO: f32 = TOPO * 2.0 + ALTA;
 const DE: [(&str, &str); 5] = [("power", "Desligar"), ("restart", "Reiniciar"), ("moon", "Repouso"), ("signout", "Sair da conta"), ("lock", "Bloquear")];
 thread_local! { static ABERTO: Cell<isize> = const { Cell::new(0) }; }
 pub fn fechar() { let j = Jan(ABERTO.take()); if j.viva() { j.fechar(); } }
@@ -49,7 +49,6 @@ impl Peca for Sair {
         let t = ajustes::tema();
         let c = area(HALO, HALO, LARGO, ALTO);
         super::fundo(d, c, 20.0);
-        d.texto("O que o computador deve fazer?", area(c.x, c.y + 22.0, c.w, 24.0), 16.0, true, Lado::Meio, t.texto);
         self.b.v.clear();
         for (i, (s, n)) in DE.into_iter().enumerate() {
             let q = area(c.x + MARGEM + i as f32 * (UM + VAO), c.y + TOPO, UM, ALTA);
@@ -58,7 +57,6 @@ impl Peca for Sair {
             d.texto(n, area(q.x, q.y + 68.0, UM, 20.0), 13.0, i == self.qual, Lado::Meio, t.texto);
             self.b.v.push((q, i, ""));
         }
-        d.texto("Setas escolhem, Enter confirma, Esc cancela", area(c.x, c.y + TOPO + ALTA + 13.0, c.w, 18.0), 11.5, false, Lado::Meio, t.fraco);
     }
     fn evento(&mut self, j: Jan, e: E) -> bool {
         match e {

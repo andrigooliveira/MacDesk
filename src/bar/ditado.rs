@@ -26,7 +26,7 @@ pub fn alternar() {
         dizer("Preparando o microfone…".into(), 0);
         let fim = (|| -> Result<()> {
             let (o, s) = ouvir(manda)?;
-            dizer("Pode falar. Win+H termina".into(), 0);
+            dizer("Ouvindo…".into(), 0);
             while let Ok(f) = r.recv() {
                 match f { Fala::Ouvi(t) => { let t = t.trim(); if !t.is_empty() { tecla::escrever(&format!("{t} ")); dizer(cauda(t), 0); } } Fala::Talvez(t) => dizer(cauda(&t), 0), Fala::Fim => break }
             }

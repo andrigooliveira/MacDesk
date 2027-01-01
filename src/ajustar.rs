@@ -262,7 +262,7 @@ impl Painel {
             return r;
         }
         let q = area(x, y + 64.0, w, 250.0);
-        if pinta { d.cheio(q, 10.0, cartao); if self.telas.len() > 1 { d.texto("Arraste um monitor para mudar a posição dele", area(q.x, q.y + q.h - 26.0, q.w, 20.0), 11.5, false, Lado::Meio, t.fraco); } }
+        if pinta { d.cheio(q, 10.0, cartao); }
         let (mut areas, k) = no_mapa(&self.caixas(), area(q.x + 60.0, q.y + 22.0, q.w - 120.0, q.h - 56.0));
         if let Some(a) = &self.arrasto { if let (Some(c), Some(t)) = (areas.get_mut(a.n), self.telas.get(a.n)) { c.x += (a.agora.0 - t.x) as f32 * k; c.y += (a.agora.1 - t.y) as f32 * k; c.x = c.x.clamp(q.x, (q.x + q.w - c.w).max(q.x)); c.y = c.y.clamp(q.y, (q.y + q.h - c.h).max(q.y)); } }
         // O escolhido por cima, tambem para o mouse.
@@ -313,7 +313,7 @@ impl Painel {
             d.cheio(a, 9.0, cartao);
             d.simbolo("\u{E721}", area(a.x + 8.0, a.y, 18.0, a.h), 12.0, t.fraco);
             let c = area(a.x + 32.0, a.y, a.w - 184.0, a.h);
-            if self.d.filtro.is_empty() { d.texto("Digite para procurar", area(c.x + 3.0, c.y, c.w, c.h), LETRA, false, Lado::Esq, t.fraco); }
+            if self.d.filtro.is_empty() { d.texto("Buscar", area(c.x + 3.0, c.y, c.w, c.h), LETRA, false, Lado::Esq, t.fraco); }
             self.em_dia().pintar(d, &t, c, LETRA, true, true, false);
             if !self.d.apps.is_empty() { d.texto(&match config::filtrados(&self.d).len() { 1 => "1 aplicativo".into(), n => format!("{n} aplicativos") }, area(a.x + a.w - 150.0, a.y, 138.0, a.h), 11.5, false, Lado::Dir, t.fraco); }
         }
@@ -380,7 +380,7 @@ impl Painel {
                             let c = area(tx, a.y + 6.0, pega.x - tx - 10.0, 26.0);
                             d.contorno(c, 7.0, t.destaque, 1.5);
                             let c = area(c.x + 10.0, c.y, c.w - 20.0, c.h);
-                            if self.d.senha.as_ref().is_none_or(|s| s.1.is_empty()) { d.texto("Digite a senha da rede", area(c.x + 3.0, c.y, c.w, c.h), LETRA, false, Lado::Esq, t.fraco); }
+                            if self.d.senha.as_ref().is_none_or(|s| s.1.is_empty()) { d.texto("Senha", area(c.x + 3.0, c.y, c.w, c.h), LETRA, false, Lado::Esq, t.fraco); }
                             self.em_dia().pintar(d, &t, c, LETRA, true, true, false);
                             d.cheio(pega, 8.0, t.destaque);
                             d.texto("Conectar", pega, LETRA, false, Lado::Meio, BRANCO);

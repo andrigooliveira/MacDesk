@@ -264,7 +264,6 @@ impl Peca for Trocar {
         self.campo(d, &t, area(x, 142.0, dir - x - l - 10.0, 32.0), true, "Buscar um ícone", &mut v);
         let q = area(dir - l, 143.0, l, 30.0); d.cheio(q, 8.0, if em == Some(Ac::Categoria) { t.aberto } else { t.sobre }); d.texto(&nome, q, 12.5, false, Lado::Meio, t.texto); v.push((q, Ac::Categoria, ""));
         d.linha(x, 188.0, dir - x, t.sobre);
-        d.texto("Clique em um ícone para usar", area(x + 6.0, 194.0, 400.0, 26.0), 12.0, false, Lado::Esq, t.fraco);
         // O pe.
         d.linha(LADO, fim, w - LADO, t.sobre);
         let mut bx = dir;

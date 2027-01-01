@@ -206,7 +206,7 @@ impl Caixa {
             dir -= w + 8.0;
         }
         if pinta {
-            let (texto, cor) = if !self.erro.is_empty() { (self.erro.as_str(), tinta(if self.claro { 0xFFC42B1C } else { 0xFFFF8A80 })) } else if self.abrindo { ("Abrindo…", t.fraco) } else if self.texto.is_empty() { ("Digite um programa, pasta, arquivo ou endereço", t.fraco) } else { ("Tab completa · Esc fecha", t.fraco) };
+            let (texto, cor) = if !self.erro.is_empty() { (self.erro.as_str(), tinta(if self.claro { 0xFFC42B1C } else { 0xFFFF8A80 })) } else if self.abrindo { ("Abrindo…", t.fraco) } else if self.texto.is_empty() { ("Programa, pasta, arquivo ou endereço", t.fraco) } else { ("", t.fraco) };
             let a = area(BORDA + 4.0, y, dir - BORDA - 12.0, 32.0);
             if d.medida(texto, 12.0, false) <= a.w { d.texto(texto, a, 12.0, false, Lado::Esq, cor); }
             else { for (i, l) in d.quebrar(texto, a.w - 4.0, 12.0).iter().enumerate() { d.texto(l, area(a.x, a.y - 1.0 + i as f32 * 16.0, a.w, 17.0), 12.0, false, Lado::Esq, cor); } }

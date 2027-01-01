@@ -120,8 +120,20 @@ pub fn nome(chave: &str) -> String {
 
 // ---- O que se faz com elas ----
 
-pub fn trazer(n: isize) { unsafe { if minimizada(n) { if super::genio::subir(n) { return; } super::genio::antes_de_voltar(n); let _ = ShowWindowAsync(h(n), SW_RESTORE); } } crate::files::alheias::na_frente(n); }
-pub fn minimizar(n: isize) { if super::genio::minimizar(n) { return; } unsafe { let _ = ShowWindowAsync(h(n), SW_MINIMIZE); } }
+/// O ultimo pedido para cada janela: o Windows so o cumpre um instante depois.
+static PEDIDOS: std::sync::Mutex<Vec<(isize, bool, std::time::Instant)>> = std::sync::Mutex::new(Vec::new());
+fn pedir(n: isize, sai: bool) { let mut p = PEDIDOS.lock().unwrap(); p.retain(|p| p.0 != n && p.2.elapsed().as_millis() < 2000); p.push((n, sai, std::time::Instant::now())); }
+/// Minimizada, ou a caminho disso.
+pub fn fora(n: isize) -> bool { PEDIDOS.lock().unwrap().iter().find(|p| p.0 == n && p.2.elapsed().as_millis() < 700).map_or_else(|| minimizada(n), |p| p.1) }
+/// Se um programa ignorou o pedido, ou roda como administrador, pede pelo caminho do Alt+Tab do Windows.
+fn insistir(n: isize) {
+    crate::casco::em_outra_linha(move || {
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        if minimizada(n) && PEDIDOS.lock().unwrap().iter().any(|p| p.0 == n && !p.1) { unsafe { SwitchToThisWindow(h(n), true); } }
+    });
+}
+pub fn trazer(n: isize) { let era = fora(n); pedir(n, false); if era { insistir(n); } unsafe { if era { if super::genio::subir(n) { return; } super::genio::antes_de_voltar(n); let _ = ShowWindowAsync(h(n), SW_RESTORE); } } crate::files::alheias::na_frente(n); }
+pub fn minimizar(n: isize) { pedir(n, true); if super::genio::minimizar(n) { return; } unsafe { let _ = ShowWindowAsync(h(n), SW_MINIMIZE); } }
 pub fn encerrar(n: isize) { unsafe { let _ = PostMessageW(Some(h(n)), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
 /// Pelo Explorer, para o programa nao virar filho deste. Com ele fechado, isso o traria de volta: abre direto.
 pub fn abrir(chave: &str) {

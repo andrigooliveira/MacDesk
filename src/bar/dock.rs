@@ -266,6 +266,8 @@ fn vestir(j: Jan, f: &Fila, k: f32, todos: bool) {
     crate::casco::em_outra_linha(move || for (c, n) in v { if let Some(i) = icones::ler(&c, &n, px) { super::entregar(Box::new(move || com_em(j, move |d, j| { if let Some(x) = d.f.v.iter_mut().find(|x| x.chave == c) { x.icone = Some(i); } j.redesenhar(); }))); } });
 }
 type Recado = Box<dyn FnOnce(&mut Dock, Jan)>;
+// De cada programa, as janelas que o ultimo clique minimizou.
+thread_local! { static JUNTAS: RefCell<Vec<(String, Vec<isize>)>> = const { RefCell::new(vec![]) }; }
 thread_local! { static RECADOS: RefCell<Vec<(isize, Recado)>> = const { RefCell::new(vec![]) }; }
 const RECADO: usize = 7;
 /// De fora da dock: chega nela com o estado livre.
@@ -402,8 +404,15 @@ impl Dock {
         // Sem outra janela para assumir, o Windows segue dando a minimizada como a que esta em uso.
         let f = unsafe { GetForegroundWindow().0 as isize };
         let v = c.janelas.clone();
-        if v.contains(&f) && !programas::minimizada(f) { match ajustes::txt("ClickActive").as_str() { "Minimize" => for n in v { programas::minimizar(n); }, "Cycle" => { let n = *v.last().unwrap(); peca::adiar(move || programas::trazer(n)); } _ => {} } }
-        else { let n = v.iter().copied().find(|n| !programas::minimizada(*n)).unwrap_or(v[0]); peca::adiar(move || programas::trazer(n)); }
+        if v.contains(&f) && !programas::fora(f) { match ajustes::txt("ClickActive").as_str() { "Minimize" => { let v: Vec<isize> = v.into_iter().filter(|n| !programas::fora(*n)).collect(); JUNTAS.with_borrow_mut(|g| { g.retain(|g| g.0 != c.chave); g.push((c.chave.clone(), v.clone())); }); for n in v { programas::minimizar(n); } } "Cycle" => { let n = *v.last().unwrap(); peca::adiar(move || programas::trazer(n)); } _ => {} } }
+        else if let Some(n) = v.iter().copied().find(|n| !programas::fora(*n)) { peca::adiar(move || programas::trazer(n)); }
+        // As que um clique guardou juntas voltam juntas, a da frente por ultimo.
+        else {
+            let g = JUNTAS.with_borrow_mut(|g| g.extract_if(.., |g| g.0 == c.chave).last()).map(|g| g.1).unwrap_or_default();
+            let mut t: Vec<isize> = g.into_iter().filter(|n| v.contains(n)).collect();
+            if t.is_empty() { t.push(v[0]); }
+            peca::adiar(move || for n in t.into_iter().rev() { programas::trazer(n); });
+        }
     }
 
     // ---- Esconder quando uma janela encosta ----
@@ -552,8 +561,8 @@ impl Peca for Dock {
             E::Tempo(PREVIA) => self.previas(j),
             E::Tempo(DESISTIR) => { j.parar(DESISTIR); for c in &mut self.f.v { c.pulando = None; } j.redesenhar(); }
             E::Tempo(RECADO) => for (_, f) in RECADOS.with_borrow_mut(|r| r.extract_if(.., |r| r.0 == j.0).collect::<Vec<_>>()) { f(self, j); },
-            E::Move(x, y) => { self.mouse = (x, y); self.sobre = true; let i = self.sob(); if i != self.dica { self.dica = i; self.mudo = self.mudo.filter(|m| Some(*m) == i); self.sobre_desde = Instant::now(); j.tempo(PREVIA, 40); } self.puxar(); self.andar(j); }
-            E::Saiu => { self.sobre = false; self.dica = None; self.andar(j); }
+            E::Move(x, y) => { self.mouse = (x, y); if !self.sobre { genio::aquecer(); } self.sobre = true; let i = self.sob(); if i != self.dica { self.dica = i; self.mudo = self.mudo.filter(|m| Some(*m) == i); self.sobre_desde = Instant::now(); j.tempo(PREVIA, 40); } self.puxar(); self.andar(j); }
+            E::Saiu => { self.sobre = false; self.dica = None; self.mudo = None; self.andar(j); }
             E::Desce(x, y, _) => { self.mouse = (x, y); self.calar(); self.fechou = pilha::aberta(); pilha::fechar(); self.preso = self.sob().map(|i| (self.f.v[i].chave.clone(), (x, y))); }
             E::Sobe(x, y) => { self.mouse = (x, y); let q = if self.arrasta { None } else { self.preso.clone() }; self.soltar(j); if let Some(i) = self.sob().filter(|i| q.is_some_and(|q| q.0 == self.f.v[*i].chave && self.fechou.as_ref() != Some(&q.0))) { self.ativar(i, j); } }
             E::Meio(x, y) => { self.mouse = (x, y); if ajustes::sim("MiddleClickOpens") { if let Some(i) = self.sob().filter(|i| !self.f.v[*i].especial()) { self.abrir_um(i, j); } } }

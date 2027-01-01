@@ -196,7 +196,7 @@ fn desenhar(e: &mut Estado) {
         let sub = if !tem { "não responde".into() } else if !on { "apagada".into() } else { format!("{}×{}", a.2, a.3) };
         l.texto(&sub, area(m.x + 2.0, topo + partes.len() as f32 * 16.0, m.w - 4.0, 16.0), menor, false, Lado::Meio, fraca);
     }
-    let (dica, cor) = match &e.ed.aviso { Some(a) => (a.clone(), t.alerta), None => ("Clique em uma tela para acender ou apagar neste cenário".into(), t.fraco) };
+    let (dica, cor) = match &e.ed.aviso { Some(a) => (a.clone(), t.alerta), None => (String::new(), t.fraco) };
     l.texto(&dica, area(quadro.x + 15.0, quadro.y + quadro.h - 30.0, quadro.w - 30.0, 20.0), 12.0, false, Lado::Meio, cor);
 
     let dir = DIR - 15.0;

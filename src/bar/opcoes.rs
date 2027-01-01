@@ -121,7 +121,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
             ]
         }
         7 => vec![
-            Grupo(vec![c("hide", "Recolher a barra (protege telas OLED)", "HideBar"), c("window", "Juntar com os menus do Photoshop", "MergeAppMenus")]), Nota("Recolhida, ela some por inteiro. Encoste o mouse no topo da tela para ela descer."),
+            Grupo(vec![c("hide", "Recolher a barra (protege telas OLED)", "HideBar"), c("window", "Juntar com os menus do Photoshop", "MergeAppMenus")]), Nota("Recolhida, ela some por inteiro."),
             Titulo("Lado esquerdo"), Grupo(vec![c("start", "Botão do Windows", "BarSystem"), c("apps", "Nome do app em uso", "BarAppName"), c("menu", "Menu Janela", "BarWindowMenu")]),
             Titulo("Relógio"), Grupo(vec![l("clock", "Data", C::Escolha("BarDate", &[("Completa", "Full"), ("Curta", "Short"), ("Nenhuma", "None")])), c("sun", "Formato de 12 horas", "Clock12"), c("timer", "Segundos", "ShowSeconds")]),
             Titulo("Tocando agora"), Grupo(vec![c("music", "Controles de música", "BarMedia"), c("cursor", "Abrir o painel ao passar o mouse", "MediaHover"), c("tag", "Título da música", "ShowMediaTitle"), t("align", "Máximo de letras", "MediaChars", 1.0, Nada)]),
@@ -141,7 +141,6 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
             if ajustes::sim("MiddleClickOpens") { mouse.push(k("window", "Abrir outra janela do programa, na dock", "Botão do meio")); }
             vec![
                 Titulo("Em qualquer lugar"), Grupo(vec![k("start", "Abrir o menu iniciar", "Windows ou Ctrl+Esc"), l("search", "Atalho da busca", C::Tecla("SearchHotkey")), l("mission", "Atalho do Mission Control", C::Tecla("MissionHotkey")), k("dock", "Mostrar ou esconder a barra do Windows", "Ctrl+Alt+B")]),
-                Nota("Para trocar os da busca e do Mission Control, clique neles e aperte as teclas. Backspace deixa sem atalho."),
                 Titulo("Com o Explorer fechado"), Grupo(vec![k("window", "Trocar de janela", "Alt+Tab"), k("close", "Fechar a janela marcada no Alt+Tab", "Q, W ou Delete"), k("mission", "Mission Control", "Win+Tab"), k("folder", "Abrir o MacFiles", "Win+E"), k("desktop", "Mostrar a área de trabalho", "Win+D"), k("hide", "Minimizar tudo e trazer de volta", "Win+M e Win+Shift+M"), k("window", "Encaixar a janela na tela", "Win+Setas"), k("window", "Levar a janela para a outra tela", "Win+Shift+← e →"), k("menu", "Colar algo copiado antes", "Win+V"), k("badge", "Emojis e símbolos", "Win+."), k("tasks", "Ferramentas do sistema", "Win+X"), k("search", "Buscar", "Win+S"), k("sliders", "Central de ações", "Win+A"), k("info", "Avisos e calendário", "Win+N"), k("dock", "Abrir um programa da dock", "Win+1 a Win+9"), k("outline", "Capturar um pedaço da tela", "Win+Shift+S"), k("gear", "Configurações do Windows", "Win+I")]),
                 Nota("Com o Explorer aberto, quem cuida destes é o Windows."),
                 Titulo("Na busca"), Grupo(vec![k("cursor", "Escolher um resultado", "↑ e ↓"), k("open", "Abrir o escolhido", "Enter"), k("folder", "Mostrar o arquivo na pasta", "Ctrl+Enter"), k("menu", "Ver mais opções", "Menu"), k("hide", "Limpar o texto ou fechar", "Esc")]),

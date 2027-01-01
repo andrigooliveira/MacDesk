@@ -174,7 +174,7 @@ unsafe fn entrar(n: usize, i: usize, teclado: bool) {
 pub unsafe fn escolher(itens: Vec<Item>) -> Fazer { unsafe { rodar(itens, None) } }
 /// Uma pergunta no meio da tela principal. Sem resposta a tempo, vale a segunda opcao: a pessoa pode nem estar vendo a tela.
 pub unsafe fn confirmar(icone: &'static str, titulo: &str, sim: &str, nao: &str, segundos: u64) -> bool {
-    let v = vec![Item { inativo: true, ..item(icone, titulo, false, Fazer::Nada) }, risco(), Item { ponta: "Enter".into(), ..item("", sim, false, Fazer::Sim) }, item("", nao, false, Fazer::Nada)];
+    let v = vec![Item { inativo: true, ..item(icone, titulo, false, Fazer::Nada) }, risco(), item("", sim, false, Fazer::Sim), item("", nao, false, Fazer::Nada)];
     matches!(unsafe { rodar(v, Some(Duration::from_secs(segundos))) }, Fazer::Sim)
 }
 unsafe fn rodar(itens: Vec<Item>, prazo: Option<Duration>) -> Fazer {

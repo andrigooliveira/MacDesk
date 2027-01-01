@@ -281,9 +281,9 @@ fn da_hora(d: &Dados) -> Vec<Bloco> {
 fn das_impressoras(d: &Dados) -> Vec<Bloco> {
     let mut q = b("", d.impressoras.iter().map(|p| {
         let nota = [if p.padrao { "Padrão".into() } else { String::new() }, if p.parada { "Parada ou desligada".into() } else { String::new() }, match p.fila { 0 => String::new(), 1 => "1 documento na fila".into(), n => format!("{n} documentos na fila") }].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
-        Linha { do_simbolo: Some(Ordem::Fila(p.nome.clone())), luz: p.padrao.then_some(VERDE), ..l("\u{E749}", p.nome.clone(), if p.padrao { Fim::Nada } else { Fim::Botao("Usar sempre") }, (!p.padrao).then(|| Ordem::Padrao(p.nome.clone()))).com(if nota.is_empty() { "Pronta".into() } else { nota }) }
+        Linha { do_simbolo: Some(Ordem::Fila(p.nome.clone())), luz: p.padrao.then_some(VERDE), ..l("\u{E749}", p.nome.clone(), Fim::Botao(if p.padrao { "Ver fila" } else { "Usar sempre" }), Some(if p.padrao { Ordem::Fila(p.nome.clone()) } else { Ordem::Padrao(p.nome.clone()) })).com(if nota.is_empty() { "Pronta".into() } else { nota }) }
     }).collect());
-    q.nota = if q.linhas.is_empty() { "Nenhuma impressora." } else { "Toque no desenho da impressora para ver a fila." }.into();
+    q.nota = if q.linhas.is_empty() { "Nenhuma impressora." } else { "" }.into();
     let mut v = vec![q, b("Adicionar", vec![l("\u{E710}", "Adicionar uma impressora", Fim::Botao("Procurar"), Some(Ordem::NovoPapel))])];
     if !d.impressoras.is_empty() { v.push(b("Remover", d.impressoras.iter().map(|p| l("", p.nome.clone(), Fim::Botao(if d.tirar_papel == p.nome { "Remover mesmo" } else { "Remover" }), Some(Ordem::TirarPapel(p.nome.clone())))).collect())); }
     v.push(b("No Windows", vec![fora("Mais opções de impressão", "\0printers")]));

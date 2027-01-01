@@ -181,7 +181,7 @@ fn bandeja(o_que: NOTIFY_ICON_MESSAGE) {
         let (h, grava) = com(|a| (a.anfitria, a.gravacao.is_some()));
         let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: h.h(), uID: 2, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: BANDEJA, ..Default::default() };
         n.hIcon = if grava { let v = com(|a| a.vermelho); let v = if v == 0 { bolinha() } else { v }; com(|a| a.vermelho = v); HICON(v as *mut _) } else { GetModuleHandleW(None).ok().and_then(|e| LoadIconW(Some(e.into()), PCWSTR(5 as *const u16)).ok()).unwrap_or_default() };
-        for (d, c) in n.szTip.iter_mut().zip(if grava { "Gravando. Clique para parar" } else { "MacSnap" }.encode_utf16()) { *d = c; }
+        for (d, c) in n.szTip.iter_mut().zip(if grava { "Parar gravação" } else { "MacSnap" }.encode_utf16()) { *d = c; }
         let _ = Shell_NotifyIconW(o_que, &n);
     }
 }

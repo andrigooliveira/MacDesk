@@ -98,7 +98,7 @@ pub fn rapidos(texto: &str, apps: &[App], usados: &[Achado]) -> Vec<(&'static st
     let q = simples(texto.trim());
     if q.is_empty() { return vec![]; }
     let mut r = vec![];
-    if let Some(v) = conta(texto) { r.push(("Resultado", achado(Tipo::Conta, numero(v, false), numero(v, true), "Enter copia o resultado"))); }
+    if let Some(v) = conta(texto) { r.push(("Resultado", achado(Tipo::Conta, numero(v, false), numero(v, true), "Calculadora"))); }
     r.extend(super::timer::achar(texto).into_iter().map(|a| ("Timer", a)));
     let mut v: Vec<(f32, &App)> = apps.iter().map(|a| (nota(&a.plano, &q).min(if a.mais.is_empty() { 99.0 } else { nota(a.mais, &q) + 4.0 }) - if usados.iter().any(|u| u.chave == a.a.chave) { 0.5 } else { 0.0 } + if a.desinstala() { 5.0 } else { 0.0 }, a)).filter(|a| a.0 < 50.0).collect();
     v.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.plano.len().cmp(&b.1.plano.len())));
