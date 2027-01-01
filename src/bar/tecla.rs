@@ -64,7 +64,7 @@ unsafe extern "system" fn tecla(c: i32, w: WPARAM, l: LPARAM) -> LRESULT {
 }
 /// Cada tecla, e se e para soltar.
 pub fn mandar(v: &[(VIRTUAL_KEY, bool)]) -> bool {
-    let t: Vec<INPUT> = v.iter().map(|(k, solta)| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: *k, dwFlags: if *solta { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) } | if [VK_LWIN, VK_RWIN, VK_RMENU].contains(k) { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) }, dwExtraInfo: NOSSA, ..Default::default() } } }).collect();
+    let t: Vec<INPUT> = v.iter().map(|(k, solta)| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: *k, dwFlags: if *solta { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) } | if [VK_LWIN, VK_RWIN, VK_RMENU, VK_INSERT].contains(k) { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) }, dwExtraInfo: NOSSA, ..Default::default() } } }).collect();
     unsafe { SendInput(&t, size_of::<INPUT>() as i32) as usize == t.len() }
 }
 /// O texto como se fosse digitado, letra por letra.

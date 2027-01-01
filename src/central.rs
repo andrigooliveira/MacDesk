@@ -180,7 +180,7 @@ impl Central {
     }
 }
 /// Um icone do proprio programa, no tamanho exato.
-fn figura(icone: usize, px: i32) -> Option<Vec<u8>> {
+pub fn figura(icone: usize, px: i32) -> Option<Vec<u8>> {
     unsafe {
         let i = LoadImageW(Some(GetModuleHandleW(None).ok()?.into()), PCWSTR(icone as *const u16), IMAGE_ICON, px, px, LR_DEFAULTCOLOR).ok()?;
         let i = HICON(i.0);

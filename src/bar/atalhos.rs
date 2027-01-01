@@ -48,7 +48,7 @@ impl Olho {
         let repete = self.engolidas.contains(&k.0);
         let ato = if self.alterna && m.alt {
             match k { VK_ESCAPE => { self.alterna = false; Some(Ato::Desistir) } VK_LEFT | VK_UP => Some(Ato::Andar(-1)), VK_RIGHT | VK_DOWN => Some(Ato::Andar(1)), VK_TAB => Some(Ato::Andar(if m.shift { -1 } else { 1 })), VK_Q | VK_W | VK_DELETE if !m.ctrl && !m.win => Some(Ato::Encerrar), _ => None }
-        } else { self.alterna = false; if vale || k == VK_I { qual(k, m) } else { None } };
+        } else { self.alterna = false; if vale || k == VK_I || matches!(k.0, 0x31..=0x39) { qual(k, m) } else { None } };
         let Some(a) = ato else { self.engolidas.retain(|e| *e != k.0); return Vez::Segue };
         if !repete { self.engolidas.push(k.0); }
         match a { Ato::Andar(_) => self.alterna = true, Ato::Som(_) => {} _ if repete => return Vez::Some, _ => {} }
@@ -161,6 +161,9 @@ mod testes {
         assert_eq!(o.ver(VK_I, false, win, false), Vez::Faz(Ato::Ajustes));
         assert_eq!(o.ver(VK_I, true, win, false), Vez::Some);
         assert_eq!(o.ver(VK_E, false, win, false), Vez::Segue);
+        // Os numeros seguem a nossa dock, e nao a barra dele.
+        assert_eq!(o.ver(VK_3, false, win, false), Vez::Faz(Ato::Fixo(3)));
+        assert_eq!(o.ver(VK_3, true, win, false), Vez::Some);
         for m in [Junto::default(), Junto { win: true, ctrl: true, ..Default::default() }, Junto { win: true, shift: true, ..Default::default() }] { assert_eq!(o.ver(VK_I, false, m, false), Vez::Segue); }
     }
     #[test] fn so_vale_sem_o_explorer() {

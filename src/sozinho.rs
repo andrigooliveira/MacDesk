@@ -63,8 +63,32 @@ fn sem_tocos() {
 }
 pub fn abrir_explorer() -> bool {
     if ha_explorer() { return true; }
+    devolver_a_frente();
     let e = crate::bar::programas::explorer();
     std::process::Command::new(e).spawn().is_ok() && esperar(Duration::from_secs(15), ha_explorer)
+}
+/// Ao nascer, ele poe a area de trabalho dele na frente de tudo, e a nossa sobe junto. A frente volta a quem estava nela.
+fn devolver_a_frente() {
+    use crate::bar::programas::{e_programa, minimizada};
+    use windows::Win32::UI::Input::KeyboardAndMouse::*;
+    let frente = || unsafe { GetForegroundWindow().0 as isize };
+    let f = frente();
+    let mut antes = e_programa(f).then_some(f);
+    std::thread::spawn(move || {
+        let q = Instant::now();
+        while q.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(15));
+            let f = frente();
+            if e_programa(f) { antes = Some(f); continue; }
+            if !matches!(crate::files::alheias::classe(f).as_str(), "Progman" | "WorkerW" | "MacDesk.Area") { continue; }
+            // Foi a pessoa quem pediu a area de trabalho.
+            if unsafe { [VK_LBUTTON, VK_RBUTTON, VK_LWIN, VK_RWIN].iter().any(|k| GetAsyncKeyState(k.0 as i32) < 0) } { return; }
+            let Some(n) = antes.take_if(|n| crate::files::alheias::viva(*n) && !minimizada(*n)) else { return };
+            // Depois de a nossa area subir, ou ela desfaria isto.
+            std::thread::sleep(Duration::from_millis(60));
+            if !e_programa(frente()) { crate::files::alheias::na_frente(n); }
+        }
+    });
 }
 const CALMA: Duration = Duration::from_secs(12);
 /// Ha quanto tempo o Explorer da barra esta aberto.

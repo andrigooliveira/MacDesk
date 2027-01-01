@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod bar; mod casa; mod central; mod casco; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sistema;
+mod ajustar; mod ajustes; mod andamento; mod atualizar; mod instalador; mod instalar; mod bar; mod casa; mod central; mod casco; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sistema;
 mod sozinho; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;
@@ -27,6 +27,13 @@ fn main() {
     /// O que se pode pedir ao MacTV: um cenario, pelo numero, ou uma das janelas.
     fn da_tv(a: &[&str]) -> Option<Tv> { match a { ["--tv"] => Some(Tv::Mostrar), ["--cenario", n] => n.parse().ok().map(Tv::Ir), ["--cenarios"] => Some(Tv::Cenarios), ["--widget"] => Some(Tv::Widget), _ => None } }
     match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
+        // Baixado como MacDesk-Instalador.exe, ele se apresenta como instalador.
+        [] if std::env::current_exe().is_ok_and(|p| p.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase().contains("instalador"))) => instalador::abrir(false),
+        ["--remover"] => instalador::abrir(true),
+        // O que o instalador pede ao programa ja no lugar dele.
+        ["--estrear"] => instalar::estrear(),
+        ["--esquecer"] => instalar::esquecer(),
+        ["--foto-instalador", destino] => instalador::fotos(destino),
         [] | ["--ligar"] => casa::abrir(Pedido::Area(Area::Ligar), None),
         // Junto com o Windows: so o que a pessoa deixou ligado.
         ["--iniciar"] => casa::abrir(Pedido::Tudo, None),

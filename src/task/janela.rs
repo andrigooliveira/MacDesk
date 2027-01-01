@@ -535,7 +535,7 @@ unsafe fn menu_da_bandeja(h: HWND) {
         match escolher(v) { Fazer::Escolha(1) => mostrar(h), Fazer::Escolha(n @ (3 | 4)) => { if let Some(j) = da(h) { j.mandar(if n == 3 { Cmd::LiberarRam } else { Cmd::VerVram }); } } Fazer::Escolha(6) => { let _ = PostMessageW(Some(h), SAIR, WPARAM(0), LPARAM(0)); } _ => {} }
     }
 }
-unsafe fn mostrar(h: HWND) { unsafe { let _ = ShowWindow(h, if IsIconic(h).as_bool() { SW_RESTORE } else { SW_SHOW }); let _ = SetForegroundWindow(h); } }
+unsafe fn mostrar(h: HWND) { unsafe { let _ = ShowWindow(h, if IsIconic(h).as_bool() { SW_RESTORE } else { SW_SHOW }); crate::files::alheias::na_frente(h.0 as isize); } }
 
 unsafe fn cumprir(h: HWND) {
     unsafe {
@@ -547,7 +547,7 @@ unsafe fn cumprir(h: HWND) {
                 Depois::Minimizar => { let _ = ShowWindow(h, SW_MINIMIZE); }
                 Depois::Maximizar => { let _ = ShowWindow(h, if IsZoomed(h).as_bool() { SW_RESTORE } else { SW_MAXIMIZE }); }
                 Depois::Fechar => { let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0)); }
-                Depois::Frente(j) => { let j = HWND(j as *mut _); if IsIconic(j).as_bool() { let _ = ShowWindowAsync(j, SW_RESTORE); } let _ = SetForegroundWindow(j); }
+                Depois::Frente(j) => { let j = HWND(j as *mut _); if IsIconic(j).as_bool() { let _ = ShowWindowAsync(j, SW_RESTORE); } crate::files::alheias::na_frente(j.0 as isize); }
                 Depois::Topo(t) => { let _ = SetWindowPos(h, Some(if t { HWND_TOPMOST } else { HWND_NOTOPMOST }), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); }
                 Depois::Balao(t) => { let d = da(h).map(|j| j.dica.clone()).unwrap_or_default(); icone_da_bandeja(h, NIM_MODIFY, &d, Some(&t)); }
                 Depois::Dica(d) => icone_da_bandeja(h, NIM_MODIFY, &d, None),

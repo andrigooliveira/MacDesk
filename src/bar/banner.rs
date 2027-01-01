@@ -18,7 +18,7 @@ const QUADRO: usize = 1; const FIM: usize = 2;
 /// Quanto cada um fica, e quanto ainda fica depois que o mouse sai.
 const FICA: u32 = 6000; const RESTO: u32 = 2000;
 #[derive(Clone)]
-enum De { Central(u32, String), Balao(Sinal), Nada }
+enum De { Central(u32, String), Balao(Sinal), /** Ha uma versao nova do MacDesk. */ Versao, Nada }
 #[derive(Clone)]
 struct Faixa { nome: String, titulo: String, corpo: String, icone: Option<Arc<Icone>>, simbolo: &'static str, de: De }
 thread_local! { static VISTAS: RefCell<Vec<(Jan, f32)>> = const { RefCell::new(vec![]) }; }
@@ -89,6 +89,14 @@ pub fn balao(s: Option<Sinal>, nome: String, titulo: String, texto: String, tipo
     mostrar(Faixa { nome, titulo, corpo, icone: s.as_ref().and_then(|s| s.figura.clone()), simbolo, de: s.map_or(De::Nada, De::Balao) });
 }
 
+/// Num jogo ou filme em tela cheia, o aviso nao apareceria.
+pub fn ocupada() -> bool { crate::snap::tomada::monitores().iter().any(|m| programas::tela_cheia(m.area, &programas::abertas())) || nao_perturbe() }
+pub fn atualizacao(versao: &str) {
+    soar("");
+    let icone = std::env::current_exe().ok().and_then(|e| icones::ler(&e.display().to_string(), "MacDesk", 64));
+    mostrar(Faixa { nome: "MacDesk".into(), titulo: "Atualização disponível".into(), corpo: format!("A versão {versao} está pronta para instalar."), icone, simbolo: "\u{E896}", de: De::Versao });
+}
+
 // ---- Na tela ----
 
 fn altura(linhas: usize) -> f32 { 24.0 + 16.0 + 19.0 + linhas as f32 * LINHA }
@@ -130,7 +138,8 @@ impl Cartao {
             (De::Central(id, app), a) => { let (id, app) = (*id, app.clone()); crate::casco::em_outra_linha(move || { avisos::tirar(&[id]); if a == A::Abrir { abrir_programa(app); } }); }
             (De::Balao(s), A::Abrir) => bandeja::clicar(s, RECT::default(), &[bandeja::BALAO_CLICADO]),
             (De::Balao(s), A::Tirar) => bandeja::dizer(s, &[bandeja::BALAO_SUMIU]),
-            (De::Nada, _) => {}
+            (De::Versao, A::Abrir) => crate::atualizar::perguntar(),
+            (De::Versao | De::Nada, _) => {}
         }
         self.sair(j);
     }

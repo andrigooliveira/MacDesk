@@ -12,8 +12,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::PCWSTR;
 
-/// As duas ultimas sao as do MacDesk.
-const ABAS: [(&str, &str); 11] = [("Geral", "gear"), ("Iniciar", "start"), ("Visual do iniciar", "plate"), ("Dock", "dock"), ("Visual da dock", "palette"), ("Uso da dock", "cursor"), ("Barra", "menu"), ("Visual da barra", "brush"), ("Atalhos", "keyboard"), ("Área de trabalho", "desktop"), ("Módulos", "apps")];
+/// As tres ultimas sao as do MacDesk.
+const ABAS: [(&str, &str); 12] = [("Geral", "gear"), ("Iniciar", "start"), ("Visual do iniciar", "plate"), ("Dock", "dock"), ("Visual da dock", "palette"), ("Uso da dock", "cursor"), ("Barra", "menu"), ("Visual da barra", "brush"), ("Atalhos", "keyboard"), ("Área de trabalho", "desktop"), ("Módulos", "apps"), ("Atualização", "restart")];
 const DO_BAR: usize = 9;
 const CORES: [(&str, u32); 8] = [("Automática", 0), ("Preto", 0xFF000000), ("Branco", 0xFFFFFFFF), ("Azul", 0xFF0A84FF), ("Roxo", 0xFFBF5AF2), ("Rosa", 0xFFFF375F), ("Laranja", 0xFFFF9F0A), ("Verde", 0xFF30D158)];
 const VELOZ: [(&str, f32); 4] = [("Suave", 500.0), ("Normal", 300.0), ("Rápida", 200.0), ("Relâmpago", 120.0)];
@@ -27,7 +27,7 @@ fn valor_da_cor(c: &str, n: usize) -> String { match n { 0 => "Auto".into(), 1 =
 const DOCK: &[&str] = &["IconSize", "Magnification", "Spacing", "Thickness", "EndSpace", "EdgeGap", "CornerRadius", "Reach", "Blur", "ShelfOpacity", "ShelfColor", "ShowShelfBorder", "Indicator", "IndicatorColor", "IconPlate", "DimClosed", "ShowDivider"];
 const DOCK_RESTO: &[&str] = &["DockHiding", "IconPack", "Alignment", "ShowStart", "ShowTrash", "ShowRunning", "ShowNames", "ShowBadges", "DockEverywhere", "ShowWithStart", "SlideTime", "HideDelay", "ClickActive", "MiddleClickOpens", "Bounce", "LockDock", "WindowPreviews", "PreviewDelay", "WindowPeek", "PeekDelay", "Genie", "GenieOpenTime", "GenieMinimizeTime", "GenieCloseTime"];
 const BARRA: &[&str] = &["BarHeight", "BarScale", "BarSpacing", "BarEnds", "BarColor", "BarOpacity", "BarBlur", "BarLine", "BarInk"];
-const BARRA_RESTO: &[&str] = &["HideBar", "MergeAppMenus", "ShowTray", "ShowBluetooth", "ShowSearch", "ShowControlCenter", "ShowMediaTitle", "ShowSeconds", "BarSystem", "BarAppName", "BarWindowMenu", "BarNetwork", "BarVolume", "BarBattery", "BarMedia", "MediaHover", "MediaChars", "IslandNotices", "IslandMic", "BarDate", "Clock12"];
+const BARRA_RESTO: &[&str] = &["HideBar", "MergeAppMenus", "ShowTray", "ShowBluetooth", "ShowSearch", "ShowControlCenter", "ShowMediaTitle", "ShowSeconds", "BarSystem", "BarAppName", "BarEditMenu", "BarGoMenu", "BarWindowMenu", "BarNetwork", "BarVolume", "BarBattery", "BarMedia", "MediaHover", "MediaChars", "IslandNotices", "IslandMic", "BarDate", "Clock12"];
 const INICIO: &[&str] = &["StartColumns", "StartHeight", "StartIcon", "StartSpacing", "StartNames", "StartText", "StartColor", "StartOpacity", "StartCorner", "StartFade"];
 const INICIO_RESTO: &[&str] = &["StartPlace", "StartPage", "StartList", "StartRecents", "StartRecentCount", "StartAccount", "StartHome", "StartDocuments", "StartDownloads", "StartGear", "StartPower"];
 const VIDRO: &[&str] = &["GlassTint", "GlassBlur", "GlassDepth", "GlassBezel", "GlassDispersion"];
@@ -50,7 +50,7 @@ fn aplicar_modelo(de: De, n: usize) { ajustes::zerar(match de { De::Dock => DOCK
 // ---- As linhas de cada secao ----
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum F { Comeca, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Area, VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa }
+enum F { Comeca, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Area, VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa, Versao }
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ac { Busca, Limpa, Chave(&'static str), Escolha(&'static str, usize), Cor(&'static str, usize), Trilho(&'static str), Veloz(usize), Tecla(&'static str), Faz(F) }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -113,7 +113,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
         }
         6 => vec![
             Grupo(vec![c("Recolher a barra (protege telas OLED)", "HideBar"), c("Juntar com os menus do Photoshop", "MergeAppMenus")]),
-            Titulo("Lado esquerdo"), Grupo(vec![c("Botão do Windows", "BarSystem"), c("Nome do app em uso", "BarAppName"), c("Menu Janela", "BarWindowMenu")]),
+            Titulo("Lado esquerdo"), Grupo(vec![c("Botão do Windows", "BarSystem"), c("Nome do app em uso", "BarAppName"), c("Menu Editar", "BarEditMenu"), c("Menu Ir", "BarGoMenu"), c("Menu Janela", "BarWindowMenu")]),
             Titulo("Relógio"), Grupo(vec![l("Data", C::Escolha("BarDate", &[("Completa", "Full"), ("Curta", "Short"), ("Nenhuma", "None")])), c("Formato de 12 horas", "Clock12"), c("Segundos", "ShowSeconds")]),
             Titulo("Tocando agora"), Grupo(vec![c("Controles de música", "BarMedia"), c("Abrir o painel ao passar o mouse", "MediaHover"), c("Título da música", "ShowMediaTitle"), t("Máximo de letras", "MediaChars", 1.0, Nada)]),
             Titulo("Também na ilha"), Grupo(vec![c("Avisos de volume, bateria e fones", "IslandNotices"), c("Programa que usa o microfone", "IslandMic")]),
@@ -127,6 +127,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
             Titulo("Textos e ícones"), Grupo(vec![l("Cor", C::Cor("BarInk"))]),
         ],
         9 => vec![Grupo(vec![l("Usar no lugar da área de trabalho do Windows", C::Liga(s.area, F::Area)), c("Manter o Explorer do Windows fechado", "CloseExplorer"), c("Mostrar os avisos dos programas na tela", "ToastBanners")])],
+        11 => { let (t, b) = crate::atualizar::nos_ajustes(); vec![Grupo(vec![l("Versão", C::Texto(env!("CARGO_PKG_VERSION"))), l(&t, b.map_or(C::Texto(""), |b| C::Botoes(vec![(b, F::Versao)])))])] }
         10 => {
             let com = |n: &str, m: &'static str| l(n, C::Liga(s.liga(m), F::Liga(m)));
             let abre = |n: &'static str| l(n, C::Botoes(vec![("Abrir", F::Abre(n))]));
@@ -254,6 +255,7 @@ impl Opcoes {
     }
     fn faz(&mut self, j: Jan, f: F) {
         match f {
+            F::Versao => crate::atualizar::agir(),
             F::Comeca => { casa::ligar("bar", !self.s.comeca); self.s = Sabe::ler(); }
             F::Liga(m) => { casa::ligar(m, !self.s.liga(m)); self.s = Sabe::ler(); }
             F::Area => { casa::pedir(Pedido::Area(if self.s.area { crate::janela::Pedido::Desligar } else { crate::janela::Pedido::Ligar })); self.s.area = !self.s.area; }

@@ -396,7 +396,7 @@ pub fn abrir(caminho: Option<String>, fora: bool) -> Result<()> {
         }
         if !pronta { let _ = DestroyWindow(h); return Ok(()); }
         let _ = ShowWindow(h, if fora { SW_SHOWNOACTIVATE } else { SW_SHOW });
-        if !fora { let _ = SetForegroundWindow(h); }
+        if !fora { crate::files::alheias::na_frente(h.0 as isize); }
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); }
         Ok(())

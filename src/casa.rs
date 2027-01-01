@@ -98,6 +98,7 @@ pub fn abrir(p: Pedido, ensaio: Ensaio) {
         if NO_LUGAR.load(SeqCst) { crate::sozinho::abrir_os_do_inicio(); }
         if !ligado("bar") && p != Pedido::Bar { bar::original::sobrou(); }
         atender(p);
+        crate::atualizar::ligar();
         if VIVOS.load(SeqCst) == 0 { return; }
         SetTimer(Some(h), ALIVIAR, 10_000, None);
         let mut m = MSG::default();

@@ -101,7 +101,7 @@ impl Jan {
     pub fn por(self, r: RECT) { adiar(move || { unsafe { let _ = SetWindowPos(self.h(), None, r.left, r.top, larg(r), alt(r), SWP_NOZORDER | SWP_NOACTIVATE); } self.redesenhar(); }); }
     /// De 0 a 1; so nos paineis.
     pub fn forca(self, f: f32) { if let Some(c) = self.caixa() { c.forca.set((f.clamp(0.0, 1.0) * 255.0) as u8); self.redesenhar(); } }
-    pub fn mostrar(self, foco: bool) { unsafe { let _ = ShowWindow(self.h(), if foco { SW_SHOW } else { SW_SHOWNOACTIVATE }); if foco { let _ = SetForegroundWindow(self.h()); let _ = SetFocus(Some(self.h())); } } }
+    pub fn mostrar(self, foco: bool) { unsafe { let _ = ShowWindow(self.h(), if foco { SW_SHOW } else { SW_SHOWNOACTIVATE }); if foco { if !SetForegroundWindow(self.h()).as_bool() || GetForegroundWindow() != self.h() { crate::files::alheias::na_frente(self.0); } let _ = SetFocus(Some(self.h())); } } }
     pub fn cloaca(self, sim: bool) { let v = windows::core::BOOL::from(sim); unsafe { let _ = DwmSetWindowAttribute(self.h(), DWMWA_CLOAK, &v as *const _ as *const _, 4); } }
     /// Muda a escala do que e desenhado; quem chama acerta o tamanho.
     pub fn escala(self, k: f32) { if let Some(c) = self.caixa() { c.k.set(k); } }

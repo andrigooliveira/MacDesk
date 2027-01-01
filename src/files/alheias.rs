@@ -31,21 +31,74 @@ pub fn apagar(n: isize, sim: bool) -> bool {
     }
 }
 pub fn apagada(n: isize) -> bool { unsafe { let (mut a, mut f) = (255u8, LAYERED_WINDOW_ATTRIBUTES_FLAGS(0)); GetWindowLongPtrW(h(n), GWL_EXSTYLE) & WS_EX_LAYERED.0 as isize != 0 && GetLayeredWindowAttributes(h(n), None, Some(&mut a), Some(&mut f)).is_ok() && f.contains(LWA_ALPHA) && a == 0 } }
-/// Traz para a frente mesmo com outro programa ativo.
-pub fn na_frente(n: isize) {
+fn topo(n: isize) -> bool { unsafe { GetWindowLongPtrW(h(n), GWL_EXSTYLE) & WS_EX_TOPMOST.0 as isize != 0 } }
+/// A de cima entre as comuns: a que tem o teclado pode estar encoberta por outra.
+fn em_cima(n: isize) -> bool { topo(n) || de_cima().into_iter().find(|x| !topo(*x) && crate::bar::programas::e_programa(*x) && !crate::bar::programas::minimizada(*x)).is_none_or(|x| x == n || unsafe { GetAncestor(h(x), GA_ROOTOWNER).0 as isize } == n) }
+/// So passa a frente quem recebeu a ultima entrada: um movimento de zero pixel resolve.
+pub fn ganhar_a_vez() { unsafe { mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, 0); } }
+fn erguer(n: isize) {
     unsafe {
         let ativa = GetForegroundWindow();
-        if ativa == h(n) { return; }
-        let (outra, eu) = (GetWindowThreadProcessId(ativa, None), GetCurrentThreadId());
-        let junta = outra != 0 && outra != eu && AttachThreadInput(eu, outra, true).as_bool();
-        let _ = BringWindowToTop(h(n));
-        let _ = SetForegroundWindow(h(n));
-        if junta { let _ = AttachThreadInput(eu, outra, false); }
-        if GetForegroundWindow() == h(n) { return; }
-        // So passa a frente quem recebeu a ultima entrada: um movimento de zero pixel resolve.
-        mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, 0);
-        let _ = SetForegroundWindow(h(n));
+        if ativa != h(n) {
+            ganhar_a_vez();
+            let _ = SetForegroundWindow(h(n));
+            if GetForegroundWindow() != h(n) {
+                let (outra, eu) = (GetWindowThreadProcessId(ativa, None), GetCurrentThreadId());
+                let junta = outra != 0 && outra != eu && !IsHungAppWindow(ativa).as_bool() && AttachThreadInput(eu, outra, true).as_bool();
+                let _ = BringWindowToTop(h(n));
+                let _ = SetForegroundWindow(h(n));
+                if junta { let _ = AttachThreadInput(eu, outra, false); }
+            }
+        }
+        if !em_cima(n) { let _ = SetWindowPos(h(n), Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS); }
     }
+}
+/// O ultimo pedido de passar a frente: um novo cancela as conferencias do anterior.
+static VEZ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// Traz para a frente mesmo com outro programa ativo. O Windows pode negar, ou so cumprir depois: confere e insiste, a menos que a pessoa ja tenha ido para outra janela.
+pub fn na_frente(n: isize) {
+    use std::sync::atomic::Ordering::SeqCst;
+    let antes = unsafe { GetForegroundWindow().0 as isize };
+    // Um menu ou painel nosso, que se fecha agora: qualquer uma pode ter ficado no lugar dele.
+    let passa = !crate::bar::programas::e_programa(antes);
+    let vez = VEZ.fetch_add(1, SeqCst) + 1;
+    erguer(n);
+    std::thread::spawn(move || for (i, ms) in [60u64, 120, 250, 500].into_iter().enumerate() {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+        let agora = unsafe { GetForegroundWindow().0 as isize };
+        if VEZ.load(SeqCst) != vez || !viva(n) || !passa && ![n, antes, 0].contains(&agora) { return; }
+        // Ainda voltando de minimizada.
+        if crate::bar::programas::minimizada(n) { continue; }
+        if agora == n && em_cima(n) { if i > 0 { return; } continue; }
+        if i < 2 { erguer(n); } else { unsafe { SwitchToThisWindow(h(n), true); } }
+    });
+}
+/// Um programa vai abrir: quem ele abrir pode passar a frente. Se o Windows nao deixar, a janela nova vem por aqui.
+/// Para se a pessoa clicar ou for para outra janela enquanto ele carrega.
+pub fn esperar_nova() {
+    use crate::bar::programas::{e_programa, minimizada};
+    let (mut antes, sabidas) = (unsafe { GetForegroundWindow().0 as isize }, de_cima().into_iter().filter(|n| e_programa(*n)).collect::<Vec<_>>());
+    ganhar_a_vez();
+    unsafe { let _ = AllowSetForegroundWindow(ASFW_ANY); }
+    std::thread::spawn(move || {
+        let comeco = std::time::Instant::now();
+        while comeco.elapsed().as_secs() < 15 {
+            std::thread::sleep(std::time::Duration::from_millis(80));
+            let agora = unsafe { GetForegroundWindow().0 as isize };
+            // O iniciar, o menu ou o Executar se fechou: vale quem ficou no lugar.
+            if agora != antes && agora != 0 && !e_programa(antes) { antes = agora; }
+            let nova = de_cima().into_iter().find(|n| !sabidas.contains(n) && e_programa(*n) && !minimizada(*n));
+            if let Some(n) = nova {
+                // Um instante para ela vir sozinha.
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                let f = unsafe { GetForegroundWindow().0 as isize };
+                if viva(n) && (f == n && !em_cima(n) || f != n && (f == antes || f == 0 || !e_programa(f))) { na_frente(n); }
+                return;
+            }
+            let clicou = comeco.elapsed().as_millis() > 500 && unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(1) } < 0;
+            if clicou || agora != antes && agora != 0 && sabidas.contains(&agora) { return; }
+        }
+    });
 }
 pub fn programa(n: isize) -> Option<String> { std::path::Path::new(&programa_inteiro(n)?).file_stem().map(|n| n.to_string_lossy().to_lowercase()) }
 pub fn programa_inteiro(n: isize) -> Option<String> {

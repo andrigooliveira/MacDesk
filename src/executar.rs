@@ -125,7 +125,7 @@ fn rodar(c: &str, admin: bool) -> String {
     let casa = std::env::var("USERPROFILE").unwrap_or_default();
     let (fa, fr, fc) = (largo(&a), largo(&resto), largo(&casa));
     unsafe {
-        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        crate::files::alheias::esperar_nova();
         let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: if admin { w!("runas") } else { PCWSTR::null() }, lpFile: PCWSTR(fa.as_ptr()), lpParameters: PCWSTR(fr.as_ptr()), lpDirectory: PCWSTR(fc.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
         let Err(e) = crate::sozinho::com_socorro(&a, || ShellExecuteExW(&mut i)) else { return String::new() };
         match WIN32_ERROR(e.code().0 as u32 & 0xFFFF) {

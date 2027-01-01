@@ -78,6 +78,21 @@ pub fn recentes() -> Vec<Lugar> {
     }
     r
 }
+/// So as pastas, pela mesma lista e sem buscar figuras.
+pub fn pastas_recentes() -> Vec<Lugar> {
+    if !ajustes::sim("Recents") { return vec![]; }
+    let Some(p) = casco::pasta_conhecida(&FOLDERID_Recent) else { return vec![] };
+    let mut v: Vec<_> = std::fs::read_dir(p).into_iter().flatten().flatten().filter(|a| a.path().extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk"))).filter_map(|a| Some((a.metadata().ok()?.modified().ok()?, a.path()))).collect();
+    v.sort_by(|a, b| b.0.cmp(&a.0));
+    let mut r: Vec<Lugar> = vec![];
+    for (_, a) in v.into_iter().take(60) {
+        let Some(c) = alvo(&a) else { continue };
+        if c.len() < 4 || c.as_bytes()[1] != b':' || r.iter().any(|l| l.caminho.eq_ignore_ascii_case(&c)) || !Path::new(&c).is_dir() { continue; }
+        r.push(da_pasta(&c));
+        if r.len() == 8 { break; }
+    }
+    r
+}
 pub fn usado(c: &str) { let t = largo(c); unsafe { SHAddToRecentDocs(SHARD_PATHW.0 as u32, Some(t.as_ptr() as *const _)); } }
 fn texto(chave: &str, nome: &str) -> Option<String> { let (mut b, mut n) = ([0u16; 1024], 2048u32); unsafe { RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(chave), &HSTRING::from(nome), RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_ok().then(|| de_largo(&b)) } }
 /// Nuvens que se registram ao lado de "Este computador": Dropbox, OneDrive e outras.

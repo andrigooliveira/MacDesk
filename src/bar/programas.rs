@@ -143,6 +143,7 @@ pub fn abrir(chave: &str) {
     if chave == LIXEIRA { return crate::casco::abrir("shell:RecycleBinFolder"); }
     let p = Path::new(chave);
     let troca = p.parent().map(|d| d.join("Update.exe")).filter(|u| chave.contains(":\\") && !p.is_file() && u.is_file());
+    if troca.is_some() || !crate::sozinho::so() { crate::files::alheias::esperar_nova(); }
     let _ = match troca { Some(u) => std::process::Command::new(u).arg("--processStart").arg(p.file_name().unwrap_or_default()).spawn(), None if crate::sozinho::so() => return crate::casco::abrir(&if chave.contains(":\\") { chave.into() } else { format!("shell:AppsFolder\\{chave}") }), None => std::process::Command::new(explorer()).raw(&if chave.contains(":\\") { chave.into() } else { format!("shell:AppsFolder\\{chave}") }).spawn() };
 }
 trait Cru { fn raw(&mut self, a: &str) -> &mut Self; }

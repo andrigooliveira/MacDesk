@@ -18,6 +18,12 @@ Ela **cobre** a área de trabalho do Windows, sem esconder nem mudar nada nela. 
 - MacSnap dentro, reescrito: captura de área, janela, tela, rolagem e texto, gravação e editor.
 - MacFiles dentro, reescrito: pastas em guias, busca, zip, Espiar, e as janelas de Abrir e Salvar dos outros programas.
 
+## Instalar
+
+Baixe `MacDesk-Instalador.exe` na página de versões. Ele instala na conta da pessoa, sem pedir administrador, e sai por Aplicativos instalados.
+
+O MacDesk busca versão nova a cada hora e só atualiza quando a pessoa pede, pela barra, pelo aviso ou em Ajustes > MacDesk > Atualização. Enquanto este repositório for privado, a busca usa o `gh` já entrado na conta. Como publicar: [notas/publicar.md](notas/publicar.md).
+
 ## Usar
 
 `MacDesk.exe` liga, e passa a abrir com o Windows. `MacDesk.exe --sair` fecha tudo sem mudar as escolhas. `MacDesk.exe --desligar` desliga a área de trabalho, assim como "Voltar à área do Windows" no botão direito e a chave em Ajustes > Módulos do MacBar.

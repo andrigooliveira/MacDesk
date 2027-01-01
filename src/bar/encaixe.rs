@@ -61,11 +61,11 @@ fn levar(r: RECT, de: RECT, para: RECT) -> RECT {
 /// Onde a janela estava solta, e onde ela ficou depois da ultima seta.
 #[derive(Clone, Copy)]
 struct Antes { solta: Option<RECT>, posta: Option<(Lugar, RECT)> }
-pub enum Pedido { Seta(Seta), Tela(i32) }
+pub enum Pedido { Seta(Seta), Tela(i32), /** Direto para esta parte da tela. */ Parte(i32, i32), Solta }
 /// Numa linha so: um pedido depois do outro, e um programa travado nao para os nossos.
-pub fn pedir(p: Pedido) {
+pub fn pedir(p: Pedido) { pedir_em(unsafe { GetForegroundWindow().0 as isize }, p); }
+pub fn pedir_em(n: isize, p: Pedido) {
     static LINHA: OnceLock<Sender<(isize, Pedido)>> = OnceLock::new();
-    let n = unsafe { GetForegroundWindow().0 as isize };
     let _ = LINHA.get_or_init(|| {
         let (manda, r) = mpsc::channel();
         crate::casa::linha("bar", move || {
@@ -95,6 +95,8 @@ fn mexer(n: isize, p: Pedido, v: &mut HashMap<isize, Antes>) {
     let areas: Vec<RECT> = telas.iter().map(|m| m.area).collect();
     let (para, tela) = match p {
         Pedido::Tela(l) => match vizinha(&areas, aqui, l, true) { Some(t) => (agora, t), None => return },
+        Pedido::Parte(c, f) => (Lugar::Parte(c, f), aqui),
+        Pedido::Solta => { if agora == Lugar::Solta { return; } (Lugar::Solta, aqui) }
         Pedido::Seta(s) => match decidir(agora, s) {
             Vai::Nada => return,
             Vai::Minimiza => { if baixa { programas::minimizar(n); } return; }

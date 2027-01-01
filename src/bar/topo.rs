@@ -6,7 +6,7 @@ use super::icones::{self, Icone};
 use super::painel::{self, Qual};
 use super::estado::{Cor, Nota};
 use super::microfone::Quem;
-use super::{CASA, ajustes, desenhos, faixa, programas, timer, vidro};
+use super::{CASA, ajustes, desenhos, encaixe, faixa, programas, timer, vidro};
 use crate::files::alheias::{self, classe};
 use crate::janela::Fazer;
 use crate::json::J;
@@ -31,7 +31,7 @@ use windows::core::w;
 
 /// O que ha na barra. O sinal e a posicao dele na lista da bandeja.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Q { Janelas, App, Janela, Recolhe, Sinal(usize), Bateria, Som, Dentes, Rede, Busca, Central, Relogio, Ilha, Toca(Toque), Pausa, Cancela }
+pub enum Q { Janelas, App, Editar, Ir, Janela, Recolhe, Sinal(usize), Bateria, Som, Dentes, Rede, Busca, Central, Relogio, /** Ha versao nova. */ Versao, Ilha, Toca(Toque), Pausa, Cancela }
 
 // ---- Medidas ----
 
@@ -121,7 +121,9 @@ impl Cena {
             x += 13.0 + p * 2.0;
         }
         if sim("BarAppName") && !self.junta { let l = d.medida(&self.nome, 13.0, true).ceil().min(260.0); let i = caixa(x, l, Q::App); d.texto(&self.nome, area(i, 0.0, l + 1.0, h), 13.0, true, Lado::Esq, texto); x += l + p * 2.0; }
-        if sim("BarWindowMenu") && !self.junta { let l = d.medida("Janela", 13.0, false).ceil(); let i = caixa(x, l, Q::Janela); d.texto("Janela", area(i, 0.0, l + 1.0, h), 13.0, false, Lado::Esq, texto); x += l + p * 2.0; }
+        for (liga, nome, q) in [("BarEditMenu", "Editar", Q::Editar), ("BarGoMenu", "Ir", Q::Ir), ("BarWindowMenu", "Janela", Q::Janela)] {
+            if sim(liga) && !self.junta { let l = d.medida(nome, 13.0, false).ceil(); let i = caixa(x, l, q); d.texto(nome, area(i, 0.0, l + 1.0, h), 13.0, false, Lado::Esq, texto); x += l + p * 2.0; }
+        }
         let esquerda = x;
 
         // Da direita para a esquerda.
@@ -155,6 +157,11 @@ impl Cena {
             d.contorno(area(i + 0.5, meio - 5.5, 23.0, 11.0), 3.0, fraca, 1.0);
             d.cheio(area(i + 2.5, meio - 3.5, 19.0 * q as f32 / 100.0, 7.0), 2.0, if q <= 20 && !tomada { tinta(0xFFFF4500) } else { texto });
             d.cheio(area(i + 25.0, meio - 2.0, 1.5, 4.0), 0.5, fraca);
+        }
+        if let Some(s) = crate::atualizar::na_barra() {
+            let l = d.medida(s, 12.0, true).ceil() + 16.0;
+            x -= l + p * 2.0; let i = caixa(x, l, Q::Versao);
+            d.cheio(area(i, meio - 9.0, l, 18.0), 9.0, tinta(0xFF0A84FF)); d.texto(s, area(i, 0.0, l, h), 12.0, true, Lado::Meio, tinta(0xFFFFFFFF));
         }
         if sim("ShowTray") {
             self.fim_bandeja = x;
@@ -271,7 +278,7 @@ pub fn do_som(v: f32, mudo: bool) -> &'static str { if mudo { "\u{E74F}" } else 
 // ---- A janela ----
 
 const SEGUNDO: usize = 1; const CHEIA: usize = 2; const TOPO: usize = 3; const QUADRO: usize = 4; const LER: usize = 5; const BATIDA: usize = 6; const RECADO: usize = 7; const PAIRA: usize = 8; const CONTA: usize = 9; const NOTA: usize = 10;
-struct Topo { c: Cena, mon: Monitor, mouse: (f32, f32), /** A janela do programa em uso; 0 na area de trabalho. */ ativa: isize, chave: String, nomes: HashMap<String, String>,
+struct Topo { c: Cena, mon: Monitor, mouse: (f32, f32), /** A janela do programa em uso; 0 na area de trabalho. */ ativa: isize, chave: String, /** Os do menu Ir: as pastas da pessoa, as fixadas e as recentes. */ lugares: Vec<Vec<Lugar>>, nomes: HashMap<String, String>,
     /** 0 recolhida, 1 inteira. */ revela: f32, quer: bool, tocou: Option<Instant>, saiu: Option<Instant>, /** A janela da frente e o lugar dela, e ha quantas olhadas nada muda. */ frente: (isize, RECT), olhadas: u32, cheia: bool, reservada: Option<Instant>, avisos: u32, refeita: u32, quando: Instant, mexendo: bool, menu: bool,
     /** Com o botao apertado sobre um icone da bandeja: qual, onde apertou, a distancia ao centro e o clique. */ preso: Option<(String, f32, f32, u32)>, arrasta: bool, sobre_ilha: bool, batida: usize, nivel: f32, medidor: Option<IAudioMeterInformation>, tique: u32,
     /** Desde quando o mouse esta parado na ilha, e desde quando saiu dela e do painel. */ sobre_desde: Option<Instant>, fora_desde: Option<Instant>, /** Fechado por um clique: so volta a abrir depois que o mouse sair. */ dispensada: bool, espiando: bool, /** Recolhida, a barra desce para avisar que o tempo acabou. */ chama: Option<Instant>,
@@ -288,7 +295,7 @@ pub fn abrir() -> Option<Jan> {
     let c = Cena::nova();
     let onde = lugar(&mon, c.m.alto);
     let (avisos, refeita) = unsafe { (RegisterWindowMessageW(w!("MacDesk.BarraDoTopo")), RegisterWindowMessageW(w!("TaskbarCreated"))) };
-    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, frente: (0, RECT::default()), olhadas: 0, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0, sobre_desde: None, fora_desde: None, dispensada: false, espiando: false, chama: None, app: 0, solta: false, faixa: None, recusou: false, refeitos: 0, espera: None, coberta: None, borrada: None };
+    let t = Topo { c, mon, mouse: (0.0, 0.0), ativa: 0, chave: programas::explorer(), lugares: vec![], nomes: HashMap::new(), revela: 1.0, quer: true, tocou: None, saiu: None, frente: (0, RECT::default()), olhadas: 0, cheia: false, reservada: None, avisos, refeita, quando: Instant::now(), mexendo: false, menu: false, preso: None, arrasta: false, sobre_ilha: false, batida: 0, nivel: 0.0, medidor: None, tique: 0, sobre_desde: None, fora_desde: None, dispensada: false, espiando: false, chama: None, app: 0, solta: false, faixa: None, recusou: false, refeitos: 0, espera: None, coberta: None, borrada: None };
     let j = peca::abrir(Molde { titulo: "MacBar".into(), onde, k: mon.k, oculta: false, casa: CASA, ..Default::default() }, t).ok()?;
     JANELA.set(j.0);
     GANCHO.set(unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(visto), 0, 0, WINEVENT_OUTOFCONTEXT).0 as isize });
@@ -306,6 +313,7 @@ pub fn pedir_lugar(o_que: u32, d: &mut APPBARDATA) {
 fn lugar(m: &Monitor, alto: f32) -> RECT { RECT { bottom: m.area.top + (alto * m.k).round() as i32, ..m.area } }
 unsafe extern "system" fn visto(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) { let j = Jan(JANELA.get()); if j.viva() { j.tempo(LER, 30); } }
 /// Os ajustes mudaram.
+pub fn redesenhar() { com(|_, j| j.redesenhar()); }
 pub fn acertar() { com(|t, j| t.ajustar(j)); }
 pub fn chegou(e: Estado) { com(move |t, j| { let troca = t.c.e.musica.as_ref().map(|m| &m.fonte) != e.musica.as_ref().map(|m| &m.fonte); t.c.e = e; if troca { t.buscar_fonte(); } t.bater(j); t.rosto(j); }); }
 pub fn chegou_mic(m: Option<Quem>) { MIC.set(m.clone()); com(move |t, j| { t.c.mic = m; t.rosto(j); }); painel::redesenhar(); }
@@ -350,7 +358,38 @@ pub fn abrir_fonte(fonte: String, titulo: String) {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Op { Nada, Abrir(&'static str), Tarefas, Ajustes, DoWindows, /** Abre ou encerra o Explorer. */ Explorer(bool), Dormir, Desligar(&'static str, &'static str), Bloquear, Sair, Nova, Ocultar, Encerrar, Minimizar, Zoom, Fechar, Trazer(isize) }
+enum Op { Nada, Abrir(&'static str), Tarefas, Ajustes, DoWindows, /** Abre ou encerra o Explorer. */ Explorer(bool), Dormir, Desligar(&'static str, &'static str), Bloquear, Sair, Nova, Ocultar, Encerrar, Minimizar, Zoom, Fechar, Trazer(isize),
+    /** As linhas seguintes, tantas, ficam dentro desta. */ Grupo(usize), Tecla(Edita), Historico, Emojis, Ditado, /** Dos lugares do menu Ir. */ Lugar(usize), Pasta(&'static str), Parte(i32, i32), Solta, OutraTela, /** Leva a janela para esta area. */ Area(usize), NaFrente(bool), Missao, Versao }
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Edita { Desfazer, Refazer, Recortar, Copiar, Colar, Tudo }
+impl Edita {
+    /// Num terminal, Ctrl+C interrompe o que esta rodando: la valem as teclas antigas, e so para copiar e colar.
+    fn teclas(self, terminal: bool) -> Option<(VIRTUAL_KEY, VIRTUAL_KEY)> {
+        Some(match (self, terminal) {
+            (Edita::Copiar, true) => (VK_CONTROL, VK_INSERT), (Edita::Colar, true) => (VK_SHIFT, VK_INSERT), (_, true) => return None,
+            (Edita::Desfazer, _) => (VK_CONTROL, VK_Z), (Edita::Refazer, _) => (VK_CONTROL, VK_Y), (Edita::Recortar, _) => (VK_CONTROL, VK_X),
+            (Edita::Copiar, _) => (VK_CONTROL, VK_C), (Edita::Colar, _) => (VK_CONTROL, VK_V), (Edita::Tudo, _) => (VK_CONTROL, VK_A),
+        })
+    }
+}
+fn terminal(n: isize) -> bool { n != 0 && ["ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "mintty", "PuTTY"].contains(&classe(n).as_str()) }
+/// Um lugar do menu Ir: o desenho, o nome e a pasta.
+type Lugar = (&'static str, String, String);
+/// As conhecidas, as fixadas no MacFiles e as ultimas abertas. Um disco lento nao prende a barra: passado o prazo, valem as da vez anterior.
+fn lugares() -> Vec<Vec<Lugar>> {
+    static ULTIMOS: std::sync::Mutex<Vec<Vec<Lugar>>> = std::sync::Mutex::new(vec![]);
+    let (manda, r) = std::sync::mpsc::channel();
+    crate::casco::em_outra_linha(move || {
+        use crate::files::{ajustes, lugares as l};
+        let d = |v: Vec<l::Lugar>| -> Vec<Lugar> { v.into_iter().map(|l| (l.icone, l.nome, l.caminho)).collect() };
+        let casa = d(l::topo().into_iter().chain(l::galeria()).collect());
+        let fixas = d(ajustes::fixados().unwrap_or_default().iter().filter(|c| std::path::Path::new(c).is_dir()).take(8).map(|c| l::da_pasta(c)).collect());
+        let v = vec![casa, fixas, d(l::pastas_recentes())];
+        *ULTIMOS.lock().unwrap() = v.clone();
+        let _ = manda.send(v);
+    });
+    r.recv_timeout(std::time::Duration::from_millis(250)).unwrap_or_else(|_| ULTIMOS.lock().unwrap().clone())
+}
 type Linha = (&'static str, String, &'static str, bool, Op);
 
 impl Topo {
@@ -583,13 +622,45 @@ impl Topo {
         // Sem o Explorer nao ha barra do Windows.
         let do_windows = if ha { ("dock", if super::original::escondida() { "Mostrar Barra do Windows" } else { "Esconder Barra do Windows" }.to_string(), "Ctrl+Alt+B", true, Op::DoWindows) } else { nada() };
         match q {
-            Q::Janelas => vec![l("info", "Sobre Este PC", Op::Abrir("ms-settings:about")), nada(), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), l("sliders", "Ajustes do MacBar…", Op::Ajustes), l("store", "Loja de Aplicativos…", Op::Abrir("ms-windows-store:")), nada(),
+            Q::Janelas => vec![l("info", "Sobre Este PC", Op::Abrir("ms-settings:about")), l("restart", "Atualização do MacDesk…", Op::Versao), nada(), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), l("sliders", "Ajustes do MacBar…", Op::Ajustes), l("store", "Loja de Aplicativos…", Op::Abrir("ms-windows-store:")), nada(),
                 l("tasks", "Forçar Encerrar…", Op::Tarefas), nada(), l("moon", "Repouso", Op::Dormir), l("restart", "Reiniciar…", Op::Desligar("Reiniciar o computador agora?", "/r /t 0")), l("power", "Desligar…", Op::Desligar("Desligar o computador agora?", "/s /t 0")), nada(),
                 ("lock", "Bloquear Tela".into(), "Win+L", true, Op::Bloquear), l("signout", "Finalizar Sessão…", Op::Desligar("Finalizar a sessão agora?", "/l")), nada(), explorer, do_windows, nada(), l("close", "Sair do MacBar", Op::Sair)],
             Q::App => { /* Na area de trabalho, o menu segue sendo o de quem abre as pastas. */ let (n, ha) = (self.nomes.get(&self.chave).unwrap_or(&self.c.nome), !self.janelas().is_empty()); vec![l("newwindow", &if self.ativa == 0 { format!("Nova Janela do {n}") } else { "Nova Janela".into() }, Op::Nova), nada(), ("hide", format!("Ocultar {n}"), "", ha, Op::Ocultar), nada(), ("close", format!("Encerrar {n}"), "", ha, Op::Encerrar)] }
+            Q::Editar => {
+                let t = terminal(self.ativa);
+                // A area de trabalho so nao sabe refazer.
+                let e = |d, n: &str, p, o: Edita| (d, n.to_string(), p, o.teclas(t).is_some() && (self.ativa != 0 || o != Edita::Refazer), Op::Tecla(o));
+                use crate::{files::icones as f, snap::icones as s};
+                vec![e(f::DESFAZER, "Desfazer", "Ctrl+Z", Edita::Desfazer), e(s::REFAZER, "Refazer", "Ctrl+Y", Edita::Refazer), nada(),
+                    e(f::RECORTAR, "Recortar", "Ctrl+X", Edita::Recortar), e(f::COPIAR, "Copiar", if t { "Ctrl+Ins" } else { "Ctrl+C" }, Edita::Copiar), e(f::DOCUMENTO, "Colar", if t { "Shift+Ins" } else { "Ctrl+V" }, Edita::Colar), e(f::TEXTO, "Selecionar Tudo", "Ctrl+A", Edita::Tudo), nada(),
+                    ("clock", "Histórico da Área de Transferência".into(), "Win+V", true, Op::Historico), ("keyboard", "Emojis e Símbolos".into(), "Win+.", true, Op::Emojis), ("mic", "Ditado".into(), "Win+H", true, Op::Ditado)]
+            }
+            Q::Ir => {
+                let (mut r, mut n) = (vec![], 0);
+                for (i, g) in self.lugares.iter().enumerate() {
+                    if i == 2 { r.push((crate::files::icones::COMPUTADOR, "Este Computador".to_string(), "", true, Op::Pasta(crate::files::pasta::COMPUTADOR))); r.push(l("trash", "Lixeira", Op::Pasta(""))); r.push(nada()); if !g.is_empty() { r.push(l("clock", "Pastas Recentes", Op::Grupo(g.len()))); } }
+                    for (d, nome, _) in g { r.push((*d, nome.clone(), "", true, Op::Lugar(n))); n += 1; }
+                    r.push(nada());
+                }
+                r
+            }
             Q::Janela => {
-                let (v, ha) = (self.janelas(), self.ativa != 0);
+                let (v, n, ha) = (self.janelas(), self.ativa, self.ativa != 0);
+                let estilo = if ha { unsafe { GetWindowLongPtrW(alheias::h(n), GWL_STYLE) as u32 } } else { 0 };
+                let (estica, tem) = (estilo & WS_THICKFRAME.0 != 0, |e: u32| unsafe { GetWindowLongPtrW(alheias::h(n), GWL_EXSTYLE) as u32 & e != 0 });
+                let parte = |d, t: &str, c, f| (d, t.to_string(), "", estica, Op::Parte(c, f));
                 let mut r = vec![("minimize", "Minimizar".to_string(), "", ha, Op::Minimizar), ("zoom", "Zoom".into(), "", ha, Op::Zoom), ("close", "Fechar".into(), "", ha, Op::Fechar), nada()];
+                r.push(("size", "Mover e Redimensionar".into(), "", ha, Op::Grupo(10)));
+                r.extend([parte("align", "Metade Esquerda", -1, 0), parte("align", "Metade Direita", 1, 0), nada(), parte("corners", "Canto Superior Esquerdo", -1, -1), parte("corners", "Canto Superior Direito", 1, -1), parte("corners", "Canto Inferior Esquerdo", -1, 1), parte("corners", "Canto Inferior Direito", 1, 1), nada(), ("window", "Voltar ao Tamanho Anterior".into(), "", ha, Op::Solta), nada()]);
+                if crate::snap::tomada::monitores().len() > 1 { r.push(("fullscreen", "Mover para Outra Tela".into(), "Win+Shift+→", ha, Op::OutraTela)); }
+                // As areas do Windows sao do Explorer: so as nossas aceitam.
+                if let Some((qual, quantas, cabe)) = super::areas::situacao() {
+                    let mut g: Vec<Linha> = (0..quantas).filter(|a| *a != qual).map(|a| l("desktop", &format!("Área {}", a + 1), Op::Area(a))).collect();
+                    if cabe { if !g.is_empty() { g.push(nada()); } g.push(l("newwindow", "Nova Área", Op::Area(quantas))); }
+                    r.push(("desktop", "Mover para Outra Área".into(), "", ha, Op::Grupo(g.len()))); r.extend(g);
+                }
+                let fixa = ha && tem(WS_EX_TOPMOST.0);
+                r.extend([("pin", "Manter na Frente".into(), "", ha, Op::NaFrente(!fixa)), nada(), ("mission", "Mission Control".into(), "Win+Tab", true, Op::Missao), nada()]);
                 r.extend(v.into_iter().map(|n| ("window", programas::titulo(n), "", true, Op::Trazer(n))));
                 r
             }
@@ -599,15 +670,23 @@ impl Topo {
         }
     }
     fn menu(&mut self, q: Option<Q>, j: Jan) {
+        if q == Some(Q::Ir) { self.lugares = lugares(); }
         let v = self.linhas(q.unwrap_or(Q::Relogio));
         if v.is_empty() || self.menu { return; }
         peca::adiar(painel::fechar);
         self.menu = true; self.c.aberto = q;
+        let ativa = if q == Some(Q::Janela) { self.ativa } else { -1 };
         let onde = q.and_then(|q| self.c.onde(q)).map(|a| { let r = self.na_tela(a, j); POINT { x: r.left, y: j.lugar().bottom + 2 } });
         j.redesenhar();
         peca::adiar(move || {
             let ops: Vec<Op> = v.iter().map(|o| o.4).collect();
-            let itens = limpar(v.into_iter().enumerate().map(|(i, (d, t, p, vale, _))| if t.is_empty() { risco() } else { Item { ponta: p.into(), luz: if let Op::Explorer(abre) = ops[i] { Some(!abre) } else { None }, inativo: !vale, ..item(desenhos::de(d), t, false, Fazer::Escolha(i)) } }).collect());
+            let mut itens: Vec<Item> = vec![];
+            let mut v = v.into_iter().enumerate().map(|(i, (d, t, p, vale, o))| (o, if t.is_empty() { risco() } else { Item { ponta: p.into(), luz: if let Op::Explorer(abre) = o { Some(!abre) } else { None }, inativo: !vale, ..item(if d.contains('|') { d } else { desenhos::de(d) }, t, o == Op::NaFrente(false) || o == Op::Trazer(ativa), Fazer::Escolha(i)) } }));
+            while let Some((o, mut i)) = v.next() {
+                if let Op::Grupo(n) = o { let f = limpar(v.by_ref().take(n).map(|x| x.1).collect()); i.acao = Fazer::Nada; if !i.inativo { i.filhos = Some(std::rc::Rc::new(move || f.clone())); } }
+                itens.push(i);
+            }
+            let itens = limpar(itens);
             if let Some(p) = onde { crate::menu::abrir_em(p); }
             let r = menu(itens);
             com(move |t, j| { t.menu = false; t.c.aberto = None; j.redesenhar(); if let Some(i) = r { t.fazer(ops[i]); } });
@@ -637,11 +716,31 @@ impl Topo {
             Op::Zoom => unsafe { let _ = ShowWindowAsync(alheias::h(n), if IsZoomed(alheias::h(n)).as_bool() { SW_RESTORE } else { SW_MAXIMIZE }); },
             Op::Fechar => programas::encerrar(n),
             Op::Trazer(n) => peca::adiar(move || programas::trazer(n)),
+            Op::Grupo(_) => {}
+            Op::Tecla(e) => if let Some((a, b)) = e.teclas(terminal(n)) { self.de_volta(move || { super::tecla::mandar(&[(a, false), (b, false), (b, true), (a, true)]); }); },
+            Op::Historico => self.de_volta(|| { super::entregar(Box::new(super::colar::alternar)); }),
+            Op::Emojis => self.de_volta(|| { super::entregar(Box::new(super::emojis::alternar)); }),
+            Op::Ditado => self.de_volta(|| { super::entregar(Box::new(super::ditado::alternar)); }),
+            Op::Lugar(i) => if let Some(l) = self.lugares.iter().flatten().nth(i) { crate::casa::pedir_pasta(&l.2); },
+            Op::Pasta("") => crate::casco::abrir("shell:RecycleBinFolder"),
+            Op::Pasta(c) => crate::casa::pedir_pasta(c),
+            Op::Parte(c, f) => { programas::trazer(n); encaixe::pedir_em(n, encaixe::Pedido::Parte(c, f)); }
+            Op::Solta => { programas::trazer(n); encaixe::pedir_em(n, encaixe::Pedido::Solta); }
+            Op::OutraTela => { programas::trazer(n); encaixe::pedir_em(n, encaixe::Pedido::Tela(1)); }
+            Op::Area(a) => super::areas::mandar(n, a),
+            Op::NaFrente(sim) => unsafe { let _ = SetWindowPos(alheias::h(n), Some(if sim { HWND_TOPMOST } else { HWND_NOTOPMOST }), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS); },
+            Op::Missao => peca::adiar(super::missao::alternar),
+            Op::Versao => crate::central::abrir(crate::central::App::Desk, Some(2)),
         }
+    }
+    /// O menu tirou o teclado da janela em uso: so faz depois de devolver.
+    fn de_volta(&self, f: impl FnOnce() + Send + 'static) {
+        let n = if self.ativa != 0 { self.ativa } else { unsafe { FindWindowW(w!("MacDesk.Area"), None).map_or(0, |h| h.0 as isize) } };
+        super::colar::voltar_e(n, f);
     }
     fn apertar(&mut self, q: Q, duas: bool, j: Jan) {
         match q {
-            Q::Janelas | Q::App | Q::Janela | Q::Bateria => self.menu(Some(q), j),
+            Q::Janelas | Q::App | Q::Editar | Q::Ir | Q::Janela | Q::Bateria => self.menu(Some(q), j),
             Q::Recolhe => { ajustes::por("TrayExpanded", J::Sim(!ajustes::sim("TrayExpanded"))); j.redesenhar(); }
             Q::Sinal(n) => { let (Some(s), Some(a)) = (self.c.sinais.get(n), self.c.onde(q)) else { return }; let x = self.mouse.0; self.preso = Some((s.chave.clone(), x, x - a.x - a.w / 2.0, if duas { 0x203 } else { 0x201 })); }
             Q::Toca(t) => { if let (Toque::Pausa, Some(m)) = (t, &mut self.c.e.musica) { m.toca = !m.toca; } self.bater(j); j.redesenhar(); estado::tocar(t); }
@@ -655,6 +754,7 @@ impl Topo {
             Q::Central => self.painel(Qual::Central, q, true, j),
             Q::Relogio => self.painel(Qual::Avisos, q, true, j),
             Q::Busca => peca::adiar(|| super::iniciar::clicar(false)),
+            Q::Versao => crate::atualizar::perguntar(),
         }
     }
 }
@@ -758,6 +858,11 @@ pub fn fotos(destino: &str, k: f32, tom: &str) -> windows::core::Result<()> {
 mod testes {
     use super::*;
     use crate::snap::tomada::tem;
+    #[test] fn no_terminal_ctrl_c_nao_vai() {
+        assert_eq!(Edita::Copiar.teclas(true), Some((VK_CONTROL, VK_INSERT)));
+        assert_eq!(Edita::Colar.teclas(true), Some((VK_SHIFT, VK_INSERT)));
+        for e in [Edita::Desfazer, Edita::Refazer, Edita::Recortar, Edita::Tudo] { assert_eq!(e.teclas(true), None); assert!(e.teclas(false).is_some()); }
+    }
     #[test] fn relogio_em_portugues() {
         let t = SYSTEMTIME { wDay: 3, wMonth: 12, wDayOfWeek: 4, wHour: 0, wMinute: 5, wSecond: 9, ..Default::default() };
         assert_eq!(relogio(&t, "Full", false, false), "qui 3 de dez  00:05");

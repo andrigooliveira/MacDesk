@@ -79,6 +79,25 @@ fn trocar(vai: usize, ficam: usize, fecha: bool) {
         if let Some(n) = volta.iter().map(|f| f.n).find(|n| visivel(*n) && !programas::minimizada(*n)) { super::entregar(Box::new(move || crate::files::alheias::na_frente(n))); }
     });
 }
+/// Em qual estamos, quantas ha e se cabe mais uma. None: com o Explorer, as areas sao as dele.
+pub fn situacao() -> Option<(usize, usize, bool)> { crate::sozinho::so().then(|| { let a = AREAS.lock().unwrap(); (a.qual, a.quantas, a.quantas < MAXIMO) }) }
+/// Uma janela, e as caixas dela, para outra area; a seguinte a ultima e uma nova. A pessoa fica onde esta.
+pub fn mandar(n: isize, para: usize) {
+    if !crate::sozinho::so() { return; }
+    {
+        let mut a = AREAS.lock().unwrap();
+        if para == a.qual || para > a.quantas || para >= MAXIMO || !viva(n) { return; }
+        let saem: Vec<Fora> = de_cima().into_iter().filter(|x| *x == n || visivel(*x) && unsafe { GetAncestor(h(*x), GA_ROOTOWNER).0 as isize } == n).map(|n| Fora { n, pid: pid(n), area: para }).collect();
+        a.fora.retain(|f| mesma(f) && !visivel(f.n));
+        let mut todas = a.fora.clone();
+        todas.extend(saem.iter().cloned());
+        if !anotar(&todas) { return; }
+        a.fora = todas;
+        a.quantas = a.quantas.max(para + 1);
+        for f in &saem { unsafe { let _ = ShowWindowAsync(h(f.n), SW_HIDE); } }
+    }
+    letreiro::dizer(FIGURA, &format!("Movida para a Área {}", para + 1), 260.0, 1400, None);
+}
 /// Escondida por nos: para a dock e as animacoes, ela nao fechou.
 pub fn esconde(n: isize) -> bool { AREAS.lock().unwrap().fora.iter().any(|f| f.n == n) }
 /// Um programa pedido na dock que so tem janela em outra area: vai ate ela. Falso: nao ha.
