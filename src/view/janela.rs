@@ -367,6 +367,7 @@ pub fn abrir(caminho: Option<String>, fora: bool) -> Result<()> {
         e.pergunta = !teste && !e.aj.sem_pergunta && !super::padrao::e_o_padrao();
         let h = CreateWindowExW(WS_EX_ACCEPTFILES, classe, w!("MacView"), WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 100, 100, None, None, Some(eu.into()), None)?;
         e.h = h.0 as isize;
+        crate::tela::sem_borda(h);
         SetWindowLongPtrW(h, GWLP_USERDATA, Box::into_raw(e) as isize);
         let quantas = { let mut j = JANELAS.lock().unwrap(); j.push(h.0 as isize); j.len() as i32 - 1 };
         let mut p = POINT::default();

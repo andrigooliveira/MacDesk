@@ -37,6 +37,8 @@ pub enum Lado { Esq, Meio, Dir }
 
 pub struct Tela { pub rt: ID2D1RenderTarget, dc: Option<ID2D1DCRenderTarget>, pub fabrica: ID2D1Factory, pub imagens: std::cell::RefCell<std::collections::HashMap<usize, ID2D1Bitmap>>, pincel: ID2D1SolidColorBrush, dw: IDWriteFactory, simbolos: Vec<u16>, formatos: std::cell::RefCell<Vec<(u32, IDWriteTextFormat)>> }
 
+/// Nossas janelas: so a sombra do Windows em volta, sem a linha da borda.
+pub fn sem_borda(h: HWND) { use windows::Win32::Graphics::Dwm::*; unsafe { let _ = DwmSetWindowAttribute(h, DWMWA_BORDER_COLOR, &DWMWA_COLOR_NONE as *const _ as *const _, 4); } }
 /// Quanto cada camada passa do cartao, e o escuro somado ate ela. So entra a que muda ao menos um tom da tela.
 fn camadas() -> Vec<(f32, f32)> {
     // Um desfoque de 16 e uma curva normal de desvio 8.
@@ -91,7 +93,7 @@ impl Tela {
     }
     pub fn cor(&self, c: Tinta) -> &ID2D1SolidColorBrush { unsafe { self.pincel.SetColor(&c); } &self.pincel }
     pub fn cheio(&self, a: Area, raio: f32, c: Tinta) { unsafe { self.rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: a.d2d(), radiusX: raio, radiusY: raio }, self.cor(c)); } }
-    /// A sombra dos menus: preta a 22%, 4 para baixo, com desfoque de 16. Camadas finas que somam para dentro.
+    /// A sombra de menus e paineis: preta a 22%, 4 para baixo, com desfoque de 16. Camadas finas que somam para dentro.
     pub fn sombra(&self, a: Area, raio: f32) {
         let mut tem = 0.0;
         for (f, alvo) in camadas() { self.cheio(area(a.x - f, a.y - f + 4.0, a.w + f * 2.0, a.h + f * 2.0), (raio + f).max(0.0), Tinta { r: 0.0, g: 0.0, b: 0.0, a: (alvo - tem) / (1.0 - tem) }); tem = alvo; }

@@ -2,7 +2,7 @@
 use crate::ajustes::{TESTE, de_largo, largo, tema_claro};
 use crate::casco;
 use crate::itens::LIXEIRA;
-use crate::menu::{HALO, entregar_desenho, moldura_de_janela};
+use crate::menu::{HALO, entregar_desenho, moldura};
 use crate::tela::*;
 use std::os::windows::fs::MetadataExt;
 use std::path::Path;
@@ -341,7 +341,7 @@ fn montar_ate(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
     let mut r: Vec<(Area, Toque)> = vec![];
     let (x, w) = (HALO, LARGURA);
     if pinta {
-        moldura_de_janela(d, w + HALO * 2.0, alto, v.claro);
+        moldura(d, w + HALO * 2.0, alto, v.claro);
     }
     let em = |q: &Toque| v.sobre.as_ref() == Some(q);
     let cartao = tinta(if v.claro { 0xB0FFFFFF } else { 0x12FFFFFF });

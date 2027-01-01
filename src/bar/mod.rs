@@ -41,14 +41,12 @@ pub fn abrir() {
     }
 }
 pub fn fechar() { if aberto() { unsafe { let _ = PostMessageW(Some(Jan(APOIO.load(SeqCst)).h()), WM_CLOSE, Default::default(), Default::default()); } } }
-/// O cartao de um painel: sombra, fundo e contorno.
-pub fn fundo(d: &Tela, a: crate::tela::Area, raio: f32) { let c = ajustes::claro(); fundo_de(d, a, raio, c, crate::tela::tinta(if c { 0xFFEBEBEE } else { 0xFF252527 }), vidro::Papel::Painel); }
-pub fn fundo_de(d: &Tela, a: crate::tela::Area, raio: f32, claro: bool, cor: crate::tela::Tinta, papel: vidro::Papel) {
-    use crate::tela::{area, tinta};
-    for i in 0..14 { let f = 18.0 - i as f32 * 1.3; d.cheio(area(a.x - f, a.y - f + 6.0, a.w + f * 2.0, a.h + f * 2.0 - 4.0), raio + f, tinta(if claro { 0x04000000 } else { 0x08000000 })); }
+/// O cartao de um painel: a sombra e o fundo, sem borda.
+pub fn fundo(d: &Tela, a: crate::tela::Area, raio: f32) { fundo_de(d, a, raio, crate::tela::tinta(if ajustes::claro() { 0xFFEBEBEE } else { 0xFF252527 }), vidro::Papel::Painel); }
+pub fn fundo_de(d: &Tela, a: crate::tela::Area, raio: f32, cor: crate::tela::Tinta, papel: vidro::Papel) {
+    d.sombra(a, raio);
     if vidro::fundo(d, a, raio, papel) { return; }
     d.cheio(a, raio, cor);
-    d.contorno(a, raio, tinta(if claro { 0x30000000 } else { 0x48FFFFFF }), 1.0);
 }
 /// O iniciar do Windows, para quem desligou o nosso.
 pub fn tecla_iniciar() { teclar(&[VK_LWIN]); }

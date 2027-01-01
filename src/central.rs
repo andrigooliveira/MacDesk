@@ -10,7 +10,6 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap;
-use windows::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DwmSetWindowAttribute};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::*;
@@ -114,8 +113,6 @@ pub fn rodar() {
         let _ = k;
         if let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ajustes".into(), onde: r, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Central::nova(app)) {
             ABERTA.store(j.0, SeqCst);
-            // So a sombra do Windows em volta, sem a linha da borda.
-            let _ = DwmSetWindowAttribute(j.h(), DWMWA_BORDER_COLOR, &DWMWA_COLOR_NONE as *const _ as *const _, 4);
             j.avisar(CABER);
             if let Some(s) = secao { *PEDIDO.lock().unwrap() = Some((app, Some(s))); }
             j.avisar(IR);

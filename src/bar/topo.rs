@@ -387,7 +387,8 @@ impl Topo {
         // Um menu ou painel nosso nao troca o programa em uso.
         if ["Progman", "WorkerW", "MacDesk.Area"].contains(&c.as_str()) { (self.ativa, self.chave) = (0, programas::explorer()); } else if programas::e_programa(n) { (self.ativa, self.chave) = (n, programas::chave_guardada(n)); } else { return; }
         let c = self.chave.clone();
-        self.c.nome = self.nomes.entry(c.clone()).or_insert_with(|| programas::nome(&c)).clone();
+        let nome = self.nomes.entry(c.clone()).or_insert_with(|| programas::nome(&c)).clone();
+        self.c.nome = if self.ativa == 0 { "Área de Trabalho".into() } else { nome };
         j.redesenhar();
     }
     fn janelas(&self) -> Vec<isize> { programas::abertas().into_iter().filter(|n| programas::chave_guardada(*n).eq_ignore_ascii_case(&self.chave)).collect() }
@@ -585,7 +586,7 @@ impl Topo {
             Q::Janelas => vec![l("info", "Sobre Este PC", Op::Abrir("ms-settings:about")), nada(), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), l("sliders", "Ajustes do MacBar…", Op::Ajustes), l("store", "Loja de Aplicativos…", Op::Abrir("ms-windows-store:")), nada(),
                 l("tasks", "Forçar Encerrar…", Op::Tarefas), nada(), l("moon", "Repouso", Op::Dormir), l("restart", "Reiniciar…", Op::Desligar("Reiniciar o computador agora?", "/r /t 0")), l("power", "Desligar…", Op::Desligar("Desligar o computador agora?", "/s /t 0")), nada(),
                 ("lock", "Bloquear Tela".into(), "Win+L", true, Op::Bloquear), l("signout", "Finalizar Sessão…", Op::Desligar("Finalizar a sessão agora?", "/l")), nada(), explorer, do_windows, nada(), l("close", "Sair do MacBar", Op::Sair)],
-            Q::App => { let (n, ha) = (&self.c.nome, !self.janelas().is_empty()); vec![l("newwindow", "Nova Janela", Op::Nova), nada(), ("hide", format!("Ocultar {n}"), "", ha, Op::Ocultar), nada(), ("close", format!("Encerrar {n}"), "", ha, Op::Encerrar)] }
+            Q::App => { /* Na area de trabalho, o menu segue sendo o de quem abre as pastas. */ let (n, ha) = (self.nomes.get(&self.chave).unwrap_or(&self.c.nome), !self.janelas().is_empty()); vec![l("newwindow", &if self.ativa == 0 { format!("Nova Janela do {n}") } else { "Nova Janela".into() }, Op::Nova), nada(), ("hide", format!("Ocultar {n}"), "", ha, Op::Ocultar), nada(), ("close", format!("Encerrar {n}"), "", ha, Op::Encerrar)] }
             Q::Janela => {
                 let (v, ha) = (self.janelas(), self.ativa != 0);
                 let mut r = vec![("minimize", "Minimizar".to_string(), "", ha, Op::Minimizar), ("zoom", "Zoom".into(), "", ha, Op::Zoom), ("close", "Fechar".into(), "", ha, Op::Fechar), nada()];

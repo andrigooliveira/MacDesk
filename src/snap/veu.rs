@@ -227,9 +227,8 @@ impl Pano {
             let i = tem_vidro().then(|| { let r = s.veus[self.i].foto.recortar((b.x * k) as i32, (b.y * k) as i32, (b.w * k) as i32, (b.h * k) as i32).fosca(30.0 * k as f64); d.imagem(r.w, r.h, &r.p) }).flatten();
             self.fosco = Some((b, i));
         }
-        for i in 0..14 { let f = 18.0 - i as f32 * 1.3; d.cheio(area(b.x - f, b.y - f + 6.0, b.w + f * 2.0, b.h + f * 2.0 - 4.0), 22.0 + f, tinta(0x08000000)); }
+        d.sombra(b, 22.0);
         match self.fosco.as_ref().and_then(|f| f.1.as_ref()) { Some(i) => { d.retrato(i, b, 22.0, 1.0); d.cheio(b, 22.0, Tinta { a: 0.72, ..t.menu }); } None => d.cheio(b, 22.0, t.menu) }
-        d.contorno(b, 22.0, t.borda, 1.0);
         let mut v = vec![];
         let (mut x, y) = (b.x + 10.0, b.y + 10.0);
         let mut bota = |x: &mut f32, l: f32, b: Bot, dica: &'static str| { let a = area(*x, y, l, 42.0); *x += l; v.push((a, b, dica)); a };

@@ -11,7 +11,7 @@ fn padrao(n: &str) -> J {
     match n {
         "Theme" => t("Auto"), "Accent" => t("#0A84FF"), "Format" => t("Png"), "Movie" => t("Mp4"), "Corner" => t("BottomRight"), "Backdrop" => t("Blur"), "KeyPrint" => t("Off"), "InkColor" => t("#FF453A"),
         "KeyArea" => t("5,52"), "KeyScreen" => t("5,51"), "KeyBar" => t("5,53"), "KeyRecord" => t("5,54"), "KeyText" => t("5,50"), "KeyWindow" | "KeyScroll" | "KeyRepeat" => t("0,0"),
-        "AutoSave" | "AutoCopy" | "Sound" | "WindowShadow" | "Magnifier" | "RecordSound" | "RecordCursor" | "ShowCard" | "Outline" => J::Sim(true), "Cursor" | "RecordMic" | "Welcomed" => J::Sim(false),
+        "AutoSave" | "AutoCopy" | "Sound" | "WindowShadow" | "Magnifier" | "RecordSound" | "RecordCursor" | "ShowCard" => J::Sim(true), "Outline" | "Cursor" | "RecordMic" | "Welcomed" => J::Sim(false),
         "Delay" => J::Num(0.0), "Fps" => J::Num(30.0), "Ink" => J::Num(4.0), "Seconds" => J::Num(5.0), "Scale" => J::Num(1.0), "Rounding" => J::Num(14.0), "GlassTint" => J::Num(0.2), "Frost" => J::Num(24.0), "GlassBlur" => J::Num(6.0), "GlassDepth" => J::Num(90.0), "GlassBezel" => J::Num(16.0), "GlassDispersion" => J::Num(0.02), "Look" => J::Num(2.0), _ => t(""),
     }
 }

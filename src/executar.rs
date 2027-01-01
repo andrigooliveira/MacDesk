@@ -255,6 +255,7 @@ pub unsafe fn abrir() {
         c.refazer_lista();
         CAIXA.store(Box::into_raw(Box::new(c)) as isize, SeqCst);
         let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &BOOL::from(!claro) as *const _ as *const _, 4);
+        crate::tela::sem_borda(h);
         let _ = DwmSetWindowAttribute(h, DWMWA_WINDOW_CORNER_PREFERENCE, &DWMWCP_ROUND as *const _ as *const _, 4);
         let _ = DwmExtendFrameIntoClientArea(h, &MARGINS { cxLeftWidth: 0, cxRightWidth: 0, cyTopHeight: 1, cyBottomHeight: 0 });
         let _ = SetWindowPos(h, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);

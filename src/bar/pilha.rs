@@ -91,7 +91,6 @@ impl Pilha {
         let t = ajustes::tema();
         let claro = ajustes::claro();
         let fundo = tinta(if claro { 0xF9EBEBEE } else { 0xF7252527 });
-        let borda = tinta(if claro { 0x30000000 } else { 0x48FFFFFF });
         let total = self.v.as_ref().map_or(0, |v| v.len());
         let passou = self.desde.elapsed().as_millis() as f32;
         let mut b = vec![];
@@ -108,8 +107,8 @@ impl Pilha {
             let img = area(cx - IMG / 2.0, cy - IMG / 2.0, IMG, IMG);
             let sobre = self.b.sobre == Some(a);
             girar(d, if self.vira { img.x } else { img.x + IMG }, cy, f * 0.9, || {
+                d.sombra(rotulo, 9.0);
                 d.cheio(rotulo, 9.0, if sobre { t.destaque } else { fundo });
-                d.contorno(rotulo, 9.0, borda, 1.0);
                 d.texto(&nome, area(rotulo.x + 10.0, rotulo.y, l - 20.0, 27.0), 13.0, false, Lado::Esq, if sobre { tinta(0xFFFFFFFF) } else { t.texto });
                 match c { Some(c) => if let Some(i) = &c.icone { icones::por(d, i, img, 1.0) }, None => { d.bola(cx, cy, 19.0, fundo); d.simbolo("\u{E8A7}", img, 15.0, t.texto); } }
             });

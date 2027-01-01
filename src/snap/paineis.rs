@@ -182,7 +182,7 @@ impl Cartao {
 }
 impl Peca for Cartao {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32) {
-        let (a, r, claro) = (miolo(w, h), num("Rounding") as f32, ajustes::claro());
+        let (a, r) = (miolo(w, h), num("Rounding") as f32);
         fundo(d, a, r, None);
         if self.bmp.is_none() { self.bmp = d.imagem(self.foto.w, self.foto.h, &self.foto.p); }
         if let Some(b) = &self.bmp {
@@ -214,7 +214,6 @@ impl Peca for Cartao {
             }
             self.bot.v = bot;
         }
-        d.contorno(a, r, tinta(if claro { 0x24000000 } else { 0x38FFFFFF }), 1.0);
     }
     fn evento(&mut self, j: Jan, e: E) -> bool {
         match e {
@@ -287,7 +286,7 @@ impl Fixada {
 impl Peca for Fixada {
     fn pintar(&mut self, d: &Tela, w: f32, h: f32) {
         let a = area(BORDA, BORDA, w - BORDA * 2.0, h - BORDA * 2.0);
-        for i in 0..10 { let f = 13.0 - i as f32 * 1.3; d.cheio(area(a.x - f, a.y - f + 3.0, a.w + f * 2.0, a.h + f * 2.0 - 1.0), 10.0 + f, tinta(0x0B000000)); }
+        d.sombra(a, 10.0);
         let real = a.w * d.escala() / self.i.w as f32;
         if self.bmp.as_ref().is_none_or(|b| (b.0 - real).abs() > 0.002) { let r = if real < 0.95 { self.i.reduzir(real as f64) } else { (*self.i).clone() }; self.bmp = d.imagem(r.w, r.h, &r.p).map(|b| (real, b)); }
         if let Some((_, b)) = &self.bmp { d.retrato(b, a, 10.0, 1.0); }

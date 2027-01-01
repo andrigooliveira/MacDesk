@@ -103,7 +103,7 @@ fn janela(v: Vec<isize>, onde: RECT, k: f32, mut p: Previa, l: f32) -> windows::
 }
 struct Nada;
 impl Peca for Nada { fn pintar(&mut self, _: &Tela, _: f32, _: f32) {} }
-pub fn redonda(j: Jan) { let v = DWMWCP_ROUND; unsafe { let _ = DwmSetWindowAttribute(j.h(), DWMWA_WINDOW_CORNER_PREFERENCE, &v as *const _ as *const _, 4); } }
+pub fn redonda(j: Jan) { crate::tela::sem_borda(j.h()); let v = DWMWCP_ROUND; unsafe { let _ = DwmSetWindowAttribute(j.h(), DWMWA_WINDOW_CORNER_PREFERENCE, &v as *const _ as *const _, 4); } }
 
 fn fechar_grande() { if let Some(g) = GRANDE.take() { soltar(g.espelho); g.j.fechar(); } }
 /// A janela inteira, sem passar do tamanho real, no espaco acima dos cartoes. Nao a traz para a frente.

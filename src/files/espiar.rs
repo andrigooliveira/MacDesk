@@ -34,6 +34,7 @@ pub fn alternar(j: Jan) {
     unsafe {
         // Presa a janela dela: sobe, desce e fecha junto.
         SetWindowLongPtrW(p.h(), GWLP_HWNDPARENT, j.0);
+        crate::tela::sem_borda(p.h());
         let _ = DwmSetWindowAttribute(p.h(), DWMWA_WINDOW_CORNER_PREFERENCE, &DWMWCP_ROUND as *const _ as *const _, 4);
     }
     com(j, |n| n.espiada = Some(Aberta { j: p, e }));
@@ -144,7 +145,6 @@ impl Espiada {
                 d.texto(&format!("{} / {}", filme::relogio(self.onde), filme::relogio(self.dura)), area(a.x + a.w - 106.0, y, 106.0, 26.0), 12.0, false, Lado::Dir, t.fraco);
             }
         }
-        d.contorno(area(0.0, 0.0, w, h), 8.0, t.borda, 1.0);
     }
 }
 fn caber(a: Area, w: f32, h: f32) -> Area { let k = (a.w / w).min(a.h / h).min(1.0); let (w, h) = (w * k, h * k); area(a.x + (a.w - w) / 2.0, a.y + (a.h - h) / 2.0, w, h) }

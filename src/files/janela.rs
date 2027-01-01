@@ -349,7 +349,7 @@ impl Janela {
                     Que::Lugar(n) => {
                         let p = &l.todos[n].0;
                         let a = area(10.0, y, LADO - 20.0, x.h - 1.0);
-                        if pego.is_some() { d.cheio(a, 7.0, t.menu); d.contorno(a, 7.0, t.borda, 1.0); }
+                        if pego.is_some() { d.sombra(a, 7.0); d.cheio(a, 7.0, t.menu); }
                         else if matches!(&self.sob, Sob::DoLado(q, _) if *q == n) { d.cheio(a, 7.0, t.destaque); }
                         else if mesma(&p.caminho, &aqui) { d.cheio(a, 7.0, t.aberto); }
                         else if sobre == Some(B::Lugar(n)) { d.cheio(a, 7.0, t.sobre); }
@@ -463,8 +463,8 @@ impl Janela {
         let l = if andando.is_some() { 360.0 } else { (d.medida(&texto, 12.5, false) + 32.0).min(w - LADO - 40.0) };
         let h = if andando.is_some() { 62.0 } else { 36.0 };
         let a = area(LADO + (w - LADO - l) / 2.0, y - h - 14.0, l, h);
-        for i in 0..8 { let f = 10.0 - i as f32; d.cheio(area(a.x - f, a.y - f + 4.0, a.w + f * 2.0, a.h + f * 2.0 - 3.0), 12.0 + f, tinta(0x0A000000)); }
-        d.cheio(a, 12.0, t.menu); d.contorno(a, 12.0, t.borda, 1.0);
+        d.sombra(a, 12.0);
+        d.cheio(a, 12.0, t.menu);
         let Some(k) = andando else { d.texto(&texto, area(a.x + 16.0, a.y, a.w - 32.0, a.h), 12.5, false, Lado::Esq, t.texto); return };
         d.texto(&texto, area(a.x + 16.0, a.y + 8.0, a.w - 120.0, 24.0), 12.5, false, Lado::Esq, t.texto);
         let r = area(a.x + 16.0, a.y + 42.0, a.w - 32.0, 6.0);

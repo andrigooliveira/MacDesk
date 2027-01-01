@@ -137,6 +137,7 @@ pub fn abrir(m: Molde, p: impl Peca + 'static) -> Result<Jan> {
         // No ensaio, da para ver como ficou.
         if m.oculta && !(crate::ajustes::TESTE.load(SeqCst) && std::env::var_os("MACDESK_VER").is_some()) { let _ = SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE); }
         if m.comum {
+            sem_borda(h);
             let c = windows::core::BOOL::from(!(m.casa.claro)());
             let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &c as *const _ as *const _, 4);
             let _ = SetWindowPos(h, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -205,14 +206,15 @@ fn ver_dica(j: Jan, c: &Caixa) {
     if d.is_some() { j.tempo(DICA, 500); } else { j.parar(DICA); }
     *c.dica.borrow_mut() = d;
 }
+fn tirar_dica(j: Jan, c: &Caixa) { sem_dica(); j.parar(DICA); c.dica.borrow_mut().take(); }
 struct Rotulo(String, Tema);
-impl Peca for Rotulo { fn pintar(&mut self, d: &Tela, w: f32, h: f32) { let t = self.1; let a = area(0.0, 0.0, w, h); d.cheio(a, 7.0, t.menu); d.contorno(a, 7.0, t.borda, 1.0); d.texto(&self.0, a, 12.0, false, Lado::Meio, t.texto); } }
+impl Peca for Rotulo { fn pintar(&mut self, d: &Tela, w: f32, h: f32) { let t = self.1; let a = area(HALO, HALO, w - HALO * 2.0, h - HALO * 2.0); d.sombra(a, 7.0); d.cheio(a, 7.0, t.menu); d.texto(&self.0, a, 12.0, false, Lado::Meio, t.texto); } }
 fn mostrar_dica(j: Jan, c: &Caixa) {
     let Some((t, a)) = c.dica.borrow().clone() else { return };
     let (k, r) = (c.k.get(), j.lugar());
     let Ok(d) = Tela::nova(true) else { return };
     let (w, h) = ((d.medida(&t, 12.0, false) + 20.0).min(420.0), 26.0);
-    let (l, b) = ((w * k) as i32, (h * k) as i32);
+    let (l, b, f) = ((w * k) as i32, (h * k) as i32, (HALO * k) as i32);
     unsafe {
         let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
         let _ = GetMonitorInfoW(MonitorFromWindow(j.h(), MONITOR_DEFAULTTONEAREST), &mut i);
@@ -220,7 +222,7 @@ fn mostrar_dica(j: Jan, c: &Caixa) {
         let x = (r.left + ((a.x + a.w / 2.0) * k) as i32 - l / 2).clamp(m.left + 4, (m.right - l - 4).max(m.left + 4));
         let y = r.top + ((a.y + a.h + 7.0) * k) as i32;
         let y = if y + b > m.bottom { r.top + ((a.y - 7.0) * k) as i32 - b } else { y };
-        if let Ok(n) = abrir(Molde { onde: RECT { left: x, top: y, right: x + l, bottom: y + b }, k, passa: true, ..Default::default() }, Rotulo(t, (c.casa.tema)())) { n.pintar_ja(); n.mostrar(false); COM_DICA.set(n.0); }
+        if let Ok(n) = abrir(Molde { onde: RECT { left: x - f, top: y - f, right: x + l + f, bottom: y + b + f }, k, passa: true, ..Default::default() }, Rotulo(t, (c.casa.tema)())) { n.pintar_ja(); n.mostrar(false); COM_DICA.set(n.0); }
     }
 }
 
@@ -260,7 +262,7 @@ unsafe fn tratar(j: Jan, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_NCLBUTTONDOWN if w.0 == HTMAXBUTTON as usize => return LRESULT(0),
             WM_NCLBUTTONUP if w.0 == HTMAXBUTTON as usize => { adiar(move || { let _ = ShowWindow(j.h(), if IsZoomed(j.h()).as_bool() { SW_RESTORE } else { SW_MAXIMIZE }); }); return LRESULT(0); }
             WM_NCMOUSEMOVE => { if w.0 == HTMAXBUTTON as usize { let mut p = POINT { x: (l.0 as i16) as i32, y: ((l.0 >> 16) as i16) as i32 }; let _ = ScreenToClient(h, &mut p); dar(j, &c, E::Move(p.x as f32 / k, p.y as f32 / k)); let _ = TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE | TME_NONCLIENT, hwndTrack: h, dwHoverTime: 0 }); } else { dar(j, &c, E::Saiu); } ver_dica(j, &c); return DefWindowProcW(h, m, w, l); }
-            WM_NCMOUSELEAVE => { dar(j, &c, E::Saiu); ver_dica(j, &c); }
+            WM_NCMOUSELEAVE => { dar(j, &c, E::Saiu); if !c.dentro.get() { tirar_dica(j, &c); } }
             WM_GETMINMAXINFO if comum => { let i = &mut *(l.0 as *mut MINMAXINFO); i.ptMinTrackSize = POINT { x: (minimo.0 * k) as i32, y: (minimo.1 * k) as i32 }; return LRESULT(0); }
             WM_DPICHANGED if comum => { c.k.set((w.0 & 0xFFFF) as f32 / 96.0); let r = *(l.0 as *const RECT); let _ = SetWindowPos(h, None, r.left, r.top, larg(r), alt(r), SWP_NOZORDER | SWP_NOACTIVATE); return LRESULT(0); }
             WM_SIZE => { if c.modo == Modo::Placa && w.0 != SIZE_MINIMIZED as usize { let (a, b) = ((l.0 & 0xFFFF) as u32, (l.0 >> 16 & 0xFFFF) as u32); let ruim = c.placa.try_borrow().is_ok_and(|g| g.as_ref().is_some_and(|g| g.medir(a, b).is_err())); if ruim { *c.placa.borrow_mut() = None; } dar(j, &c, E::Medida); c.pedido.set(false); j.redesenhar(); } }
@@ -273,7 +275,8 @@ unsafe fn tratar(j: Jan, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 dar(j, &c, E::Move(x, y));
                 if w.0 & 1 == 0 { ver_dica(j, &c); }
             }
-            WM_MOUSELEAVE => { c.dentro.set(false); dar(j, &c, E::Saiu); ver_dica(j, &c); }
+            // Sem o mouse nao ha dica, mesmo que a peca ainda lembre onde ele estava.
+            WM_MOUSELEAVE => { c.dentro.set(false); dar(j, &c, E::Saiu); tirar_dica(j, &c); }
             WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => { sem_dica(); j.parar(DICA); SetCapture(h); let (x, y) = ponto(); dar(j, &c, E::Desce(x, y, m == WM_LBUTTONDBLCLK)); }
             WM_LBUTTONUP => { let _ = ReleaseCapture(); let (x, y) = ponto(); dar(j, &c, E::Sobe(x, y)); }
             WM_RBUTTONUP => { sem_dica(); let (x, y) = ponto(); dar(j, &c, E::Direito(x, y)); }
@@ -346,10 +349,10 @@ pub fn segmentos(d: &Tela, t: &Tema, dir: f32, meio: f32, nomes: &[&str], qual: 
 pub fn chave(d: &Tela, t: &Tema, a: Area, sim: bool) { d.cheio(a, a.h / 2.0, if sim { t.destaque } else { t.trilho }); let r = a.h / 2.0 - 2.0; d.bola(if sim { a.x + a.w - r - 2.0 } else { a.x + r + 2.0 }, a.y + a.h / 2.0, r, tinta(0xFFFFFFFF)); }
 /// Folga em volta dos paineis, para a sombra.
 pub const HALO: f32 = 24.0;
-/// O cartao de um painel: sombra, fundo liso ou de vidro e contorno.
+/// O cartao de um painel: sombra e fundo liso ou de vidro. A borda e um ajuste do MacSnap, desligado.
 pub fn fundo(d: &Tela, a: Area, raio: f32, v: Option<&Vidro>) {
     let (claro, t) = (ajustes::claro(), ajustes::tema());
-    for i in 0..14 { let f = 18.0 - i as f32 * 1.3; d.cheio(area(a.x - f, a.y - f + 6.0, a.w + f * 2.0, a.h + f * 2.0 - 4.0), raio + f, tinta(if claro { 0x04000000 } else { 0x08000000 })); }
+    d.sombra(a, raio);
     match v.and_then(|v| v.pronto.as_ref()).and_then(|i| d.imagem(i.w, i.h, &i.p)) { Some(b) => d.por(&b, a, 1.0), None => d.cheio(a, raio, if claro { tinta(0xFFF4F4F7) } else { tinta(0xFF242427) }) }
     let _ = t;
     if ajustes::sim("Outline") { d.contorno(a, raio, tinta(if claro { 0x24000000 } else { 0x38FFFFFF }), 1.0); }

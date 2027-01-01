@@ -22,7 +22,7 @@ fn com_forca(d: &Tela, forca: f32, a: Area, f: impl FnOnce()) {
     let p = D2D1_LAYER_PARAMETERS { contentBounds: a.d2d(), geometricMask: ManuallyDrop::new(None), maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, maskTransform: Matrix3x2::identity(), opacity: forca, opacityBrush: ManuallyDrop::new(None), layerOptions: D2D1_LAYER_OPTIONS_NONE };
     unsafe { d.rt.PushLayer(&p, None); f(); d.rt.PopLayer(); }
 }
-fn flutuante(d: &Tela, a: Area, raio: f32, t: &Tema) { d.cheio(a, raio, t.menu); d.contorno(a, raio, t.trilho, 1.0); }
+fn flutuante(d: &Tela, a: Area, raio: f32, t: &Tema) { d.sombra(a, raio); d.cheio(a, raio, t.menu); }
 pub fn dica(q: Acao, e: &Estado) -> Option<String> {
     Some(match q {
         Acao::Anterior => "Anterior  ←", Acao::Proxima => "Próximo  →", Acao::Menos => "Reduzir  -", Acao::Mais => "Ampliar  +", Acao::Zoom => "Ajustar à janela ou tamanho real", Acao::Caber => "Ajustar à janela  Ctrl+0",
@@ -101,7 +101,7 @@ impl Estado {
         if f > 0.0 {
             let w = d.medida(&self.torrada.1, 13.0, true).ceil() + 32.0;
             let a = area(meio - w / 2.0, l.y + l.h - if self.filme.is_some() { 84.0 } else { 20.0 } - if self.cheia && self.tem_fita() { FITA } else { 0.0 } - 33.0, w, 33.0);
-            com_forca(d, f, a, || { d.cheio(a, 16.5, tinta(0xE01E1E20)); d.contorno(a, 16.5, tinta(0x38FFFFFF), 1.0); d.texto(&self.torrada.1.clone(), a, 13.0, true, Lado::Meio, tinta(0xFFFFFFFF)); });
+            com_forca(d, f, a, || { d.sombra(a, 16.5); d.cheio(a, 16.5, tinta(0xE01E1E20)); d.texto(&self.torrada.1.clone(), a, 13.0, true, Lado::Meio, tinta(0xFFFFFFFF)); });
         }
         let f = if self.cheia { self.barras.agora } else { 1.0 };
         let antes = self.alvos.len();
@@ -256,7 +256,6 @@ impl Estado {
         let miolo = if teclas.is_empty() { 8.0 + linhas.len() as f32 * 18.0 } else { 14.0 + teclas.len() as f32 * 27.0 };
         let h = 22.0 + 46.0 + 12.0 + 22.0 + miolo + 18.0 + 32.0 + 20.0;
         let c = area((self.w - w) / 2.0, ((self.a - h) / 2.0).max(6.0), w, h);
-        for i in (1..=8).rev() { let m = i as f32 * 3.0; d.cheio(area(c.x - m, c.y - m + 6.0, c.w + m * 2.0, c.h + m * 2.0), 18.0 + m, tinta(0x0A000000)); }
         flutuante(d, c, 18.0, &t);
         self.alvos.push((c, Acao::Barra));
         d.colorido(icone, area(c.x + (w - 46.0) / 2.0, c.y + 22.0, 46.0, 46.0));

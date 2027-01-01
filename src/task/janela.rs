@@ -496,6 +496,7 @@ unsafe fn vestir(h: HWND) {
         let c = tema_claro();
         if let Some(j) = da(h) { j.tema = tema(c); }
         let escuro = windows::core::BOOL::from(!c);
+        sem_borda(h);
         let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &escuro as *const _ as *const _, 4);
     }
 }
