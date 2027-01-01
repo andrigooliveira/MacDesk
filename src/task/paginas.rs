@@ -439,7 +439,7 @@ impl Estado {
         let (x, y) = (m.x.min(self.larg - w - 10.0).max(6.0), if m.y + h > self.alt - 8.0 { (m.y - h).max(6.0) } else { m.y });
         self.alvos.push((area(0.0, 0.0, self.larg, self.alt), Acao::Fundo));
         let a = area(x, y, w, h);
-        l.flutuante(a, 12.0, t);
+        l.cartao_de_menu(a, t);
         let mut y = y + 5.0;
         for (i, k) in m.itens.iter().enumerate() {
             let r = area(x + 5.0, y, w - 10.0, 30.0);

@@ -37,7 +37,7 @@ pub fn limpar(v: Vec<Item>) -> Vec<Item> {
 }
 
 /// Folga em volta para a sombra.
-pub const HALO: f32 = 16.0;
+pub const HALO: f32 = 20.0;
 const DENTRO: f32 = 6.0;
 const ALTURA: f32 = 30.0;
 const RISCO: f32 = 11.0;
@@ -62,13 +62,11 @@ fn areas(itens: &[Item], w: f32) -> Vec<Area> {
     itens.iter().map(|i| { let h = altura(i); let a = area(HALO + DENTRO, y, w - (HALO + DENTRO) * 2.0, h); y += h; a }).collect()
 }
 fn figuras(d: &Tela, itens: &[Item]) -> Vec<Option<ID2D1Bitmap>> { itens.iter().map(|i| i.figura.as_ref().and_then(|f| d.imagem(f.0, f.1, &f.2))).collect() }
-/// O cartao de todas as nossas janelas, com a sombra em volta.
+/// O cartao dos menus: so a sombra em volta, sem borda.
 pub fn moldura(d: &Tela, w: f32, h: f32, claro: bool) {
     let c = area(HALO, HALO, w - HALO * 2.0, h - HALO * 2.0);
-    // Sombra: camadas finas que somam para dentro.
-    for i in 0..12 { let f = 12.0 - i as f32; d.cheio(area(c.x - f, c.y - f + 4.0, c.w + f * 2.0, c.h + f * 2.0), 12.0 + f, tinta(if claro { 0x05000000 } else { 0x0A000000 })); }
+    d.sombra(c, 12.0);
     d.cheio(c, 12.0, tinta(if claro { 0xFFEBEBEE } else { 0xFF252527 }));
-    d.contorno(c, 12.0, tinta(if claro { 0x30000000 } else { 0x48FFFFFF }), 1.0);
 }
 fn desenhar(d: &Tela, itens: &[Item], figuras: &[Option<ID2D1Bitmap>], w: f32, h: f32, sobre: Option<usize>, claro: bool) {
     let t = tema(claro);
@@ -87,6 +85,8 @@ fn desenhar(d: &Tela, itens: &[Item], figuras: &[Option<ID2D1Bitmap>], w: f32, h
         d.texto(&i.texto, area(a.x + RECUO, a.y, dir - a.x - RECUO, a.h), 13.0, false, Lado::Esq, cor);
     }
 }
+/// O cartao das janelas que usam o mesmo desenho: com borda.
+pub fn moldura_de_janela(d: &Tela, w: f32, h: f32, claro: bool) { moldura(d, w, h, claro); d.contorno(area(HALO, HALO, w - HALO * 2.0, h - HALO * 2.0), 12.0, tinta(if claro { 0x30000000 } else { 0x48FFFFFF }), 1.0); }
 /// Para as fotos: o menu sem janela.
 pub fn foto(arquivo: &str, d: &Tela, itens: &[Item], claro: bool) -> windows::core::Result<()> {
     let (w, h) = medir(d, itens);

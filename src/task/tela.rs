@@ -8,7 +8,9 @@ use windows_numerics::Vector2;
 
 impl Tela {
     pub fn recorte(&self, a: Area, f: impl FnOnce()) { unsafe { self.rt.PushAxisAlignedClip(&a.d2d(), D2D1_ANTIALIAS_MODE_ALIASED); f(); self.rt.PopAxisAlignedClip(); } }
-    /// Painel que flutua: menu, pergunta ou aviso.
+    /// O menu: so a sombra, sem borda.
+    pub fn cartao_de_menu(&self, a: Area, t: &Tema) { self.sombra(a, 12.0); self.cheio(a, 12.0, t.menu); }
+    /// Painel que flutua: pergunta ou aviso.
     pub fn flutuante(&self, a: Area, raio: f32, t: &Tema) {
         for i in (1..=7).rev() { let m = i as f32 * 2.0; self.cheio(area(a.x - m, a.y - m + 4.0, a.w + m * 2.0, a.h + m * 2.0), raio + m, tinta(0x0A000000)); }
         self.cheio(a, raio, t.menu);

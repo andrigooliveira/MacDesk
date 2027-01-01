@@ -48,7 +48,9 @@ impl Peca for Sair {
     fn pintar(&mut self, d: &Tela, _: f32, _: f32) {
         let t = ajustes::tema();
         let c = area(HALO, HALO, LARGO, ALTO);
-        super::fundo(d, c, 20.0);
+        // Como os menus: so a sombra, sem borda.
+        d.sombra(c, 20.0);
+        if !super::vidro::fundo(d, c, 20.0, super::vidro::Papel::Painel) { d.cheio(c, 20.0, tinta(if ajustes::claro() { 0xFFEBEBEE } else { 0xFF252527 })); }
         self.b.v.clear();
         for (i, (s, n)) in DE.into_iter().enumerate() {
             let q = area(c.x + MARGEM + i as f32 * (UM + VAO), c.y + TOPO, UM, ALTA);

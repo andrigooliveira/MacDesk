@@ -37,6 +37,14 @@ pub enum Lado { Esq, Meio, Dir }
 
 pub struct Tela { pub rt: ID2D1RenderTarget, dc: Option<ID2D1DCRenderTarget>, pub fabrica: ID2D1Factory, pub imagens: std::cell::RefCell<std::collections::HashMap<usize, ID2D1Bitmap>>, pincel: ID2D1SolidColorBrush, dw: IDWriteFactory, simbolos: Vec<u16>, formatos: std::cell::RefCell<Vec<(u32, IDWriteTextFormat)>> }
 
+/// Quanto cada camada passa do cartao, e o escuro somado ate ela. So entra a que muda ao menos um tom da tela.
+fn camadas() -> Vec<(f32, f32)> {
+    // Um desfoque de 16 e uma curva normal de desvio 8.
+    let normal = |x: f32| 1.0 / (1.0 + (-1.702 * x).exp());
+    let (mut v, mut tem) = (vec![], 0.0);
+    for i in 0..=48 { let f = 16.0 - i as f32 * 0.5; let alvo = 0.22 * (normal(-f / 8.0) - normal(-2.0)).max(0.0); if alvo - tem >= 1.0 / 255.0 { v.push((f, alvo)); tem = alvo; } }
+    v
+}
 impl Tela {
     /// `alfa`: para a janela que deixa ver o que esta atras.
     pub fn nova(alfa: bool) -> Result<Tela> {
@@ -83,6 +91,11 @@ impl Tela {
     }
     pub fn cor(&self, c: Tinta) -> &ID2D1SolidColorBrush { unsafe { self.pincel.SetColor(&c); } &self.pincel }
     pub fn cheio(&self, a: Area, raio: f32, c: Tinta) { unsafe { self.rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: a.d2d(), radiusX: raio, radiusY: raio }, self.cor(c)); } }
+    /// A sombra dos menus: preta a 22%, 4 para baixo, com desfoque de 16. Camadas finas que somam para dentro.
+    pub fn sombra(&self, a: Area, raio: f32) {
+        let mut tem = 0.0;
+        for (f, alvo) in camadas() { self.cheio(area(a.x - f, a.y - f + 4.0, a.w + f * 2.0, a.h + f * 2.0), (raio + f).max(0.0), Tinta { r: 0.0, g: 0.0, b: 0.0, a: (alvo - tem) / (1.0 - tem) }); tem = alvo; }
+    }
     pub fn contorno(&self, a: Area, raio: f32, c: Tinta, grossura: f32) {
         let m = grossura / 2.0;
         unsafe { self.rt.DrawRoundedRectangle(&D2D1_ROUNDED_RECT { rect: area(a.x + m, a.y + m, a.w - grossura, a.h - grossura).d2d(), radiusX: raio, radiusY: raio }, self.cor(c), grossura, None); }

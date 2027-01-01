@@ -4,7 +4,7 @@ use crate::casco;
 use crate::info::{curto, data, quantos};
 use crate::itens::LIXEIRA;
 use crate::janela::{COPIAR, INFO, LAPIS, LIXO_CHEIO, LIXO_VAZIO, PASTA, DESFAZER};
-use crate::menu::{HALO, entregar_desenho, moldura};
+use crate::menu::{HALO, entregar_desenho, moldura_de_janela};
 use crate::obra::*;
 use crate::tela::*;
 use std::os::windows::fs::MetadataExt;
@@ -159,7 +159,7 @@ fn montar(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
     let (d, t) = (&v.tela, tema(v.claro));
     let mut r = vec![];
     let cartao = tinta(if v.claro { 0xB0FFFFFF } else { 0x12FFFFFF });
-    if pinta { moldura(d, LARGURA + HALO * 2.0, alto, v.claro); }
+    if pinta { moldura_de_janela(d, LARGURA + HALO * 2.0, alto, v.claro); }
     let (x, w) = (HALO + BORDA, LARGURA - BORDA * 2.0);
     let em = |q: Toque| v.sobre == Some(q);
     let botao = |r: &mut Vec<(Area, Toque)>, dir: &mut f32, y: f32, texto: &str, cor: Option<Tinta>, q: Toque| {
