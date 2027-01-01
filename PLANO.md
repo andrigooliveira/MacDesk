@@ -106,4 +106,7 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Ctrl+A, copiar, colar, desfazer e mouse nos campos do MacTask e das Configurações: usam o mesmo campo dos outros painéis.
 - [x] Papel de parede nosso: a escolha fica em `papel.txt`, a troca sozinha é do MacDesk e o Windows só recebe uma cópia. Antes, com o Explorer fechado, não dava nem para ler.
 - [x] Memória: janelas de texto e ícones sem o driver de vídeo. Instalado em 01/01/2027: 47 a 53 MB ao abrir, 74 a 78 parado depois (antes: 49 e 87). Os módulos da NVIDIA que ainda carregam devem ser do vidro da dock e da barra, que captura com a placa (não confirmado).
+- [x] Dock: janelas guardadas juntas voltam juntas, a prévia abre também com o mouse parado, genie na placa de vídeo (`genio_placa.rs`, 61 para 202 quadros por segundo no ensaio). Janelas de programas como administrador: não provado.
+- [x] Telas sem textos que ensinam a usar, como nos apps da Apple.
+- [x] Um menu de cada tipo desenhado no Figma com auto layout, para a pessoa mexer; o que mudar lá volta para `menu.rs`.
 - [ ] Por último: entrar no lugar do Explorer ao ligar o PC, só nesta conta (`Winlogon\Shell` do usuário).

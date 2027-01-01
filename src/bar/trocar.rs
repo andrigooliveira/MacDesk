@@ -19,7 +19,7 @@ use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDR
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::PCWSTR;
 
-const LARGO: f32 = 980.0; const ALTO: f32 = 680.0; const LADO: f32 = 290.0; const LINHA: f32 = 48.0; const PECA: f32 = 98.0; const TITULO: f32 = 32.0; const TOPO_L: f32 = 122.0; const TOPO_D: f32 = 226.0; const PE: f32 = 50.0;
+const LARGO: f32 = 980.0; const ALTO: f32 = 680.0; const LADO: f32 = 290.0; const LINHA: f32 = 48.0; const PECA: f32 = 98.0; const TITULO: f32 = 32.0; const TOPO_L: f32 = 122.0; const TOPO_D: f32 = 198.0; const PE: f32 = 50.0;
 const TODAS: &str = "Todas as categorias"; const OUTRAS: &str = "Outros";
 static CATEGORIAS: LazyLock<Vec<(&str, Vec<&str>)>> = LazyLock::new(|| include_str!("categorias.txt").lines().filter(|l| !l.trim().is_empty()).map(|l| { let mut p = l.trim().split('|'); (p.next().unwrap(), p.collect()) }).collect());
 
@@ -258,7 +258,6 @@ impl Peca for Trocar {
             let l = d.medida(n, 13.0, false).ceil() + 28.0; let q = area(bx, 96.0, l, 28.0);
             pilula(d, &t, q, n, None, em == Some(ac), vale); if vale { v.push((q, ac, "")); } bx += l + 8.0;
         }
-        d.texto("Ou solte uma imagem aqui", area(bx + 6.0, 96.0, (dir - bx - 6.0).max(0.0), 28.0), 12.0, false, Lado::Esq, t.fraco);
         let nome = format!("{}  ⌄", self.categoria);
         let l = d.medida(&nome, 12.5, false).ceil() + 26.0;
         self.campo(d, &t, area(x, 142.0, dir - x - l - 10.0, 32.0), true, "Buscar um ícone", &mut v);

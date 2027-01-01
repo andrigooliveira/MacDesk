@@ -42,9 +42,8 @@ fn pagina(aba: usize, inicio: bool) -> Vec<Parte> {
         1 => {
             let (m, o, j) = (ajustes::modo(), ajustes::ordem(), ajustes::txt("Group"));
             vec![
-                Grupo(vec![(VISTAS, s("Mostrar como"), C::Escolha(Que::Modo, MODOS.map(|m| m.0).to_vec(), MODOS.iter().position(|x| x.1 == m).unwrap_or(0))), (TAMANHO, s("Tamanho dos ícones"), C::Trilho)]), Nota("Em qualquer pasta, Ctrl e a roda do mouse mudam o tamanho. Abaixo do menor ícone, vira detalhes."),
+                Grupo(vec![(VISTAS, s("Mostrar como"), C::Escolha(Que::Modo, MODOS.map(|m| m.0).to_vec(), MODOS.iter().position(|x| x.1 == m).unwrap_or(0))), (TAMANHO, s("Tamanho dos ícones"), C::Trilho)]),
                 Titulo("Ordem"), Grupo(vec![(ORDEM, s("Ordenar por"), C::Escolha(Que::Ordem, ORDENS.map(|o| o.0).to_vec(), ORDENS.iter().position(|x| x.1 == o).unwrap_or(0))), (SENTIDO, s("Sentido"), C::Escolha(Que::Sentido, vec!["Crescente", "Decrescente"], ajustes::sim("Descending") as usize)), (CAMADAS, s("Agrupar por"), C::Escolha(Que::Junta, JUNTAS.map(|j| j.1).to_vec(), JUNTAS.iter().position(|x| x.0 == ajustes::junta(&j)).unwrap_or(0)))]),
-                Nota("Para agrupar só uma pasta, use o botão de ordem no alto da janela dela."),
                 Grupo(vec![chave(TOCAR, "Animar os arquivos ao mover", "Animate"), chave(OLHO, "Mostrar arquivos ocultos", "ShowHidden")]),
             ]
         }

@@ -322,6 +322,8 @@ impl Dock {
         self.forca += (alvo - self.forca) * (1.0 - (-dt / 0.05).exp());
         if (alvo - self.forca).abs() < 0.004 { self.forca = alvo; }
         self.f.ampliar(self.mouse.0, self.w(), self.forca);
+        // Os icones crescem debaixo do mouse parado.
+        if self.sobre && !self.arrasta { self.mirar(j); }
         let solta = self.arrastar(dt);
         let (fim, dura) = (if self.guardada { self.f.m.escondida() } else { 0.0 }, ajustes::num("SlideTime").max(1.0) / 1000.0);
         let p = (self.desde.elapsed().as_secs_f32() / dura).min(1.0);
@@ -357,6 +359,8 @@ impl Dock {
         f.situar(j, r, (m.raio * m.tam - dentro).max(0.0) * k);
     }
     fn sob(&self) -> Option<usize> { if self.mouse.1 < self.f.m.altura() - (self.f.m.grossura * self.f.m.tam + self.f.m.folga + self.f.m.sobra()) { return None; } self.f.em(self.mouse.0, self.w()) }
+    /// O icone embaixo do mouse, que pode ter mudado.
+    fn mirar(&mut self, j: Jan) { let i = self.sob(); if i != self.dica { self.dica = i; self.mudo = self.mudo.filter(|m| Some(*m) == i); self.sobre_desde = Instant::now(); j.tempo(PREVIA, 40); } }
     fn puxar(&mut self) {
         let Some((quem, de)) = self.preso.clone() else { return };
         let w = self.w();
@@ -561,7 +565,7 @@ impl Peca for Dock {
             E::Tempo(PREVIA) => self.previas(j),
             E::Tempo(DESISTIR) => { j.parar(DESISTIR); for c in &mut self.f.v { c.pulando = None; } j.redesenhar(); }
             E::Tempo(RECADO) => for (_, f) in RECADOS.with_borrow_mut(|r| r.extract_if(.., |r| r.0 == j.0).collect::<Vec<_>>()) { f(self, j); },
-            E::Move(x, y) => { self.mouse = (x, y); if !self.sobre { genio::aquecer(); } self.sobre = true; let i = self.sob(); if i != self.dica { self.dica = i; self.mudo = self.mudo.filter(|m| Some(*m) == i); self.sobre_desde = Instant::now(); j.tempo(PREVIA, 40); } self.puxar(); self.andar(j); }
+            E::Move(x, y) => { self.mouse = (x, y); if !self.sobre { genio::aquecer(); } self.sobre = true; self.mirar(j); self.puxar(); self.andar(j); }
             E::Saiu => { self.sobre = false; self.dica = None; self.mudo = None; self.andar(j); }
             E::Desce(x, y, _) => { self.mouse = (x, y); self.calar(); self.fechou = pilha::aberta(); pilha::fechar(); self.preso = self.sob().map(|i| (self.f.v[i].chave.clone(), (x, y))); }
             E::Sobe(x, y) => { self.mouse = (x, y); let q = if self.arrasta { None } else { self.preso.clone() }; self.soltar(j); if let Some(i) = self.sob().filter(|i| q.is_some_and(|q| q.0 == self.f.v[*i].chave && self.fechou.as_ref() != Some(&q.0))) { self.ativar(i, j); } }
