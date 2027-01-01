@@ -364,6 +364,7 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
         match m {
             WM_ERASEBKGND => return LRESULT(1),
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
+            WM_SYSCOMMAND if w.0 as u32 & 0xFFF0 == SC_CLOSE => return LRESULT(0),
             // Fora dos botoes, segurar arrasta o widget.
             WM_NCHITTEST => {
                 let mut p = POINT { x: l.0 as i16 as i32, y: (l.0 >> 16) as i16 as i32 };

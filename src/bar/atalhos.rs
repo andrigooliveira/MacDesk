@@ -13,7 +13,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Ato { Pasta, Area, Descer, Subir, Colar, Emojis, /** O menu do Win+X. */ Rapido, Central, Avisos, Ajustes, Busca, Captura, Gravar, Ditado, /** As areas de trabalho virtuais. */ Area2(Passo), Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), /** Win+setas. */ Encaixa(Seta), /** A janela vai para a tela deste lado. */ Tela(i32), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, /** A janela marcada no Alt+Tab. */ Encerrar, Desistir }
+pub enum Ato { Pasta, Area, Descer, Subir, Colar, Emojis, /** O menu do Win+X. */ Rapido, Central, Avisos, Ajustes, Busca, Captura, Gravar, Ditado, /** O Alt+F4 sem nenhum programa na frente. */ Energia, /** As areas de trabalho virtuais. */ Area2(Passo), Missao, /** O programa desta posicao na dock, a partir de 1. */ Fixo(u8), /** Win+setas. */ Encaixa(Seta), /** A janela vai para a tela deste lado. */ Tela(i32), Som(i32), Mudo, Toca(Toque), /** O Alt+Tab. */ Andar(i32), Escolher, /** A janela marcada no Alt+Tab. */ Encerrar, Desistir }
 #[derive(Clone, Copy, Default)]
 pub struct Junto { pub win: bool, pub ctrl: bool, pub shift: bool, pub alt: bool }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -26,6 +26,7 @@ fn qual(k: VIRTUAL_KEY, m: Junto) -> Option<Ato> {
         VK_VOLUME_UP => return Some(Ato::Som(1)), VK_VOLUME_DOWN => return Some(Ato::Som(-1)), VK_VOLUME_MUTE => return Some(Ato::Mudo),
         VK_MEDIA_PLAY_PAUSE => return Some(Ato::Toca(Toque::Pausa)), VK_MEDIA_NEXT_TRACK => return Some(Ato::Toca(Toque::Avanca)), VK_MEDIA_PREV_TRACK => return Some(Ato::Toca(Toque::Volta)),
         VK_TAB if m.alt && !m.win && !m.ctrl => return Some(Ato::Andar(if m.shift { -1 } else { 1 })),
+        VK_F4 if m.alt && !m.win && !m.ctrl => return Some(Ato::Energia),
         _ => {}
     }
     if m.win && m.ctrl && !m.alt && !m.shift { return match k { VK_LEFT => Some(Ato::Area2(Passo::Lado(-1))), VK_RIGHT => Some(Ato::Area2(Passo::Lado(1))), VK_D => Some(Ato::Area2(Passo::Nova)), VK_F4 => Some(Ato::Area2(Passo::Fecha)), _ => None }; }
@@ -73,13 +74,15 @@ pub fn escoar() { while let Some(a) = { let a = FILA.lock().unwrap().pop_front()
 pub fn ver(k: VIRTUAL_KEY, solta: bool) -> bool {
     let baixo = |t: VIRTUAL_KEY| unsafe { GetAsyncKeyState(t.0 as i32) < 0 };
     let m = Junto { win: baixo(VK_LWIN) || baixo(VK_RWIN), ctrl: baixo(VK_CONTROL), shift: baixo(VK_SHIFT), alt: baixo(VK_MENU) };
-    match OLHO.with_borrow_mut(|o| o.ver(k, solta, m, crate::sozinho::so())) {
+    // Com um programa na frente, o Alt+F4 e dele.
+    let vale = crate::sozinho::so() && (k != VK_F4 || solta || m.win || !m.alt || super::sair::no_vazio());
+    match OLHO.with_borrow_mut(|o| o.ver(k, solta, m, vale)) {
         Vez::Segue => false,
         Vez::Some => true,
         Vez::Faz(Ato::Som(n)) => { mexer_no_som(Volume::Passo(n)); true }
         Vez::Faz(Ato::Mudo) => { mexer_no_som(Volume::Mudo); true }
         Vez::Faz(Ato::Toca(t)) => { estado::tocar(t); true }
-        Vez::Faz(a @ Ato::Andar(_)) => { por(a); tecla::mandar(&[(MASCARA, false), (MASCARA, true), (NENHUMA, false), (NENHUMA, true)]); true }
+        Vez::Faz(a @ (Ato::Andar(_) | Ato::Energia)) => { por(a); tecla::mandar(&[(MASCARA, false), (MASCARA, true), (NENHUMA, false), (NENHUMA, true)]); true }
         Vez::Faz(a) => { por(a); tecla::mandar(&[(NENHUMA, false), (NENHUMA, true)]); true }
         // Nunca sumir com esta e mandar outra no lugar: com um programa de administrador na frente, a simulada se perde sem aviso e o Alt fica preso.
         Vez::Solta(a) => { por(a); tecla::mandar(&[(NENHUMA, false), (NENHUMA, true)]); false }
@@ -110,7 +113,7 @@ thread_local! { /** As que o Win+D baixou, da frente para tras. */ static BAIXAD
 fn fazer(a: Ato) {
     match a {
         Ato::Pasta => crate::casa::pedir_pasta(""), Ato::Ajustes => crate::casco::abrir("ms-settings:"), Ato::Captura => crate::casa::pedir(crate::casa::Pedido::Snap(crate::Snap::Recorte)),
-        Ato::Gravar => crate::casa::pedir(crate::casa::Pedido::Snap(crate::Snap::Gravar)), Ato::Ditado => super::ditado::alternar(), Ato::Area2(p) => areas::andar(p),
+        Ato::Gravar => crate::casa::pedir(crate::casa::Pedido::Snap(crate::Snap::Gravar)), Ato::Ditado => super::ditado::alternar(), Ato::Energia => super::sair::alternar(), Ato::Area2(p) => areas::andar(p),
         Ato::Busca => iniciar::alternar(false), Ato::Missao => missao::alternar(), Ato::Colar => colar::alternar(), Ato::Emojis => super::emojis::alternar(), Ato::Rapido => super::rapido::abrir(), Ato::Central => topo::cair(false), Ato::Avisos => topo::cair(true),
         Ato::Area => area(), Ato::Descer => { descer(); } Ato::Subir => subir(),
         Ato::Fixo(n) => fixo(n as usize), Ato::Encaixa(s) => encaixe::pedir(Pedido::Seta(s)), Ato::Tela(l) => encaixe::pedir(Pedido::Tela(l)),
@@ -166,7 +169,7 @@ mod testes {
     }
     #[test] fn cada_combinacao() {
         let f = |k, m| qual(k, m);
-        assert_eq!([f(VK_LEFT, WIN), f(VK_UP, WIN), f(VK_RIGHT, Junto { shift: true, ..WIN }), f(VK_LEFT, NADA), f(VK_LEFT, Junto { ctrl: true, ..WIN }), f(VK_F4, Junto { ctrl: true, ..ALT })], [Some(Ato::Encaixa(Seta::Esq)), Some(Ato::Encaixa(Seta::Cima)), Some(Ato::Tela(1)), None, Some(Ato::Area2(Passo::Lado(-1))), None]);
+        assert_eq!([f(VK_LEFT, WIN), f(VK_UP, WIN), f(VK_RIGHT, Junto { shift: true, ..WIN }), f(VK_LEFT, NADA), f(VK_LEFT, Junto { ctrl: true, ..WIN }), f(VK_F4, Junto { ctrl: true, ..ALT }), f(VK_F4, ALT)], [Some(Ato::Encaixa(Seta::Esq)), Some(Ato::Encaixa(Seta::Cima)), Some(Ato::Tela(1)), None, Some(Ato::Area2(Passo::Lado(-1))), None, Some(Ato::Energia)]);
         assert_eq!([f(VK_S, WIN), f(VK_S, Junto { shift: true, ..WIN }), f(VK_1, WIN), f(VK_9, WIN), f(VK_TAB, WIN)], [Some(Ato::Busca), Some(Ato::Captura), Some(Ato::Fixo(1)), Some(Ato::Fixo(9)), Some(Ato::Missao)]);
         assert_eq!([f(VK_OEM_PERIOD, WIN), f(VK_X, WIN), f(VK_X, Junto { ctrl: true, ..WIN }), f(VK_OEM_PERIOD, NADA)], [Some(Ato::Emojis), Some(Ato::Rapido), None, None]);
         // Os que nao sao nossos: Win+L, Win+R, Win+Ctrl+L, Ctrl+Alt+Tab e o Alt sozinho.

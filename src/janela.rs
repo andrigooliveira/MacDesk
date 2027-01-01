@@ -851,6 +851,8 @@ unsafe extern "system" fn do_controle(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> 
             // As telas ainda se acomodam por um instante.
             WM_DISPLAYCHANGE => { SetTimer(Some(h), REFAZER, 500, None); }
             WM_SETTINGCHANGE => { if w.0 == SPI_SETDESKWALLPAPER.0 as usize { SetTimer(Some(h), PAPEL, 400, None); } else { SetTimer(Some(h), REFAZER, 400, None); SetTimer(Some(h), RELER, 500, None); } }
+            // Um Alt+F4 perdido: esta janela nao se ve.
+            WM_SYSCOMMAND if w.0 as u32 & 0xFFF0 == SC_CLOSE => {}
             WM_CLOSE => { let _ = DestroyWindow(h); }
             WM_DESTROY => {
                 CONTROLE.store(0, SeqCst);
@@ -940,8 +942,8 @@ unsafe extern "system" fn da_janela(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                 let (ctrl, shift, alt) = (tecla(VK_CONTROL), tecla(VK_SHIFT), tecla(VK_MENU));
                 let mut p = POINT { x: i32::MIN, y: 0 };
                 let f = match (VIRTUAL_KEY(w.0 as u16), ctrl, shift, alt) {
-                    // Alt+F4 aqui nao fecha a area de trabalho.
-                    (VK_F4, _, _, true) => Fazer::Nada,
+                    // Nao fecha a area de trabalho: pergunta o que fazer com o computador.
+                    (VK_F4, _, _, true) => { crate::bar::entregar(Box::new(crate::bar::sair::alternar)); Fazer::Nada }
                     (VK_RETURN, _, _, true) => Fazer::Propriedades,
                     (VK_RETURN, ..) => Fazer::Abrir,
                     (VK_F2, ..) => Fazer::Renomear,

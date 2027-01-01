@@ -287,6 +287,8 @@ unsafe fn tratar(j: Jan, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_SETCURSOR if (l.0 & 0xFFFF) as u32 == HTCLIENT => { if let Ok(p) = c.peca.try_borrow() { SetCursor(LoadCursorW(None, p.cursor()).ok()); } return LRESULT(1); }
             WM_ACTIVATE => { dar(j, &c, E::Foco(w.0 & 0xFFFF != 0)); return DefWindowProcW(h, m, w, l); }
             WM_MOUSEACTIVATE if !comum && GetWindowLongPtrW(h, GWL_EXSTYLE) as u32 & WS_EX_NOACTIVATE.0 != 0 => return LRESULT(MA_NOACTIVATE as isize),
+            // Barra, dock e as que nao se veem: o Alt+F4 nao e para elas.
+            WM_SYSCOMMAND if w.0 as u32 & 0xFFF0 == SC_CLOSE && GetWindowLongPtrW(h, GWL_EXSTYLE) as u32 & WS_EX_NOACTIVATE.0 != 0 => {}
             WM_TIMER if w.0 == DICA => { j.parar(DICA); mostrar_dica(j, &c); }
             WM_TIMER => { dar(j, &c, E::Tempo(w.0)); }
             WM_CLOSE => if !dar(j, &c, E::Fechar) { let _ = DestroyWindow(h); },

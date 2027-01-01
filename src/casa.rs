@@ -197,6 +197,9 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             // O computador vai desligar ou a pessoa vai sair.
             WM_ENDSESSION if w.0 != 0 => bar::original::socorro(),
             WM_TIMER if w.0 == ALIVIAR => aliviar(),
+            // Um Alt+F4 perdido: esta janela nao se ve, e sem ela o programa fica sem dono.
+            WM_SYSCOMMAND if w.0 as u32 & 0xFFF0 == SC_CLOSE => {}
+            WM_CLOSE => {}
             // O ultimo a sair fecha a casa.
             SAIU => if VIVOS.fetch_sub(1, SeqCst) == 1 { PostQuitMessage(0); },
             _ => return DefWindowProcW(h, m, w, l),
