@@ -104,6 +104,8 @@ fn em_uso() -> bool {
         match classe(n).as_str() { "ApplicationFrameWindow" | "CabinetWClass" | "ExploreWClass" | "OperationStatusWindow" => true, "#32770" => crate::bar::bandeja::dono(n) == "explorer.exe", _ => false }
     })
 }
+/// Uma copia do proprio Explorer em andamento: encerra-lo a interrompe.
+pub fn copiando() -> bool { crate::files::alheias::de_cima().into_iter().any(|n| crate::files::alheias::classe(n) == "OperationStatusWindow" && unsafe { IsWindowVisible(HWND(n as *mut _)) }.as_bool() && crate::bar::bandeja::dono(n) == "explorer.exe") }
 fn deve(idade: Duration, ja_abriu_tudo: bool, livre: Duration, fechadas: usize) -> bool { idade >= if ja_abriu_tudo { CALMA } else { ENTRADA } && livre >= SOSSEGO && fechadas < TEIMOSIA.0 }
 /// A cada segundo. Some(false): hora de fechar. Some(true): o ajuste foi desligado, e ele volta.
 pub fn conferir() -> Option<bool> {

@@ -23,9 +23,9 @@ pub type Filhos = Rc<dyn Fn() -> Vec<Item>>;
 pub struct Item { pub icone: &'static str, pub figura: Option<Figura>,
     /// As duas cores e o simbolo de um cenario do MacTV.
     pub azulejo: Option<((u32, u32), &'static str)>,
-    pub texto: String, pub ponta: String, pub marcado: bool, pub inativo: bool, pub filhos: Option<Filhos>, pub acao: Fazer }
+    pub texto: String, pub ponta: String, /** Uma luz antes da ponta: verde, ligado; cinza, desligado. */ pub luz: Option<bool>, pub marcado: bool, pub inativo: bool, pub filhos: Option<Filhos>, pub acao: Fazer }
 impl Item { fn serve(&self) -> bool { !self.texto.is_empty() && !self.inativo } }
-pub fn item(icone: &'static str, texto: impl Into<String>, marcado: bool, acao: Fazer) -> Item { Item { icone, figura: None, azulejo: None, texto: texto.into(), ponta: String::new(), marcado, inativo: false, filhos: None, acao } }
+pub fn item(icone: &'static str, texto: impl Into<String>, marcado: bool, acao: Fazer) -> Item { Item { icone, figura: None, azulejo: None, texto: texto.into(), ponta: String::new(), luz: None, marcado, inativo: false, filhos: None, acao } }
 pub fn pai(icone: &'static str, texto: impl Into<String>, filhos: Filhos) -> Item { Item { filhos: Some(filhos), ..item(icone, texto, false, Fazer::Nada) } }
 pub fn risco() -> Item { item("", "", false, Fazer::Nada) }
 /// Tira os riscos das pontas e os repetidos.
@@ -46,14 +46,15 @@ const RECUO: f32 = 39.0;
 const ESPERA: usize = 2;
 
 struct Nivel { h: isize, itens: Vec<Item>, figuras: Vec<Option<ID2D1Bitmap>>, onde: POINT, k: f32, w: f32, a: f32, sobre: Option<usize>, aberto: Option<usize> }
-struct Aberto { tela: Tela, niveis: Vec<Nivel>, claro: bool, espera: Option<(usize, usize)>, prazo: Option<Instant>, fim: Option<Fazer> }
+struct Aberto { tela: Tela, niveis: Vec<Nivel>, claro: bool, espera: Option<(usize, usize)>, prazo: Option<Instant>, /** O botao que abriu o menu ja foi solto. */ solto: bool, fim: Option<Fazer> }
 // Um por linha de execucao: cada modulo tem a sua.
 thread_local! { static MENU: Cell<isize> = const { Cell::new(0) }; static ONDE: Cell<Option<POINT>> = const { Cell::new(None) }; }
+fn apertado() -> bool { [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|b| unsafe { GetAsyncKeyState(b.0 as i32) } < 0) }
 /// O proximo menu abre neste ponto, e nao onde esta o mouse.
 pub fn abrir_em(p: POINT) { ONDE.set(Some(p)); }
 
 fn medir(d: &Tela, itens: &[Item]) -> (f32, f32) {
-    let w = itens.iter().map(|i| RECUO + d.medida(&i.texto, 13.0, false) + if i.ponta.is_empty() { 0.0 } else { 28.0 + d.medida(&i.ponta, 12.0, false) } + if i.marcado || i.filhos.is_some() { 30.0 } else { 0.0 } + 11.0).fold(200.0f32, f32::max).min(420.0).ceil();
+    let w = itens.iter().map(|i| RECUO + d.medida(&i.texto, 13.0, false) + if i.ponta.is_empty() { 0.0 } else { 28.0 + d.medida(&i.ponta, 12.0, false) } + if i.luz.is_some() { 14.0 } else { 0.0 } + if i.marcado || i.filhos.is_some() { 30.0 } else { 0.0 } + 11.0).fold(200.0f32, f32::max).min(420.0).ceil();
     (w + (DENTRO + HALO) * 2.0, itens.iter().map(altura).sum::<f32>() + (DENTRO + HALO) * 2.0)
 }
 fn areas(itens: &[Item], w: f32) -> Vec<Area> {
@@ -82,7 +83,7 @@ fn desenhar(d: &Tela, itens: &[Item], figuras: &[Option<ID2D1Bitmap>], w: f32, h
         let mut dir = a.x + a.w - 11.0;
         if i.marcado { d.simbolo("\u{E73E}", area(dir - 14.0, a.y, 14.0, a.h), 12.0, cor); dir -= 24.0; }
         if i.filhos.is_some() { d.simbolo("\u{E76C}", area(dir - 10.0, a.y, 12.0, a.h), 9.0, fraca); dir -= 22.0; }
-        if !i.ponta.is_empty() { let m = d.medida(&i.ponta, 12.0, false).ceil() + 2.0; d.texto(&i.ponta, area(dir - m, a.y, m, a.h), 12.0, false, Lado::Dir, fraca); dir -= m + 12.0; }
+        if !i.ponta.is_empty() { let m = d.medida(&i.ponta, 12.0, false).ceil() + 2.0; d.texto(&i.ponta, area(dir - m, a.y, m, a.h), 12.0, false, Lado::Dir, fraca); dir -= m; if let Some(l) = i.luz { d.cheio(area(dir - 12.0, a.y + a.h / 2.0 - 4.0, 8.0, 8.0), 4.0, tinta(if l { 0xFF30D158 } else { 0xFF8E8E93 })); dir -= 14.0; } dir -= 12.0; }
         d.texto(&i.texto, area(a.x + RECUO, a.y, dir - a.x - RECUO, a.h), 13.0, false, Lado::Esq, cor);
     }
 }
@@ -186,7 +187,7 @@ unsafe fn rodar(itens: Vec<Item>, prazo: Option<Duration>) -> Fazer {
         let Ok(tela) = Tela::nova(true) else { return Fazer::Nada };
         let Some(n) = criar(&tela, limpar(itens), None, prazo.is_some()) else { return Fazer::Nada };
         let (j, onde) = (HWND(n.h as *mut _), n.onde);
-        let mut m = Box::new(Aberto { tela, niveis: vec![n], claro: tema_claro(), espera: None, prazo: prazo.map(|p| Instant::now() + p), fim: None });
+        let mut m = Box::new(Aberto { tela, niveis: vec![n], claro: tema_claro(), espera: None, prazo: prazo.map(|p| Instant::now() + p), solto: !apertado(), fim: None });
         if prazo.is_some() { m.niveis[0].sobre = Some(2); }
         SetWindowLongPtrW(j, GWLP_USERDATA, &mut *m as *mut Aberto as isize);
         MENU.set(j.0 as isize);
@@ -251,7 +252,8 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             WM_TIMER => {
                 let mut p = POINT::default();
                 let _ = GetCursorPos(&mut p);
-                if achar(e, p).is_none() && [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|b| GetAsyncKeyState(b.0 as i32) < 0) { e.fim = Some(Fazer::Nada); }
+                // O menu da barra abre ao apertar: o mesmo clique, ainda apertado, nao pode fecha-lo.
+                if !apertado() { e.solto = true; } else if e.solto && achar(e, p).is_none() { e.fim = Some(Fazer::Nada); }
             }
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 let u = e.niveis.len() - 1;

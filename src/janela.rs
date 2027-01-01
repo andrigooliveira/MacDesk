@@ -470,7 +470,7 @@ pub enum Fazer { Nada, Abrir, AbrirCom, Recortar, Copiar, Caminho, Renomear, Apa
 /// Uma opcao do Windows ou de outro programa, no nosso desenho.
 pub fn de_fora(n: &Rc<Nativo>, c: Cru, acao: fn(u32) -> Fazer) -> menu::Item {
     let filhos = c.sub.map(|r| { let n = n.clone(); Rc::new(move || n.de_dentro(r).into_iter().map(|c| de_fora(&n, c, acao)).collect()) as menu::Filhos });
-    menu::Item { icone: "", azulejo: None, figura: c.figura.map(Rc::new), texto: c.texto, ponta: c.ponta, marcado: c.marcado, inativo: c.inativo, filhos, acao: acao(c.id) }
+    menu::Item { icone: "", azulejo: None, figura: c.figura.map(Rc::new), luz: None, texto: c.texto, ponta: c.ponta, marcado: c.marcado, inativo: c.inativo, filhos, acao: acao(c.id) }
 }
 /// As de fora, separadas: abrir com, enviar para e novo tem lugar certo; as dos programas ficam a vista; o resto, em "Mais opções".
 #[derive(Default)]

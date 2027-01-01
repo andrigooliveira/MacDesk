@@ -350,7 +350,7 @@ pub fn abrir_fonte(fonte: String, titulo: String) {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Op { Nada, Abrir(&'static str), Tarefas, Ajustes, DoWindows, Dormir, Desligar(&'static str, &'static str), Bloquear, Sair, Nova, Ocultar, Encerrar, Minimizar, Zoom, Fechar, Trazer(isize) }
+enum Op { Nada, Abrir(&'static str), Tarefas, Ajustes, DoWindows, /** Abre ou encerra o Explorer. */ Explorer(bool), Dormir, Desligar(&'static str, &'static str), Bloquear, Sair, Nova, Ocultar, Encerrar, Minimizar, Zoom, Fechar, Trazer(isize) }
 type Linha = (&'static str, String, &'static str, bool, Op);
 
 impl Topo {
@@ -577,11 +577,14 @@ impl Topo {
     fn linhas(&self, q: Q) -> Vec<Linha> {
         let l = |d, t: &str, o| (d, t.to_string(), "", true, o);
         let nada = || ("", String::new(), "", true, Op::Nada);
-        let do_windows = ("dock", if crate::sozinho::so() { "Abrir o Explorer do Windows" } else if super::original::escondida() { "Mostrar Barra do Windows" } else { "Esconder Barra do Windows" }.to_string(), "Ctrl+Alt+B", true, Op::DoWindows);
+        let ha = crate::sozinho::ha_explorer();
+        let explorer = ("folder", if ha { "Encerrar Explorer" } else { "Abrir Explorer" }.to_string(), if ha { "Ativo" } else { "Fechado" }, true, Op::Explorer(!ha));
+        // Sem o Explorer nao ha barra do Windows.
+        let do_windows = if ha { ("dock", if super::original::escondida() { "Mostrar Barra do Windows" } else { "Esconder Barra do Windows" }.to_string(), "Ctrl+Alt+B", true, Op::DoWindows) } else { nada() };
         match q {
             Q::Janelas => vec![l("info", "Sobre Este PC", Op::Abrir("ms-settings:about")), nada(), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), l("sliders", "Ajustes do MacBar…", Op::Ajustes), l("store", "Loja de Aplicativos…", Op::Abrir("ms-windows-store:")), nada(),
                 l("tasks", "Forçar Encerrar…", Op::Tarefas), nada(), l("moon", "Repouso", Op::Dormir), l("restart", "Reiniciar…", Op::Desligar("Reiniciar o computador agora?", "/r /t 0")), l("power", "Desligar…", Op::Desligar("Desligar o computador agora?", "/s /t 0")), nada(),
-                ("lock", "Bloquear Tela".into(), "Win+L", true, Op::Bloquear), l("signout", "Finalizar Sessão…", Op::Desligar("Finalizar a sessão agora?", "/l")), nada(), do_windows, l("close", "Sair do MacBar", Op::Sair)],
+                ("lock", "Bloquear Tela".into(), "Win+L", true, Op::Bloquear), l("signout", "Finalizar Sessão…", Op::Desligar("Finalizar a sessão agora?", "/l")), nada(), explorer, do_windows, nada(), l("close", "Sair do MacBar", Op::Sair)],
             Q::App => { let (n, ha) = (&self.c.nome, !self.janelas().is_empty()); vec![l("newwindow", "Nova Janela", Op::Nova), nada(), ("hide", format!("Ocultar {n}"), "", ha, Op::Ocultar), nada(), ("close", format!("Encerrar {n}"), "", ha, Op::Encerrar)] }
             Q::Janela => {
                 let (v, ha) = (self.janelas(), self.ativa != 0);
@@ -591,7 +594,7 @@ impl Topo {
             }
             Q::Bateria => { let Some((p, tomada)) = self.c.e.bateria else { return vec![] }; vec![("battery", format!("{p}%, na {}", if tomada { "tomada" } else { "bateria" }), "", false, Op::Nada), nada(), l("gear", "Ajustes de Bateria…", Op::Abrir("ms-settings:powersleep"))] }
             // O botao direito em qualquer lugar.
-            _ => vec![l("tasks", "MacTask", Op::Tarefas), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), do_windows, nada(), l("sliders", "Ajustes do MacBar…", Op::Ajustes)],
+            _ => vec![l("tasks", "MacTask", Op::Tarefas), l("gear", "Configurações do Sistema…", Op::Abrir("ms-settings:")), nada(), explorer, do_windows, nada(), l("sliders", "Ajustes do MacBar…", Op::Ajustes)],
         }
     }
     fn menu(&mut self, q: Option<Q>, j: Jan) {
@@ -603,7 +606,7 @@ impl Topo {
         j.redesenhar();
         peca::adiar(move || {
             let ops: Vec<Op> = v.iter().map(|o| o.4).collect();
-            let itens = limpar(v.into_iter().enumerate().map(|(i, (d, t, p, vale, _))| if t.is_empty() { risco() } else { Item { ponta: p.into(), inativo: !vale, ..item(desenhos::de(d), t, false, Fazer::Escolha(i)) } }).collect());
+            let itens = limpar(v.into_iter().enumerate().map(|(i, (d, t, p, vale, _))| if t.is_empty() { risco() } else { Item { ponta: p.into(), luz: if let Op::Explorer(abre) = ops[i] { Some(!abre) } else { None }, inativo: !vale, ..item(desenhos::de(d), t, false, Fazer::Escolha(i)) } }).collect());
             if let Some(p) = onde { crate::menu::abrir_em(p); }
             let r = menu(itens);
             com(move |t, j| { t.menu = false; t.c.aberto = None; j.redesenhar(); if let Some(i) = r { t.fazer(ops[i]); } });
@@ -616,6 +619,8 @@ impl Topo {
             Op::Abrir(e) => crate::casco::abrir(e),
             Op::Tarefas => crate::casa::pedir_task(),
             Op::DoWindows => super::original::alternar(),
+            Op::Explorer(true) => super::original::mudar_explorer(true),
+            Op::Explorer(false) => peca::adiar(|| if !crate::sozinho::copiando() || peca::modal(|| unsafe { crate::menu::confirmar(desenhos::de("folder"), "O Explorer está copiando arquivos", "Encerrar", "Cancelar", 30) }) { super::original::mudar_explorer(false); }),
             Op::Ajustes => super::opcoes::abrir(),
             // No ensaio, o computador segue ligado.
             Op::Dormir | Op::Desligar(..) | Op::Bloquear if !de_verdade() => {}
