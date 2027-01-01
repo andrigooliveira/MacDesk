@@ -50,9 +50,9 @@ fn com(f: impl FnOnce(&mut Trocar, Jan) + 'static) { let j = Jan(ABERTA.get()); 
 pub fn abrir(quem: Option<(String, String)>) {
     let j = Jan(ABERTA.get());
     if j.viva() { if let Some(q) = quem { com(move |t, j| { t.quer = Some(q); t.achar_pedido(j); }); } unsafe { if IsIconic(j.h()).as_bool() { let _ = ShowWindow(j.h(), SW_RESTORE); } let _ = SetForegroundWindow(j.h()); } return; }
-    let m = tomada::sob_o_mouse();
+    let m = tomada::principal();
     let (l, a) = (((LARGO * m.k) as i32).min(larg(m.livre)), ((ALTO * m.k) as i32).min(alt(m.livre)));
-    let (x, y) = (m.livre.left + (larg(m.livre) - l) / 2, m.livre.top + (alt(m.livre) - a) / 2);
+    let (x, y) = tomada::no_meio(m.livre, l, a, 0);
     let (manda, recebe) = mpsc::channel::<Pede>();
     let px = (76.0 * m.k).ceil() as u32;
     crate::casco::em_outra_linha(move || for p in recebe { let i = carregar(&p, px); if !super::entregar(Box::new(move || com(move |t, j| { t.figuras.insert(p, i); j.redesenhar(); }))) { return; } });

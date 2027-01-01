@@ -138,11 +138,11 @@ pub fn abrir(tirar: bool) {
         use windows::Win32::UI::HiDpi::*;
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         if let Ok(h) = FindWindowW(windows::core::w!("MacDesk.Instalador"), None) { let _ = SetForegroundWindow(h); return; }
-        let m = tomada::sob_o_mouse();
+        let m = tomada::principal();
         let d = (m.k * 96.0) as u32;
         let b = GetSystemMetricsForDpi(SM_CXFRAME, d) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, d);
         let (l, a) = ((LARGO * m.k) as i32 + b * 2, (ALTO * m.k) as i32 + b);
-        let (x, y) = (m.livre.left + (tomada::larg(m.livre) - l) / 2, m.livre.top + (tomada::alt(m.livre) - a) / 2);
+        let (x, y) = tomada::no_meio(m.livre, l, a, 0);
         let Ok(j) = peca::abrir(Molde { titulo: "Instalador do MacDesk".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Instalador::novo(tirar)) else { return };
         drenar();
         j.mostrar(true);

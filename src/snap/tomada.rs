@@ -38,6 +38,13 @@ pub fn monitores() -> Vec<Monitor> {
 pub fn mouse() -> POINT { let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); } p }
 pub fn sob_o_mouse() -> Monitor { let p = mouse(); let v = monitores(); v.iter().find(|m| tem(m.area, p.x, p.y)).or(v.first()).copied().unwrap_or(Monitor { h: 0, area: RECT { left: 0, top: 0, right: 1280, bottom: 720 }, livre: RECT { left: 0, top: 0, right: 1280, bottom: 680 }, k: 1.0 }) }
 
+/// O monitor principal, sempre em 0,0: e no meio dele que as nossas janelas aparecem.
+pub fn principal() -> Monitor { monitores().into_iter().find(|m| m.area.left == 0 && m.area.top == 0).unwrap_or_else(sob_o_mouse) }
+/// Canto de uma janela deste tamanho no meio da area util. `passo`: quanto desce de outra que ja esta la, sem sair da tela.
+pub fn no_meio(t: RECT, l: i32, a: i32, passo: i32) -> (i32, i32) { ((t.left + (larg(t) - l) / 2 + passo).min(t.right - l).max(t.left), (t.top + (alt(t) - a) / 2 + passo).min(t.bottom - a).max(t.top)) }
+/// O novo topo de uma janela que muda de altura sem tirar o meio do lugar, inteira em `t`. O que a pessoa ja deixou para fora continua la.
+pub fn crescer(r: RECT, a: i32, t: RECT) -> i32 { (r.top + (alt(r) - a) / 2).min(t.bottom.max(r.bottom) - a).max(t.top.min(r.top)) }
+
 /// As janelas que da para fotografar, da frente para o fundo.
 pub fn janelas() -> Vec<Aberta> {
     unsafe extern "system" fn uma(h: HWND, l: LPARAM) -> BOOL {
@@ -125,4 +132,27 @@ pub fn vestir(i: &Imagem, k: f32, cantos: bool, com_sombra: bool) -> Imagem {
         if let Some(s) = s.as_ref().and_then(|s| d.imagem(s.w, s.h, &s.p)) { d.por(&s, area(0.0, 0.0, tw as f32, th as f32), 1.0); }
         if let Some(b) = d.imagem(i.w, i.h, &i.p) { d.retrato(&b, area(lado, topo, w, h), raio, 1.0); }
     }).unwrap_or_else(|| i.clone())
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    const P: RECT = RECT { left: 0, top: 28, right: 2560, bottom: 1440 };
+    #[test] fn a_primeira_no_centro_e_as_outras_dentro() {
+        assert_eq!(no_meio(P, 860, 600, 0), (850, 434));
+        assert_eq!(no_meio(P, 860, 600, 28), (878, 462));
+        assert_eq!(no_meio(P, 2560, 1400, 140), (0, 40));
+        // Maior que a tela: o comeco dela a vista.
+        assert_eq!(no_meio(P, 3000, 2000, 28), (0, 28));
+    }
+    #[test] fn cresce_em_volta_do_meio() {
+        let r = |top: i32, a: i32| RECT { left: 100, top, right: 500, bottom: top + a };
+        assert_eq!(crescer(r(729, 10), 400, P), 534);
+        assert_eq!(crescer(r(534, 400), 401, P), 534);
+        // Perto das bordas, para nelas.
+        assert_eq!((crescer(r(40, 200), 600, P), crescer(r(1200, 200), 600, P)), (28, 840));
+        // Arrastada para fora: nao volta sozinha.
+        assert_eq!((crescer(r(1300, 200), 200, P), crescer(r(1300, 200), 260, P)), (1300, 1240));
+        assert_eq!(crescer(r(-50, 200), 260, P), -50);
+    }
 }

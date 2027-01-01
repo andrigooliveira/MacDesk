@@ -100,9 +100,11 @@ pub fn abrir(p: Pedido, ensaio: Ensaio) {
         atender(p);
         crate::atualizar::ligar();
         if VIVOS.load(SeqCst) == 0 { return; }
+        crate::centro::ligar();
         SetTimer(Some(h), ALIVIAR, 10_000, None);
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { DispatchMessageW(&m); }
+        crate::centro::desligar();
     }
 }
 /// Abre no MacView esta foto, este video ou esta pasta. Vazio: uma janela sem nada.

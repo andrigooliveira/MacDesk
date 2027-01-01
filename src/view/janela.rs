@@ -370,18 +370,12 @@ pub fn abrir(caminho: Option<String>, fora: bool) -> Result<()> {
         crate::tela::sem_borda(h);
         SetWindowLongPtrW(h, GWLP_USERDATA, Box::into_raw(e) as isize);
         let quantas = { let mut j = JANELAS.lock().unwrap(); j.push(h.0 as isize); j.len() as i32 - 1 };
-        let mut p = POINT::default();
-        let _ = GetCursorPos(&mut p);
-        let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        let m = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
-        let _ = GetMonitorInfoW(m, &mut i);
-        let (mut dx, mut dy) = (96, 96);
-        let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
-        let (k, t) = (dx as f32 / 96.0, i.rcWork);
+        let m = crate::snap::tomada::principal();
+        let (k, t) = (m.k, m.livre);
         let (w, a) = (((1100.0 * k) as i32).min(t.right - t.left - 24), ((740.0 * k) as i32).min(t.bottom - t.top - 24));
         // Uma sobre a outra, cada nova um pouco para baixo.
         let desce = quantas % 6 * (28.0 * k) as i32;
-        let (x, y) = if fora { (-20000, -20000) } else { ((t.left + (t.right - t.left - w) / 2 + desce).min(t.right - w), (t.top + (t.bottom - t.top - a) / 2 + desce).min(t.bottom - a)) };
+        let (x, y) = if fora { (-20000, -20000) } else { crate::snap::tomada::no_meio(t, w, a, desce) };
         let _ = SetWindowPos(h, None, x, y, w, a, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         let mut r = RECT::default();
         let _ = GetClientRect(h, &mut r);

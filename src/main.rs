@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 //! MacDesk: a area de trabalho no visual dos apps Mac. Cobre a do Windows, que segue inteira por baixo.
-mod ajustar; mod ajustes; mod andamento; mod atualizar; mod instalador; mod instalar; mod bar; mod casa; mod central; mod casco; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sistema;
+mod ajustar; mod ajustes; mod andamento; mod atualizar; mod instalador; mod instalar; mod bar; mod casa; mod central; mod centro; mod casco; mod config; mod executar; mod files; mod task; mod tecla; mod grade; mod sistema;
 mod sozinho; mod info; mod itens; mod janela; mod menu; mod obra; mod papel; mod json; mod snap; mod solto; mod tela; mod telas; mod tv; mod view;
 use casa::{Pedido, Task};
 use janela::Pedido as Area;

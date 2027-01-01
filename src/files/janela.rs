@@ -726,13 +726,12 @@ impl Peca for Casca {
 
 /// Uma janela nova, ainda escondida.
 pub fn criar(c: &str, escolher: Option<String>, e: Option<super::escolher::Escolha>, onde: Option<RECT>) -> Option<Jan> {
-    let m = crate::snap::tomada::sob_o_mouse();
+    let m = crate::snap::tomada::principal();
     let (w, h) = if e.is_some() { (900.0, 580.0) } else { (ajustes::num("Width") as f32, ajustes::num("Height") as f32) };
     let (l, a) = (((w * m.k) as i32).min(m.livre.right - m.livre.left), ((h * m.k) as i32).min(m.livre.bottom - m.livre.top));
     // Cada uma um pouco abaixo da outra, para nao se esconderem.
     let passo = (todas().len() as i32 % 6) * (28.0 * m.k) as i32;
-    let x = (m.livre.left + (m.livre.right - m.livre.left - l) / 2 + passo).min(m.livre.right - l);
-    let y = (m.livre.top + (m.livre.bottom - m.livre.top - a) / 2 + passo).min(m.livre.bottom - a);
+    let (x, y) = crate::snap::tomada::no_meio(m.livre, l, a, passo);
     let r = onde.unwrap_or(RECT { left: x, top: y, right: x + l, bottom: y + a });
     let minimo = if e.is_some() { (640.0, 420.0) } else { (520.0, 340.0) };
     let n = Rc::new(RefCell::new(Janela::nova(Jan(0))));
