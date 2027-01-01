@@ -75,13 +75,13 @@ impl central::Pagina for Opcoes {
     fn ir(&mut self, _: Jan, n: usize) { self.guardar_nomes(); (self.aba, self.rolou) = (n, 0.0); }
 }
 impl Opcoes {
-    fn nova() -> Opcoes { Opcoes { aba: 0, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, inicio: crate::casa::ligado("files"), nomes: { let mut c = Campo::default(); c.por(&ajustes::lista("KeepDialogs").join(", ")); c }, escreve: false } }
+    fn nova() -> Opcoes { Opcoes { aba: 0, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, inicio: crate::casa::com_windows("files"), nomes: { let mut c = Campo::default(); c.por(&ajustes::lista("KeepDialogs").join(", ")); c }, escreve: false } }
     fn guardar_nomes(&mut self) { if std::mem::take(&mut self.escreve) { ajustes::por_lista("KeepDialogs", &separar(&self.nomes.texto())); } }
     fn puxar(&self, x: f32) { if let Some(a) = self.puxa { let px = 48.0 + parte_em(a, x) * 172.0; ajustes::mudar("IconSize", J::Num(px.round() as f64)); la(move || janela::em_todas(|n| n.zoom(px, false))); } }
     fn fazer(&mut self, a: Ac) {
         let encher = || la(|| janela::em_todas(|n| n.encher_lado()));
         match a {
-            Ac::Inicio => { self.inicio = !self.inicio; crate::casa::ligar("files", self.inicio); }
+            Ac::Inicio => { self.inicio = !self.inicio; crate::casa::ligar_com_windows("files", self.inicio); }
             Ac::Chave(c) => { ajustes::por(c, J::Sim(!ajustes::sim(c))); match c { "ShowHidden" => la(acoes::reler_tudo), "Recents" => encher(), "Explorer" => la(super::explorer::acertar), _ => {} } }
             Ac::Secao(c) => { ajustes::recolher(c, !ajustes::recolhida(c)); la(|| janela::em_todas(|n| n.andar())); }
             Ac::Cor(n) => { ajustes::por("Accent", J::Txt(CORES[n].0.into())); la(janela::redesenhar_todas); }
@@ -155,7 +155,7 @@ impl Peca for Opcoes {
             E::Letra(c) if self.escreve => { self.nomes.letra(c); }
             E::Foco(false) => self.guardar_nomes(),
             E::Tecla(VK_ESCAPE) => j.fechar(),
-            E::Foco(true) => self.inicio = crate::casa::ligado("files"),
+            E::Foco(true) => self.inicio = crate::casa::com_windows("files"),
             E::Medida | E::Tema | E::Tempo(central::MUDOU) => {}
             E::Cru(WM_DESTROY, ..) => { self.guardar_nomes(); ajustes::guardar(); }
             _ => return false,

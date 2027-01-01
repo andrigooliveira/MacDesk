@@ -21,7 +21,7 @@ struct Opcoes { aba: usize, aj: Ajustes, junto: bool, bot: Botoes<Ac> }
 static ESCOLHA: AtomicUsize = AtomicUsize::new(0);
 const ESCOLHEU: usize = 2;
 fn ler() -> Ajustes { Ajustes::abrir(TESTE.load(SeqCst)) }
-pub fn nova() -> impl central::Pagina { Opcoes { aba: 0, aj: ler(), junto: crate::casa::ligado("task"), bot: Botoes::default() } }
+pub fn nova() -> impl central::Pagina { Opcoes { aba: 0, aj: ler(), junto: crate::casa::com_windows("task"), bot: Botoes::default() } }
 impl central::Pagina for Opcoes {
     fn secoes(&self) -> Vec<Secao> { vec![central::secao("Geral", AJUSTE), central::secao("Sobre", SOBRE)] }
     fn aba(&self) -> usize { self.aba }
@@ -32,7 +32,7 @@ impl Opcoes {
     fn mudar(&mut self, f: impl FnOnce(&mut Ajustes)) { self.aj = ler(); f(&mut self.aj); self.aj.guardar(TESTE.load(SeqCst)); janela::reler(); }
     fn fazer(&mut self, j: Jan, a: Ac) {
         match a {
-            Ac::Junto => { crate::casa::ligar("task", !self.junto); self.junto = crate::casa::ligado("task"); janela::reler(); }
+            Ac::Junto => { crate::casa::ligar_com_windows("task", !self.junto); self.junto = crate::casa::com_windows("task"); janela::reler(); }
             Ac::Fundo => self.mudar(|a| a.fundo = !a.fundo),
             Ac::Esconder => self.mudar(|a| a.esconder = !a.esconder),
             Ac::Topo => self.mudar(|a| a.topo = !a.topo),
@@ -86,7 +86,7 @@ impl Peca for Opcoes {
             E::Sobe(x, y) => if let Some(a) = self.bot.subir(x, y) { self.fazer(j, a); },
             E::Tecla(VK_ESCAPE) => j.fechar(),
             E::Tempo(ESCOLHEU) => { let p = ESCOLHA.load(SeqCst); self.mudar(|a| a.pagina = p); }
-            E::Foco(true) | E::Tempo(central::MUDOU) => { self.aj = ler(); self.junto = crate::casa::ligado("task"); }
+            E::Foco(true) | E::Tempo(central::MUDOU) => { self.aj = ler(); self.junto = crate::casa::com_windows("task"); }
             E::Medida | E::Tema => {}
             _ => return false,
         }

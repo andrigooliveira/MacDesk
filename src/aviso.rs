@@ -152,6 +152,10 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
         let (w, h) = (LARGO + HALO * 2.0, c.alto + HALO * 2.0);
         peca::foto(&format!("{destino}\\aviso-{caso}-{}-{k}.bmp", if claro { "claro" } else { "escuro" }), &mut c, w, h, k, if claro { 0xFF9AA5B1 } else { 0xFF10202E })?;
     }
+    let p = crate::ajustes::PERGUNTA;
+    let mut c = Cartao::novo(Pedido { titulo: p.0.into(), texto: p.1.into(), botoes: vec![fecha("Abrir junto"), fecha("Agora não")] })?;
+    let alto = c.alto + HALO * 2.0;
+    peca::foto(&format!("{destino}\\aviso-inicio-{}-{k}.bmp", if claro { "claro" } else { "escuro" }), &mut c, LARGO + HALO * 2.0, alto, k, if claro { 0xFF9AA5B1 } else { 0xFF10202E })?;
     crate::com_qual::fotos(destino, claro, k)
 }
 

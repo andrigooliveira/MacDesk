@@ -31,7 +31,7 @@ fn la_dentro(app: &Path, o_que: &str) { let _ = std::process::Command::new(app).
 /// Na primeira vez entram todos, menos o widget da TV. Quem ja usava fica com as escolhas que tinha.
 pub fn estrear() { if !Ajustes::pasta().join("modulos.txt").exists() { for m in ["bar", "files", "snap", "task"] { crate::casa::ligar(m, true); } } crate::ajustes::abrir_junto(true); }
 /// Devolve ao Windows as pastas, o Print Screen e o inicio.
-pub fn esquecer() { crate::files::ligacao::ligar(false); crate::snap::atalhos::tomar_print(false); crate::ajustes::abrir_junto(false); }
+pub fn esquecer() { crate::files::ligacao::ligar(false); crate::snap::atalhos::tomar_print(false); crate::ajustes::esquecer_inicio(); }
 
 impl Lugares {
     pub fn daqui() -> Lugares {

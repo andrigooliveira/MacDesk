@@ -50,7 +50,7 @@ fn aplicar_modelo(de: De, n: usize) { ajustes::zerar(match de { De::Dock => DOCK
 // ---- As linhas de cada secao ----
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum F { Comeca, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Area, VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa, Versao }
+enum F { Comeca, Junto, /** Um modulo abre com o Windows. */ Liga(&'static str), Abre(&'static str), Area, VerInicio, Modelo(De, usize), Zerar(De), Vidro, Icones, Pasta, Tirar(usize), Importar, Salvar, Programa, Versao }
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ac { Busca, Limpa, Chave(&'static str), Escolha(&'static str, usize), Cor(&'static str, usize), Trilho(&'static str), Veloz(usize), Tecla(&'static str), Faz(F) }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -131,7 +131,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
         10 => {
             let com = |n: &str, m: &'static str| l(n, C::Liga(s.liga(m), F::Liga(m)));
             let abre = |n: &'static str| l(n, C::Botoes(vec![("Abrir", F::Abre(n))]));
-            vec![Titulo("Iniciar com o Windows"), Grupo(vec![l("MacBar", C::Liga(s.comeca, F::Comeca)), com("MacFiles", "files"), com("MacSnap", "snap"), com("MacTV", "tv"), com("MacTask", "task")]),
+            vec![Grupo(vec![l("Iniciar com o Windows", C::Liga(s.junto, F::Junto))]), Titulo("Abrir com o MacDesk"), Grupo(vec![com("MacBar", "bar"), com("MacFiles", "files"), com("MacSnap", "snap"), com("MacTV", "tv"), com("MacTask", "task")]),
                 Titulo("Janelas"), Grupo(vec![abre("MacFiles"), abre("MacSnap"), abre("MacTask"), abre("MacView")])]
         }
         _ => {
@@ -170,9 +170,9 @@ fn achar(texto: &str, s: &Sabe, desk: bool) -> Vec<(usize, Vec<L>)> {
 
 /// O que se pergunta ao Windows uma vez, e nao a cada desenho.
 #[derive(Default)]
-struct Sabe { comeca: bool, ligados: Vec<&'static str>, area: bool, pontas: Vec<String> }
+struct Sabe { comeca: bool, junto: bool, ligados: Vec<&'static str>, area: bool, pontas: Vec<String> }
 impl Sabe {
-    fn ler() -> Sabe { Sabe { comeca: casa::ligado("bar"), ligados: ["files", "task", "tv", "snap"].into_iter().filter(|m| casa::ligado(m)).collect(), area: crate::ajustes::Ajustes::abrir().ligada, pontas: ajustes::pastas().iter().filter_map(|p| Some(super::programas::nome(p.em("Path")?.txt()?))).collect() } }
+    fn ler() -> Sabe { Sabe { comeca: casa::com_windows("bar"), junto: crate::ajustes::abre_com_windows(), ligados: ["bar", "files", "task", "tv", "snap"].into_iter().filter(|m| casa::ligado(m)).collect(), area: crate::ajustes::Ajustes::abrir().ligada, pontas: ajustes::pastas().iter().filter_map(|p| Some(super::programas::nome(p.em("Path")?.txt()?))).collect() } }
     fn liga(&self, m: &str) -> bool { self.ligados.contains(&m) }
 }
 struct Opcoes { /** Mostra as secoes do MacDesk. */ desk: bool, aba: usize, rolou: f32, sobra: f32, bot: Botoes<Ac>, puxa: Option<(&'static str, f32, Area)>, s: Sabe, busca: Campo, escreve: bool, aceso: bool, ouvindo: Option<&'static str>, recado: Option<(&'static str, String)>, aviso: Option<String>, pend: u8 }
@@ -256,7 +256,8 @@ impl Opcoes {
     fn faz(&mut self, j: Jan, f: F) {
         match f {
             F::Versao => crate::atualizar::agir(),
-            F::Comeca => { casa::ligar("bar", !self.s.comeca); self.s = Sabe::ler(); }
+            F::Comeca => { casa::ligar_com_windows("bar", !self.s.comeca); self.s = Sabe::ler(); }
+            F::Junto => { crate::ajustes::escolher_inicio(!self.s.junto); self.s = Sabe::ler(); }
             F::Liga(m) => { casa::ligar(m, !self.s.liga(m)); self.s = Sabe::ler(); }
             F::Area => { casa::pedir(Pedido::Area(if self.s.area { crate::janela::Pedido::Desligar } else { crate::janela::Pedido::Ligar })); self.s.area = !self.s.area; }
             F::Abre(m) => if m == "MacFiles" { casa::pedir_pasta(""); } else { casa::mostrar_modulo(m); },

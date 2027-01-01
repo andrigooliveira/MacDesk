@@ -84,7 +84,7 @@ impl central::Pagina for Opcoes {
     fn ir(&mut self, _: Jan, n: usize) { self.parar_de_ouvir(); self.recado = None; (self.aba, self.rolou) = (n, 0.0); }
 }
 impl Opcoes {
-    fn nova() -> Opcoes { Opcoes { aba: 0, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, ouvindo: None, recado: None, recorte: atalhos::recorte_nosso(), inicio: crate::casa::ligado("snap") } }
+    fn nova() -> Opcoes { Opcoes { aba: 0, rolou: 0.0, sobra: 0.0, bot: Botoes::default(), puxa: None, ouvindo: None, recado: None, recorte: atalhos::recorte_nosso(), inicio: crate::casa::com_windows("snap") } }
     fn mudou(&self, j: Jan, c: &'static str) {
         if matches!(c, "Corner" | "Scale" | "Rounding") { na_linha(|| { acertar_cartoes(); adiar(amostra); }); }
         if c.starts_with("Key") { na_linha(|| { atalhos::registrar(); central::mudou(App::Snap); }); }
@@ -107,7 +107,7 @@ impl Opcoes {
             Ac::Escolha(c, n) => if let Some((_, v)) = escolhas(self.aba, c).and_then(|e| e.get(n)) { por(c, v.j()); self.mudou(j, c); },
             Ac::Cor(n) => por("Accent", J::Txt(CORES[n].0.into())),
             Ac::Tecla(c) => { self.ouvindo = Some(c); na_linha(|| atalhos::pausar(true)); }
-            Ac::Inicio => { self.inicio = !self.inicio; crate::casa::ligar("snap", self.inicio); }
+            Ac::Inicio => { self.inicio = !self.inicio; crate::casa::ligar_com_windows("snap", self.inicio); }
             Ac::Pasta => adiar(move || if let Some(p) = modal(|| escolher_pasta(j)) { por("Folder", J::Txt(p)); j.avisar(PASTA_NOVA); }),
             Ac::Amostra => { na_linha(amostra); },
             Ac::Fabrica => { for (c, v) in [("GlassTint", 0.2), ("Frost", 24.0), ("GlassBlur", 6.0), ("GlassDepth", 90.0), ("GlassBezel", 16.0), ("GlassDispersion", 0.02)] { mudar(c, J::Num(v)); } guardar(); }
@@ -195,7 +195,7 @@ impl Peca for Opcoes {
             E::Solta(VK_SNAPSHOT) if self.ouvindo.is_some() => self.ouvir(j, VK_SNAPSHOT),
             E::Tecla(VK_ESCAPE) => j.fechar(),
             // A escolha do Win+Shift+S e feita fora daqui: confere na volta.
-            E::Foco(true) => { self.recorte = atalhos::recorte_nosso(); self.inicio = crate::casa::ligado("snap"); }
+            E::Foco(true) => { self.recorte = atalhos::recorte_nosso(); self.inicio = crate::casa::com_windows("snap"); }
             E::Foco(false) => self.parar_de_ouvir(),
             E::Tempo(TROCOU) => match RESPOSTA.lock().unwrap().take() { Some((_, Ok(()))) => { self.recado = None; self.parar_de_ouvir(); } Some((c, Err(e))) => self.recado = Some((c, e)), None => {} },
             E::Tempo(PASTA_NOVA | central::MUDOU) | E::Medida | E::Tema => {}

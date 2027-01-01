@@ -21,9 +21,28 @@ pub static TOM: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0
 pub fn tema_claro() -> bool { match TOM.load(SeqCst) { 1 => return true, 2 => return false, _ => {} } numero(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme") == Some(1) }
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-/// Abrir com o Windows: sem isso, depois de reiniciar, voltaria a area do Windows.
+fn resposta() -> std::path::PathBuf { Ajustes::pasta().join("inicio.txt") }
+fn de_resposta(t: &str) -> Option<bool> { match t.trim() { "1" => Some(true), "0" => Some(false), _ => None } }
+/// O que a pessoa respondeu sobre abrir com o Windows. Quem ja estava no inicio antes de haver a pergunta ja disse que sim.
+pub fn escolheu_inicio() -> Option<bool> {
+    if TESTE.load(SeqCst) { return Some(true); }
+    let r = std::fs::read_to_string(resposta()).ok().and_then(|t| de_resposta(&t));
+    if r.is_none() && crate::task::inicio::abre_junto("MacDesk") { responder(true); return Some(true); }
+    r
+}
+pub fn abre_com_windows() -> bool { escolheu_inicio() == Some(true) }
+fn responder(sim: bool) { let _ = std::fs::create_dir_all(Ajustes::pasta()); let _ = std::fs::write(resposta(), if sim { "1" } else { "0" }); }
+pub fn escolher_inicio(sim: bool) { if !TESTE.load(SeqCst) { responder(sim); abrir_junto(sim); } }
+/// Desinstalado: se voltar, pergunta de novo.
+pub fn esquecer_inicio() { if !TESTE.load(SeqCst) { abrir_junto(false); let _ = std::fs::remove_file(resposta()); } }
+pub fn perguntar_inicio() {
+    if escolheu_inicio().is_some() { return; }
+    crate::aviso::mostrar(PERGUNTA.0, PERGUNTA.1, vec![crate::aviso::faz("Abrir junto", || escolher_inicio(true)), crate::aviso::faz("Agora não", || escolher_inicio(false))]);
+}
+pub const PERGUNTA: (&str, &str) = ("Abrir o MacDesk com o Windows?", "Ele fica no lugar do Explorer assim que você ligar o PC.");
+/// Abrir com o Windows, so com o sim da pessoa. Sem isso, depois de reiniciar, volta a area do Windows.
 pub fn abrir_junto(ligar: bool) {
-    if TESTE.load(SeqCst) { return; }
+    if TESTE.load(SeqCst) || ligar && !abre_com_windows() { return; }
     let (c, v) = (largo(RUN), largo("MacDesk"));
     unsafe {
         if !ligar { let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, PCWSTR(c.as_ptr()), PCWSTR(v.as_ptr())); return; }
@@ -87,6 +106,7 @@ impl Ajustes {
 #[cfg(test)]
 mod testes {
     use super::*;
+    #[test] fn resposta_do_inicio() { assert_eq!(["1", "0\n", "", "x"].map(de_resposta), [Some(true), Some(false), None, None]); }
     #[test] fn vao_e_voltam() {
         let mut a = Ajustes { ligada: true, pilhas: true, tamanho: 80, ordem: Ordem::Data, ..Default::default() };
         a.lugares.insert(r"c:\a = b.txt".into(), Guardado { monitor: r"\\?\DISPLAY#X#{1}".into(), col: 3, lin: 9 });

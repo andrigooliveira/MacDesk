@@ -74,7 +74,7 @@ impl Peca for Instalador {
             Pagina::Opcoes => {
                 let (x, w) = (46.0, LARGO - 92.0);
                 d.texto(if tira { "Desinstalar o MacDesk" } else if tem { "Atualizar o MacDesk" } else { "Instalar o MacDesk" }, area(x, 40.0, w, 34.0), 24.0, true, Lado::Esq, t.texto);
-                d.texto(if tira { "O Windows volta a ser como era. Seus ajustes ficam guardados." } else { "O MacDesk passa a abrir no lugar do Explorer quando você ligar o PC." }, area(x, 76.0, w, 22.0), 13.5, false, Lado::Esq, t.fraco);
+                d.texto(if tira { "O Windows volta a ser como era. Seus ajustes ficam guardados." } else { "Barra, dock, arquivos e área de trabalho em um programa só." }, area(x, 76.0, w, 22.0), 13.5, false, Lado::Esq, t.fraco);
                 let c = area(x, 120.0, w, 62.0);
                 cartao(d, &t, c);
                 let muda = !tira && !tem;

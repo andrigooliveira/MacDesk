@@ -57,6 +57,9 @@ pub fn ligar(qual: &str, sim: bool) {
     if std::fs::write(arquivo().with_extension("novo"), t).is_ok() { let _ = std::fs::rename(arquivo().with_extension("novo"), arquivo()); }
     ajustes::abrir_junto(algum() || Ajustes::abrir().ligada);
 }
+/// A pessoa ligou "Iniciar com o Windows" de um dos apps: vale tambem como o sim dela para o MacDesk.
+pub fn ligar_com_windows(qual: &str, sim: bool) { ligar(qual, sim); if sim { ajustes::escolher_inicio(true); } }
+pub fn com_windows(qual: &str) -> bool { ligado(qual) && ajustes::abre_com_windows() }
 const MODULOS: [&str; 5] = ["tv", "task", "snap", "files", "bar"];
 /// Quem tinha o app separado abrindo com o Windows continua com ele, agora aqui.
 fn trazer() {
@@ -102,6 +105,8 @@ pub fn abrir(p: Pedido, ensaio: Ensaio) {
         crate::atualizar::ligar();
         if VIVOS.load(SeqCst) == 0 { return; }
         crate::centro::ligar();
+        // Aberto pela pessoa. Espera a area de trabalho aparecer.
+        if p == Pedido::Area(janela::Pedido::Ligar) { crate::casco::em_outra_linha(|| { std::thread::sleep(std::time::Duration::from_secs(3)); ajustes::perguntar_inicio(); }); }
         SetTimer(Some(h), ALIVIAR, 10_000, None);
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { DispatchMessageW(&m); }
