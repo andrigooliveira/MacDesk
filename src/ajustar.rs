@@ -483,6 +483,16 @@ impl Painel {
     fn lista(&self, q: &Toque) -> Vec<menu::Item> {
         let i = |texto: String, marcado, n| item("", texto, marcado, Fazer::Escolha(n));
         match q {
+            // Sao mais de cem: os de perto, e o resto em grupos que cabem na tela.
+            Toque::Cfg(o @ config::Ordem::Fuso) => {
+                let v = config::lista(o, &self.d).0;
+                let mut r: Vec<menu::Item> = v.iter().take(10).enumerate().map(|(n, t)| i(t.clone(), n == 0, n)).collect();
+                r.push(menu::risco());
+                let mut resto: Vec<(usize, String)> = v.into_iter().enumerate().skip(10).collect();
+                resto.sort_by_key(|x| (crate::sistema::horas(&x.1), x.0));
+                for g in resto.chunks(20) { let (g, de) = (g.to_vec(), |x: &(usize, String)| x.1.split(')').next().unwrap_or("").trim_start_matches('(').to_string()); r.push(menu::pai("", format!("{} a {}", de(&g[0]), de(g.last().unwrap())), std::rc::Rc::new(move || g.iter().map(|(n, t)| item("", t.clone(), false, Fazer::Escolha(*n))).collect()))); }
+                r
+            }
             Toque::Cfg(o) => { let (v, atual) = config::lista(o, &self.d); v.into_iter().enumerate().map(|(n, t)| i(t, atual == Some(n), n)).collect() }
             Toque::Encaixe => papel::MODOS.iter().enumerate().map(|(n, m)| i(m.1.into(), n == self.modo, n)).collect(),
             Toque::Tempo => TEMPOS.iter().enumerate().map(|(n, m)| i(m.1.into(), m.0 == self.tempo, n)).collect(),
@@ -561,7 +571,7 @@ unsafe fn cumprir(o: config::Ordem) {
     unsafe {
         let Some(p) = dele() else { return };
         match &o {
-            config::Ordem::DoWindows(q) => { casco::abrir_no_windows(&format!("ms-settings:{q}")); return; }
+            config::Ordem::DoWindows(q) => { casco::abrir_no_windows(&format!("ms-settings:{}", q.trim_start_matches('\0'))); return; }
             config::Ordem::Copiar => { crate::task::acoes::copiar(alca(p.h), &config::informacoes(&p.d)); p.nota = "Copiado.".into(); }
             config::Ordem::Desinstalar(c) => {
                 let Some(nome) = p.d.apps.iter().find(|a| a.chave == *c).map(|a| a.nome.clone()) else { return };

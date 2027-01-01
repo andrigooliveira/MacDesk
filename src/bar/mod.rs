@@ -1,5 +1,5 @@
 //! O MacBar: a dock e a barra do topo, com as janelas numa linha so dele.
-pub mod ajustes; pub mod alternar; pub mod atalhos; pub mod avisos; pub mod baixar; pub mod bandeja; pub mod banner; pub mod busca; pub mod colar; pub mod copia; pub mod desenhos; pub mod dock; mod encaixe; pub mod emojis; pub mod estado; pub mod rapido; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod lixeira; pub mod microfone; pub mod missao; pub mod nomes; pub mod opcoes; pub mod original; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod trocar; pub mod vidro;
+pub mod ajustes; pub mod alternar; pub mod areas; pub mod atalhos; pub mod avisos; pub mod baixar; pub mod bandeja; pub mod banner; pub mod busca; pub mod colar; pub mod copia; pub mod desenhos; pub mod ditado; pub mod dock; mod encaixe; pub mod emojis; pub mod estado; pub mod rapido; pub mod faixa; pub mod genio; pub mod icones; pub mod iniciar; pub mod letreiro; pub mod lixeira; pub mod microfone; pub mod missao; pub mod nomes; pub mod opcoes; pub mod original; pub mod painel; pub mod pilha; pub mod previas; pub mod programas; pub mod redes; pub mod som; pub mod tecla; pub mod timer; pub mod topo; pub mod trocar; pub mod vidro;
 use crate::snap::peca::{self, Casa, E, Jan, Modo, Molde, Peca};
 use crate::tela::Tela;
 use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
@@ -26,12 +26,14 @@ pub fn abrir() {
         // No ensaio, so com `MACDESK_TECLAS`.
         tecla::ligar();
         if !crate::ajustes::TESTE.load(SeqCst) || std::env::var_os("MACDESK_GENIO").is_some() { genio::ligar(); }
+        if !crate::ajustes::TESTE.load(SeqCst) { areas::sobraram(); }
         original::ligar();
         banner::ligar();
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); peca::drenar(); }
         tecla::desligar();
         banner::desligar();
+        areas::devolver();
         original::desligar();
         genio::desligar();
         for d in d.into_iter().flatten().chain(dock::outras()) { let _ = DestroyWindow(d.h()); }
@@ -63,6 +65,7 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     let tom = if claro { "claro" } else { "escuro" };
     dock::fotos(destino, k, tom)?;
     genio::fotos(destino, tom)?;
+    letreiro::fotos(destino, k, tom)?;
     topo::fotos(destino, k, tom)?;
     // A barra le os ajustes de novo no fim das dela.
     tema();

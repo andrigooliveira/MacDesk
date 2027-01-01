@@ -108,6 +108,7 @@ fn deve(idade: Duration, ja_abriu_tudo: bool, livre: Duration, fechadas: usize) 
 /// A cada segundo. Some(false): hora de fechar. Some(true): o ajuste foi desligado, e ele volta.
 pub fn conferir() -> Option<bool> {
     if TESTE.load(SeqCst) { return None; }
+    crate::bar::areas::conferir();
     let quer = crate::bar::ajustes::sim("CloseExplorer");
     let mut r = ROTINA.lock().unwrap();
     if so() { r.livre = None; if !quer && r.nosso { r.nosso = false; return Some(true); } return None; }
@@ -193,6 +194,7 @@ pub fn pedido_de_fora(b: &[u8]) -> isize {
 /// Sem o Explorer, uma pasta aberta pelo Windows o traria de volta: ela vai para o MacFiles. Vale tambem para o atalho de uma pasta.
 pub fn e_pasta(c: &str) -> Option<String> {
     if !so() { return None; }
+    if let Some(p) = crate::sistema::biblioteca(c) { return Some(p); }
     let alvo = if c.to_ascii_lowercase().ends_with(".lnk") { crate::task::inicio::atalho(c)? } else { c.to_string() };
     std::path::Path::new(&alvo).is_dir().then_some(alvo)
 }
@@ -254,7 +256,7 @@ pub fn abrir_os_do_inicio() {
     if !so() { return; }
     if desta_sessao() { return; }
     anotar_sessao();
-    crate::casco::em_outra_linha(|| for a in crate::task::inicio::para_abrir() { a.abrir(); std::thread::sleep(Duration::from_millis(250)); });
+    crate::casco::em_outra_linha(|| { for a in crate::task::inicio::para_abrir() { a.abrir(); std::thread::sleep(Duration::from_millis(250)); } crate::task::inicio::abrir_de_uma_vez(); for a in crate::task::inicio::da_loja_para_abrir() { crate::task::inicio::ativar(&a); std::thread::sleep(Duration::from_millis(250)); } });
 }
 
 #[cfg(test)]

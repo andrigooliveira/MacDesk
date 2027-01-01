@@ -2,6 +2,7 @@
 //! Ler e mudar podem demorar: nunca na linha das janelas. Aqui nada se desenha.
 use crate::ajustes::{largo, numero};
 use crate::bar::{estado, redes, som};
+use crate::sistema::{self, Atualizacoes, CLASSICAS, DESTAQUES, DNS, Hora, Impressora};
 use crate::task::inicio;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -12,19 +13,20 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{GUID, HSTRING, PCWSTR, w};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pagina { Rede, Dentes, Som, Telas, Papel, Aparencia, Mouse, Energia, Apps, Inicio, Sobre, Windows }
+pub enum Pagina { Rede, Dentes, Som, Telas, Papel, Aparencia, Mouse, Energia, Apps, Inicio, Relogio, Papeis, Novidades, Sobre, Windows }
 use Pagina::*;
 /// Nome, simbolo e cores do azulejo.
-pub const PAGINAS: [(Pagina, &str, &str, (u32, u32)); 12] = [
+pub const PAGINAS: [(Pagina, &str, &str, (u32, u32)); 15] = [
     (Rede, "Rede", "\u{E774}", (0xFF3D9BFF, 0xFF0A6FE0)), (Dentes, "Bluetooth", "\u{E702}", (0xFF3D9BFF, 0xFF0A6FE0)), (Som, "Som", "\u{E767}", (0xFFFF6482, 0xFFE8305A)),
     (Telas, "Telas", "\u{E7F4}", (0xFF5AC8FA, 0xFF1E96D8)), (Papel, "Papel de parede", "\u{E91B}", (0xFF40D0C0, 0xFF16A394)), (Aparencia, "Aparência", "\u{E790}", (0xFF6A6A72, 0xFF3C3C42)),
     (Mouse, "Mouse e teclado", "\u{E962}", (0xFFA2A7B0, 0xFF6F7580)), (Energia, "Energia", "\u{E945}", (0xFF4CD964, 0xFF22A83C)), (Apps, "Aplicativos", "\u{E71D}", (0xFFFFA83D, 0xFFEE7F0B)), (Inicio, "Abrir ao ligar", "\u{E7E8}", (0xFFB07CFF, 0xFF7F45DA)),
+    (Relogio, "Data e hora", "\u{E823}", (0xFFFF8A65, 0xFFE4572E)), (Papeis, "Impressoras", "\u{E749}", (0xFF7E8CE0, 0xFF4F5BC0)), (Novidades, "Atualizações", "\u{E895}", (0xFF4CC2C4, 0xFF1B8F96)),
     (Sobre, "Este computador", "\u{E977}", (0xFFA2A7B0, 0xFF6F7580)), (Windows, "Mais do Windows", "\u{E713}", (0xFFA2A7B0, 0xFF6F7580)),
 ];
 impl Pagina {
     pub fn nome(self) -> &'static str { PAGINAS.iter().find(|p| p.0 == self).map_or("", |p| p.1) }
     /// A rede e os aparelhos mudam sozinhos: relidas enquanto a vista.
-    pub fn viva(self) -> bool { matches!(self, Rede | Dentes | Som) }
+    pub fn viva(self) -> bool { matches!(self, Rede | Dentes | Som | Relogio) }
     /// As que ja existiam se desenham sozinhas.
     pub fn em_lista(self) -> bool { !matches!(self, Telas | Papel) }
 }
@@ -35,7 +37,7 @@ pub fn de_endereco(e: &str) -> Option<Option<Pagina>> {
         "" => return Some(None),
         "network" | "network-status" | "network-wifi" | "network-ethernet" | "network-airplanemode" => Rede,
         "bluetooth" | "connecteddevices" => Dentes, "sound" | "apps-volume" => Som, "display" => Telas, "personalization-background" => Papel, "colors" | "themes" => Aparencia,
-        "mousetouchpad" => Mouse, "powersleep" => Energia, "appsfeatures" => Apps, "startupapps" => Inicio, "about" => Sobre, _ => return None,
+        "mousetouchpad" => Mouse, "powersleep" => Energia, "appsfeatures" => Apps, "startupapps" => Inicio, "about" => Sobre, "dateandtime" => Relogio, "printers" => Papeis, "windowsupdate" | "windowsupdate-action" => Novidades, "network-vpn" => Rede, _ => return None,
     }))
 }
 
@@ -44,9 +46,10 @@ pub enum Ordem {
     SemFio(bool), Aviao(bool), Atualizar, Rede(String), Entrar, SairDaRede, Esquecer(String), Dentes(bool), Fone(GUID, bool),
     Volume, Mudo, Saida(String), Entrada(String), VolumeEntrada, Programa(String), MudoPrograma(String, bool),
     Claro(bool), Vidro(bool), Plano, Apagar(bool), Dormir(bool), Desinstalar(String), Ponteiro, Precisao(bool), Rodinha, Trocado(bool), Duplo, Repeticao, Espera, Procurar(bool), Parear(String), Codigo(bool), Remover(GUID), Junto(usize, bool), DoWindows(&'static str), Copiar,
+    Vpn(String, bool), ModoIp, Dns, Destaque, Fuso, De24(bool), HoraSozinha(bool), AcertarHora, Padrao(String), Fila(String), TirarPapel(String), NovoPapel, ProcurarNovas, Classica(usize),
 }
 impl Ordem {
-    pub fn abre_lista(&self) -> bool { matches!(self, Ordem::Plano | Ordem::Apagar(_) | Ordem::Dormir(_) | Ordem::Rodinha | Ordem::Duplo | Ordem::Espera) }
+    pub fn abre_lista(&self) -> bool { matches!(self, Ordem::Plano | Ordem::Apagar(_) | Ordem::Dormir(_) | Ordem::Rodinha | Ordem::Duplo | Ordem::Espera | Ordem::ModoIp | Ordem::Dns | Ordem::Destaque | Ordem::Fuso) }
     pub fn barra(&self) -> bool { matches!(self, Ordem::Volume | Ordem::VolumeEntrada | Ordem::Programa(_) | Ordem::Ponteiro | Ordem::Repeticao) }
 }
 #[derive(Clone, PartialEq, Debug)]
@@ -78,7 +81,8 @@ pub struct Dados {
     pub radios: redes::Radios, pub achou: redes::Achou, pub sinais: Vec<redes::Sinal>, pub cabo: Option<String>, pub ligando: String, /** O botao de atualizar as redes foi tocado. */ pub buscando: bool, pub senha: Option<(String, String)>,
     pub pareados: Vec<redes::Pareado>, /** O aparelho que esta mudando, e se e para ligar. */ pub mexendo: Option<(GUID, bool)>, pub perto: Vec<redes::Novo>, pub procurando: bool, pub pareando: String, pub codigo: Option<redes::Codigo>, /** Pediu para remover e ainda nao confirmou. */ pub tirar: Option<GUID>, pub endereco: Option<redes::Endereco>, pub mouse: Rato,
     pub geral: Option<(f32, bool)>, pub saidas: Vec<som::Saida>, pub entrada: Option<(f32, bool)>, pub entradas: Vec<som::Saida>, pub programas: Vec<som::Programa>,
-    pub claro: bool, pub vidro: bool,
+    pub claro: bool, pub vidro: bool, pub destaque: u32,
+    pub vpns: Vec<(String, bool)>, pub hora: Hora, pub impressoras: Vec<Impressora>, /** Pediu para remover e ainda nao confirmou. */ pub tirar_papel: String, pub novas: Atualizacoes,
     pub planos: Vec<(GUID, String)>, pub plano: GUID, pub tempos: Tempos, pub bateria: Option<(u8, bool)>,
     pub apps: Vec<App>, pub icones: HashMap<String, Arc<crate::task::icones::Icone>>, pub filtro: String,
     pub inicio: Vec<inicio::Item>,
@@ -95,14 +99,17 @@ pub type Chegada = Box<dyn FnOnce(&mut Dados) + Send>;
 /// Le uma pagina e devolve como guardar o que leu.
 pub fn ler(p: Pagina) -> Chegada {
     match p {
-        Rede => { let (r, (a, s)) = (redes::radios(), redes::sinais()); let e = redes::endereco(); let c = matches!(estado::rede(), estado::Rede::Cabo).then(|| redes::nome_da_rede().unwrap_or_default()); Box::new(move |d| { d.radios = r; d.achou = a; d.sinais = s; d.cabo = c; d.endereco = e; }) }
+        Rede => { let (r, (a, s)) = (redes::radios(), redes::sinais()); let (e, vp) = (redes::endereco(), sistema::vpns()); let c = matches!(estado::rede(), estado::Rede::Cabo).then(|| redes::nome_da_rede().unwrap_or_default()); Box::new(move |d| { d.vpns = vp; d.radios = r; d.achou = a; d.sinais = s; d.cabo = c; d.endereco = e; }) }
         Dentes => { let (r, v, n, p, c) = (redes::radios(), redes::pareados(), redes::por_perto(), redes::procurando(), redes::codigo()); Box::new(move |d| { d.radios = r; d.pareados = v; d.perto = n; d.procurando = p; d.codigo = c; d.pareando = redes::pareando(); if d.tirar.is_some_and(|t| !d.pareados.iter().any(|x| x.id == t)) { d.tirar = None; } }) }
         Mouse => { let m = rato(); Box::new(move |d| d.mouse = m) }
         Som => { let (g, s, e, v) = (som::geral(), som::saidas(), som::entrada(), som::entradas()); let p = som::dos_programas(&[]); Box::new(move |d| { d.geral = g; d.saidas = s; d.entrada = e; d.entradas = v; d.programas = p; }) }
-        Aparencia => { let (c, v) = (crate::ajustes::tema_claro(), numero(TEMA, "EnableTransparency") != Some(0)); Box::new(move |d| { d.claro = c; d.vidro = v; }) }
+        Aparencia => { let (c, v) = (crate::ajustes::tema_claro(), numero(TEMA, "EnableTransparency") != Some(0)); let q = sistema::destaque(); Box::new(move |d| { d.claro = c; d.vidro = v; d.destaque = q; }) }
         Energia => { let (v, p, t, b) = (planos(), plano(), tempos(), estado::bateria()); Box::new(move |d| { d.planos = v; d.plano = p; d.tempos = t; d.bateria = b; }) }
         Apps => { let v = apps(); Box::new(move |d| d.apps = v) }
         Inicio => { let v = inicio::listar(); Box::new(move |d| d.inicio = v) }
+        Relogio => { let h = sistema::hora(); Box::new(move |d| d.hora = h) }
+        Papeis => { let v = sistema::impressoras(); Box::new(move |d| d.impressoras = v) }
+        Novidades => { let a = sistema::atualizacoes(); Box::new(move |d| d.novas = a) }
         Sobre => { let (c, v) = (computador(), discos()); Box::new(move |d| { d.computador = c; d.discos = v; }) }
         _ => Box::new(|_| {}),
     }
@@ -119,7 +126,7 @@ const TEMPOS: [u32; 11] = [60, 120, 180, 300, 600, 900, 1800, 2700, 3600, 7200, 
 pub fn por_extenso(s: u32) -> String { match s { 0 => "Nunca".into(), 60 => "1 minuto".into(), 3600 => "1 hora".into(), s if s < 60 => format!("{s} segundos"), s if s % 3600 == 0 => format!("{} horas", s / 3600), s => format!("{} minutos", s / 60) } }
 pub fn montar(p: Pagina, d: &Dados) -> Vec<Bloco> {
     if p != Windows && !d.lidas.contains(&p) { return vec![Bloco { nota: if p == Apps { "Lendo os aplicativos…" } else { "Lendo…" }.into(), ..Default::default() }]; }
-    match p { Rede => da_rede(d), Dentes => dos_dentes(d), Som => do_som(d), Aparencia => da_aparencia(d), Mouse => do_mouse(d), Energia => da_energia(d), Apps => dos_apps(d), Inicio => do_inicio(d), Sobre => do_computador(d), Windows => do_windows(), _ => vec![] }
+    match p { Rede => da_rede(d), Dentes => dos_dentes(d), Som => do_som(d), Aparencia => da_aparencia(d), Mouse => do_mouse(d), Energia => da_energia(d), Apps => dos_apps(d), Inicio => do_inicio(d), Relogio => da_hora(d), Papeis => das_impressoras(d), Novidades => das_novas(d), Sobre => do_computador(d), Windows => do_windows(), _ => vec![] }
 }
 fn da_rede(d: &Dados) -> Vec<Bloco> {
     let mut v = vec![];
@@ -144,14 +151,19 @@ fn da_rede(d: &Dados) -> Vec<Bloco> {
         let salvas: Vec<Linha> = d.sinais.iter().filter(|s| s.conhecida()).map(|s| l("", s.nome.clone(), Fim::Botao("Esquecer"), Some(Ordem::Esquecer(s.perfil.clone())))).collect();
         if !salvas.is_empty() { v.push(b("Redes salvas por perto", salvas)); }
     }
+    if !d.vpns.is_empty() { v.push(b("VPN", d.vpns.iter().map(|(n, sim)| Linha { luz: sim.then_some(VERDE), ..l("\u{E705}", n.clone(), Fim::Botao(if *sim { "Desconectar" } else { "Conectar" }), Some(Ordem::Vpn(n.clone(), !sim))).com(if *sim { "Conectada" } else { "Desconectada" }) }).collect())); }
     if let Some(e) = &d.endereco {
         let mut x = vec![];
         let mut um = |n: &str, t: String| if !t.is_empty() { x.push(l("", n, Fim::Valor(t), None)); };
         um("Endereço IP", e.ip.clone()); um("IPv6", e.ip6.clone()); um("Roteador", e.roteador.clone()); um("DNS", e.dns.iter().take(2).cloned().collect::<Vec<_>>().join(", ")); um("Endereço da placa", e.fisico.clone());
         um("Velocidade da conexão", if e.mega == 0 { String::new() } else if e.mega >= 1000 { format!("{} Gb/s", format!("{:.1}", e.mega as f32 / 1000.0).trim_end_matches(".0").replace('.', ",")) } else { format!("{} Mb/s", e.mega) });
+        if e.indice != 0 && !e.ip.is_empty() {
+            x.push(l("", "Como o endereço é escolhido", Fim::Lista(if e.automatico { "Automático" } else { "Fixo" }.into()), Some(Ordem::ModoIp)).com("Fixo segura o endereço de agora. O Windows pede a sua autorização"));
+            x.push(l("", "Servidor DNS", Fim::Lista(sistema::qual_dns(e).map_or("Outro", |n| DNS[n].0).into()), Some(Ordem::Dns)));
+        }
         v.push(b("Esta conexão", x));
     }
-    v.push(b("No Windows", vec![fora("VPN", "network-vpn"), fora("Compartilhar a internet", "network-mobilehotspot"), fora("Proxy", "network-proxy"), fora("Mudar o endereço IP e o DNS", "network-ethernet")]));
+    v.push(b("No Windows", vec![fora("Criar uma VPN", "\0network-vpn"), fora("Compartilhar a internet", "network-mobilehotspot"), fora("Proxy", "network-proxy"), fora("Outro endereço IP ou DNS", "\0network-ethernet")]));
     v
 }
 fn dos_dentes(d: &Dados) -> Vec<Bloco> {
@@ -206,7 +218,8 @@ fn da_aparencia(d: &Dados) -> Vec<Bloco> {
     vec![
         b("Tema", vec![l("\u{E706}", "Claro", Fim::Marca(d.claro), (!d.claro).then_some(Ordem::Claro(true))), l("\u{E708}", "Escuro", Fim::Marca(!d.claro), d.claro.then_some(Ordem::Claro(false)))]),
         b("", vec![l("\u{EF20}", "Transparência nas janelas do Windows", Fim::Chave(d.vidro), Some(Ordem::Vidro(!d.vidro)))]),
-        b("No Windows", vec![fora("Cor de destaque", "colors"), fora("Tela de bloqueio", "lockscreen"), fora("Fontes", "fonts"), fora("Luz noturna", "nightlight")]),
+        b("", vec![Linha { luz: Some(0xFF000000 | d.destaque), ..l("\u{E790}", "Cor de destaque", Fim::Lista(DESTAQUES.iter().find(|x| x.1 == d.destaque).map_or("Outra", |x| x.0).into()), Some(Ordem::Destaque)).com("Nos programas do Windows") }]),
+        b("No Windows", vec![fora("Outra cor de destaque", "\0colors"), fora("Tela de bloqueio", "lockscreen"), fora("Fontes", "fonts"), fora("Luz noturna", "nightlight")]),
     ]
 }
 const LINHAS: [u32; 9] = [1, 2, 3, 4, 5, 7, 10, 15, 0]; const DUPLOS: [(u32, &str); 5] = [(200, "Muito rápido"), (350, "Rápido"), (500, "Normal"), (700, "Devagar"), (900, "Muito devagar")]; const ESPERAS: [&str; 4] = ["Curta", "Média", "Longa", "Muito longa"];
@@ -257,23 +270,51 @@ fn do_inicio(d: &Dados) -> Vec<Bloco> {
     q.nota = if q.linhas.is_empty() { "Nada abre junto com o Windows." } else { "O que está ligado abre sozinho quando você entra no Windows." }.into();
     vec![q]
 }
+fn da_hora(d: &Dados) -> Vec<Bloco> {
+    let h = &d.hora;
+    vec![
+        b("", vec![l("\u{E823}", "Agora", Fim::Valor(h.agora.clone()), None).com(h.data.clone()), l("", "Acertar o relógio pela internet", Fim::Botao("Acertar"), Some(Ordem::AcertarHora)).com("O Windows pede a sua autorização")]),
+        b("", vec![l("", "Acertar sozinho", Fim::Chave(h.sozinha), Some(Ordem::HoraSozinha(!h.sozinha))), l("", "Fuso", Fim::Lista(h.nome.clone()), Some(Ordem::Fuso)), l("", "Relógio de 24 horas", Fim::Chave(h.de_24), Some(Ordem::De24(!h.de_24)))]),
+        b("No Windows", vec![fora("Mudar a data e a hora à mão", "\0dateandtime"), fora("Idioma e região", "regionlanguage")]),
+    ]
+}
+fn das_impressoras(d: &Dados) -> Vec<Bloco> {
+    let mut q = b("", d.impressoras.iter().map(|p| {
+        let nota = [if p.padrao { "Padrão".into() } else { String::new() }, if p.parada { "Parada ou desligada".into() } else { String::new() }, match p.fila { 0 => String::new(), 1 => "1 documento na fila".into(), n => format!("{n} documentos na fila") }].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
+        Linha { do_simbolo: Some(Ordem::Fila(p.nome.clone())), luz: p.padrao.then_some(VERDE), ..l("\u{E749}", p.nome.clone(), if p.padrao { Fim::Nada } else { Fim::Botao("Usar sempre") }, (!p.padrao).then(|| Ordem::Padrao(p.nome.clone()))).com(if nota.is_empty() { "Pronta".into() } else { nota }) }
+    }).collect());
+    q.nota = if q.linhas.is_empty() { "Nenhuma impressora." } else { "Toque no desenho da impressora para ver a fila." }.into();
+    let mut v = vec![q, b("Adicionar", vec![l("\u{E710}", "Adicionar uma impressora", Fim::Botao("Procurar"), Some(Ordem::NovoPapel))])];
+    if !d.impressoras.is_empty() { v.push(b("Remover", d.impressoras.iter().map(|p| l("", p.nome.clone(), Fim::Botao(if d.tirar_papel == p.nome { "Remover mesmo" } else { "Remover" }), Some(Ordem::TirarPapel(p.nome.clone())))).collect())); }
+    v.push(b("No Windows", vec![fora("Mais opções de impressão", "\0printers")]));
+    v
+}
+fn das_novas(d: &Dados) -> Vec<Bloco> {
+    let n = &d.novas;
+    let nota = if n.procurando { "Procurando… pode levar um minuto".into() } else { match n.lista.as_ref().map(Vec::len) { None => "Só mostra o que falta: nada é baixado por aqui".into(), Some(0) => "O Windows está em dia".into(), Some(1) => "1 atualização para instalar".into(), Some(q) => format!("{q} atualizações para instalar") } };
+    let mut v = vec![b("", vec![l("\u{E895}", "Atualizações do Windows", if n.procurando { Fim::Nada } else { Fim::Botao("Procurar") }, (!n.procurando).then_some(Ordem::ProcurarNovas)).com(nota)])];
+    if n.reiniciar { v.push(b("", vec![Linha { luz: Some(AMARELO), ..l("\u{E777}", "Falta reiniciar", Fim::Nada, None).com("Uma atualização termina quando o computador reiniciar") }])); }
+    if let Some(x) = n.lista.as_ref().filter(|x| !x.is_empty()) { v.push(b("Para instalar", x.iter().map(|t| l("", t.clone(), Fim::Nada, None)).collect())); }
+    v.push(b("No Windows", vec![fora("Instalar, pausar e ver o histórico", "\0windowsupdate")]));
+    v
+}
 fn do_computador(d: &Dados) -> Vec<Bloco> {
     let gb = |n: u64| crate::info::curto(n);
     vec![
         b("", d.computador.iter().map(|(n, v)| l("", n.clone(), Fim::Valor(v.clone()), None)).chain([l("", "Copiar estas informações", Fim::Botao("Copiar"), Some(Ordem::Copiar))]).collect()),
         b("Discos", d.discos.iter().map(|(n, total, livre)| l("\u{EDA2}", n.clone(), Fim::Valor(format!("{} livres de {}", gb(*livre), gb(*total))), None)).collect()),
-        b("No Windows", vec![fora("Windows Update", "windowsupdate"), fora("Limpar espaço no disco", "storagesense"), fora("Mudar o nome do computador", "about")]),
+        b("No Windows", vec![fora("Limpar espaço no disco", "storagesense"), fora("Mudar o nome do computador", "\0about")]),
     ]
 }
 fn do_windows() -> Vec<Bloco> {
     let mut v = vec![
         b("Conta e segurança", vec![fora("Sua conta", "yourinfo"), fora("Senha, PIN e digital", "signinoptions"), fora("Privacidade e permissões", "privacy"), fora("Segurança do Windows", "windowsdefender")]),
-        b("Sistema", vec![fora("Windows Update", "windowsupdate"), fora("Recuperação", "recovery"), fora("Data e hora", "dateandtime"), fora("Idioma e região", "regionlanguage"), fora("Notificações", "notifications"), fora("Modo de jogo", "gaming-gamemode")]),
-        b("Aparelhos", vec![fora("Touchpad e mouse", "mousetouchpad"), fora("Teclado e digitação", "typing"), fora("Impressoras e scanners", "printers"), fora("Acessibilidade", "easeofaccess")]),
+        b("Sistema", vec![fora("Recuperação", "recovery"), fora("Idioma e região", "regionlanguage"), fora("Notificações", "notifications"), fora("Modo de jogo", "gaming-gamemode")]),
+        b("Aparelhos", vec![fora("Touchpad", "\0mousetouchpad"), fora("Teclado e digitação", "typing"), fora("Acessibilidade", "easeofaccess")]),
         b("", vec![fora("Todas as Configurações do Windows", "")]),
     ];
-    v[0].nota = String::new();
-    v[3].nota = "Estas ainda abrem a janela do Windows.".into();
+    v.insert(3, b("Painel de Controle", CLASSICAS.iter().enumerate().map(|(n, c)| l("", c.0, Fim::Fora, Some(Ordem::Classica(n)))).collect()));
+    v.last_mut().unwrap().nota = "Estas ainda abrem a janela do Windows.".into();
     v
 }
 
@@ -284,11 +325,17 @@ pub fn lista(o: &Ordem, d: &Dados) -> (Vec<String>, Option<usize>) {
     let de = |s: u32| (TEMPOS.iter().map(|s| por_extenso(*s)).collect(), TEMPOS.iter().position(|t| *t == s));
     match o { Ordem::Plano => (d.planos.iter().map(|p| p.1.clone()).collect(), d.planos.iter().position(|p| p.0 == d.plano)), Ordem::Apagar(b) => de(d.tempos.apagar[*b as usize]), Ordem::Dormir(b) => de(d.tempos.dormir[*b as usize]),
         Ordem::Rodinha => (LINHAS.map(linhas_de).to_vec(), LINHAS.iter().position(|n| *n == d.mouse.linhas)), Ordem::Duplo => (DUPLOS.map(|x| x.1.into()).to_vec(), Some(duplo_de(d.mouse.duplo))), Ordem::Espera => (ESPERAS.map(String::from).to_vec(), Some(d.mouse.espera.min(3) as usize)),
+        Ordem::ModoIp => (vec!["Automático".into(), "Fixo, no endereço de agora".into()], d.endereco.as_ref().map(|e| !e.automatico as usize)), Ordem::Dns => (DNS.iter().map(|x| x.0.into()).collect(), d.endereco.as_ref().and_then(sistema::qual_dns)),
+        Ordem::Destaque => (DESTAQUES.iter().map(|x| x.0.into()).collect(), DESTAQUES.iter().position(|x| x.1 == d.destaque)), Ordem::Fuso => (sistema::perto(&d.hora.fuso).into_iter().map(|f| f.1).collect(), Some(0)),
         _ => (vec![], None) }
 }
 /// Muda o desenho ja; a linha de fora faz o resto e a leitura seguinte confirma.
 pub fn escolher(o: &Ordem, n: usize, d: &mut Dados) -> Option<Chegada2> {
     match o.clone() {
+        Ordem::ModoIp => { let e = d.endereco.clone()?; if e.automatico == (n == 0) { return None; } Some(Box::new(move || sistema::por_ip(&e, n == 1))) }
+        Ordem::Dns => { let e = d.endereco.clone()?; if sistema::qual_dns(&e) == Some(n) { return None; } Some(Box::new(move || sistema::por_dns(&e, n))) }
+        Ordem::Destaque => { let c = DESTAQUES.get(n)?.1; d.destaque = c; Some(Box::new(move || sistema::por_destaque(c))) }
+        Ordem::Fuso => { let f = sistema::perto(&d.hora.fuso).into_iter().nth(n)?; if f.0 == d.hora.fuso { return None; } (d.hora.fuso, d.hora.nome) = f.clone(); Some(Box::new(move || sistema::por_fuso(&f.0))) }
         Ordem::Plano => { let g = d.planos.get(n)?.0; d.plano = g; Some(Box::new(move || por_plano(g))) }
         Ordem::Apagar(b) => { let s = *TEMPOS.get(n)?; d.tempos.apagar[b as usize] = s; Some(Box::new(move || por_tempo(true, b, s))) }
         Ordem::Dormir(b) => { let s = *TEMPOS.get(n)?; d.tempos.dormir[b as usize] = s; Some(Box::new(move || por_tempo(false, b, s))) }
@@ -339,6 +386,15 @@ pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
         Ordem::Codigo(s) => { d.codigo = None; ok(Box::new(move || redes::responder(s))) }
         // O primeiro toque so pergunta.
         Ordem::Remover(id) => { if d.tirar != Some(id) { d.tirar = Some(id); return None; } d.tirar = None; Some(Box::new(move || if redes::remover(id) { String::new() } else { "O Windows não removeu o aparelho.".into() })) }
+        Ordem::Vpn(n, s) => Some(Box::new(move || sistema::vpn(&n, s))),
+        Ordem::De24(s) => { d.hora.de_24 = s; Some(Box::new(move || sistema::por_24(s))) }
+        Ordem::HoraSozinha(s) => Some(Box::new(move || sistema::hora_sozinha(s))), Ordem::AcertarHora => Some(Box::new(sistema::acertar_hora)),
+        Ordem::Padrao(n) => { for p in &mut d.impressoras { p.padrao = p.nome == n; } Some(Box::new(move || sistema::usar_impressora(&n))) }
+        Ordem::Fila(n) => Some(Box::new(move || sistema::fila(&n))), Ordem::NovoPapel => Some(Box::new(sistema::nova_impressora)),
+        // O primeiro toque so pergunta.
+        Ordem::TirarPapel(n) => { if d.tirar_papel != n { d.tirar_papel = n; return None; } d.tirar_papel.clear(); Some(Box::new(move || sistema::tirar_impressora(&n))) }
+        Ordem::ProcurarNovas => { if d.novas.procurando { return None; } d.novas.procurando = true; Some(Box::new(sistema::procurar_atualizacoes)) }
+        Ordem::Classica(n) => Some(Box::new(move || sistema::classica(n))),
         Ordem::Precisao(s) => { d.mouse.precisao = s; Some(Box::new(move || { let mut v: [i32; 3] = if s { [6, 10, 1] } else { [0; 3] }; certo(por_sistema(SPI_SETMOUSE, 0, Some(v.as_mut_ptr() as *mut _))) })) }
         Ordem::Trocado(s) => { d.mouse.trocado = s; Some(Box::new(move || certo(por_sistema(SPI_SETMOUSEBUTTONSWAP, s as u32, None)))) }
         Ordem::Mudo => { if let Some(g) = &mut d.geral { g.1 = !g.1; } ok(Box::new(som::mudo_geral)) }
@@ -513,6 +569,14 @@ fn discos() -> Vec<(String, u64, u64)> {
 #[cfg(test)]
 mod testes {
     use super::*;
+    #[test] fn impressora_so_sai_na_segunda_vez() {
+        let p = |n: &str, padrao| Impressora { nome: n.into(), padrao, fila: 0, parada: false };
+        let mut d = Dados { impressoras: vec![p("A", true), p("B", false)], ..nada() };
+        assert!(tocar(Ordem::TirarPapel("B".into()), &mut d).is_none() && tocar(Ordem::TirarPapel("A".into()), &mut d).is_none() && d.tirar_papel == "A");
+        assert!(tocar(Ordem::TirarPapel("A".into()), &mut d).is_some() && d.tirar_papel.is_empty());
+        let _ = tocar(Ordem::Padrao("B".into()), &mut d); assert!(d.impressoras[1].padrao && !d.impressoras[0].padrao);
+        assert!(tocar(Ordem::ProcurarNovas, &mut d).is_some() && tocar(Ordem::ProcurarNovas, &mut d).is_none());
+    }
     #[test] fn redes_a_cada_dez_segundos() {
         let quando = |v: Vez| (0..=20).filter(|n| vez(Rede, *n) == v).map(|n| n as f32 * 2.5).collect::<Vec<_>>();
         assert_eq!((quando(Vez::Procura), quando(Vez::Le)), (vec![0.0, 10.0, 20.0, 30.0, 40.0, 50.0], vec![2.5, 12.5, 22.5, 32.5, 42.5]));
@@ -539,7 +603,7 @@ mod testes {
     fn nada() -> Dados { Dados { lidas: PAGINAS.iter().map(|p| p.0).collect(), ..Default::default() } }
     #[test] fn enderecos_do_windows() {
         assert_eq!((de_endereco("ms-settings:"), de_endereco("ms-settings:sound"), de_endereco("ms-settings:About")), (Some(None), Some(Some(Som)), Some(Some(Sobre))));
-        assert_eq!((de_endereco("ms-settings:windowsupdate"), de_endereco("calc"), de_endereco("ms-settings:defaultapps?registeredAppUser=MacView")), (None, None, None));
+        assert_eq!((de_endereco("ms-settings:recovery"), de_endereco("calc"), de_endereco("ms-settings:defaultapps?registeredAppUser=MacView")), (None, None, None));
     }
     #[test] fn nenhuma_pagina_fica_vazia() {
         let d = nada();

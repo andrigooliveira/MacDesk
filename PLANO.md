@@ -86,20 +86,20 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Chrome pela dock e Word pelo Iniciar abrem com o Explorer fechado (testado pelo dono).
 - [x] Fechar sozinho (`conferir`, ajuste "Manter o Explorer do Windows fechado", ligado de fábrica): 20 s sem janela que precise dele; 2 min depois de ele abrir, na primeira vez em cada entrada no Windows; no máximo 4 vezes em 10 min; Ctrl+Alt+B o deixa aberto até o MacDesk abrir de novo.
 - [x] Lugar reservado da barra e da dock, também para outros programas, e anúncios da bandeja aceitos.
-- [x] Programas que abrem com o Windows, uma vez por entrada e só com `--no-lugar` (lista conferida, nunca executada). Faltam `RunOnce` e os da loja.
-- [x] Avisos na tela (`src/bar/banner.rs`): sem o Explorer eles continuam chegando à central, e nós os mostramos no canto; também os balões da bandeja. Respeitam o "Não perturbe", a escolha de cada programa e a tela cheia. Faltam: som do aviso, botões e resposta dentro dele (o Windows não os entrega a outro programa).
+- [x] Programas que abrem com o Windows, uma vez por entrada e só com `--no-lugar` (lista conferida, nunca executada). Também os `RunOnce` da pessoa e os da loja que são programas comuns; os `RunOnce` do computador pedem administrador.
+- [x] Avisos na tela (`src/bar/banner.rs`): sem o Explorer eles continuam chegando à central, e nós os mostramos no canto; também os balões da bandeja. Respeitam o "Não perturbe", a escolha de cada programa e a tela cheia. Tocam o som de aviso da pessoa, menos onde ela o desligou. Faltam: botões e resposta dentro dele (o Windows não os entrega a outro programa).
 - [x] Atalhos só com o Explorer fechado (`src/bar/atalhos.rs`): Alt+Tab (`alternar.rs`), Win+Tab, E, D, M, Shift+M, V (`colar.rs`), S, A, N, I, 1 a 9, Shift+S, volume e mídia. Win+K, P, L e U continuaram com dono sem ele. Win+setas e Win+Shift+← → tinham dono mas não faziam nada: o encaixe é nosso (`encaixe.rs`).
 - [x] Alt+Tab: fechar a janela marcada com Q, W, Delete, X ou botão do meio; os nomes já aparecem junto com a lista.
 - [x] MacSnap: gravar sem o Explorer. O Windows recusa a captura de monitores sem ele; `espelho.rs` pega direto da placa de vídeo.
 - [x] **Configurações nossas** (Win+I): `config.rs` (o que cada página mostra e muda) e `ajustar.rs` (a janela). Rede, Bluetooth, som, telas, papel de parede, aparência, energia, aplicativos, abrir ao ligar e este computador. Os endereços `ms-settings:` dessas páginas abrem a nossa, em `casco::abrir`; o resto segue no Windows.
 - [x] Configurações: mouse e teclado, endereço da conexão (só ver) e adicionar ou remover aparelhos Bluetooth (`redes.rs`). Parear e remover de verdade: não provado.
-- [ ] Configurações: ainda no Windows: VPN, mudar o IP, conta e senha, data e hora, idioma, impressoras, cor de destaque, Windows Update.
+- [x] Configurações: data e hora, impressoras, procurar atualizações, cor de destaque, ligar VPN, endereço fixo e DNS (`sistema.rs`). Só lidos e testados sem mudar nada no PC. Seguem no Windows: conta e senha, instalar atualizações, criar VPN, idioma.
 - [x] Win+ponto: emojis e símbolos com busca em português (`emojis.rs`, lista em `emojis.txt`), escritos direto no programa, sem mexer no que foi copiado. Win+X: ferramentas do sistema (`rapido.rs`).
-- [ ] Atalhos sem substituto: Win+G (barra de jogos), Win+H (ditar), Win+Ctrl+setas (áreas de trabalho virtuais).
+- [x] Win+G grava a tela (e termina a gravação); Win+H dita (`ditado.rs`, com o serviço de fala do Windows; neste PC falta instalar a fala em português); Win+Ctrl+setas, D e F4 são as nossas áreas de trabalho (`areas.rs`): as janelas das outras ficam escondidas, e um arquivo as devolve numa queda.
 - [x] Configurações do Windows: o pedido fica parado até existir um Explorer (provado). Aplicativos da loja: a Calculadora falha na hora ("Classe não registrada"). `com_socorro` traz o Explorer de volta e insiste nos dois casos (provado em 31/12/2026: Configurações por script, Calculadora pelo dono).
 - [x] **Lixeira nossa** (`lixeira.rs`): lê direto do disco; busca, ordem, restaurar (o mesmo caminho do desfazer), apagar de vez e esvaziar, sempre perguntando. O ícone muda por aviso da pasta no disco do Windows; em outros discos, só com o Explorer aberto.
-- [ ] Painel de Controle e bibliotecas ainda abrem no Explorer; sem outro rodando, `explorer.exe` volta como área de trabalho.
-- [ ] Genie de abrir e voltar (serviço do Explorer).
+- [x] Painel de Controle abre a nossa página “Mais do Windows”, com 13 ferramentas clássicas que não usam o Explorer. Uma biblioteca abre a pasta dela no MacFiles.
+- [x] Genie de voltar sem o Explorer: a imagem guardada sobe e a janela só volta no fim. Só pela dock e pelos nossos atalhos. Abrir fica com a animação do Windows: sem o Explorer, não há como esconder a janela nova.
 - Provado ao vivo em 31/12/2026, 20:44, sem o Explorer: emojis (195 ms, texto certo, cópia intacta), Win+X, Lixeira pelo Executar (só abrir e fechar) e as 12 páginas das Configurações.
 - [x] Redes: botão de atualizar e busca a cada 10 s, nas Configurações e no painel da barra. Bluetooth: luz verde no conectado e amarela no que está conectando.
 - [x] Ctrl+A, copiar, colar, desfazer e mouse nos campos do MacTask e das Configurações: usam o mesmo campo dos outros painéis.

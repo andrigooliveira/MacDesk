@@ -178,6 +178,7 @@ pub fn abrir(caminho: &str) {
 /// As Configuracoes que ja temos e a Lixeira. Falso: so o Windows tem.
 pub fn abrir_o_nosso(caminho: &str) -> bool {
     if let Some(p) = crate::config::de_endereco(caminho) { return crate::casa::pedir_config(p); }
+    if crate::sistema::e_o_painel(caminho) { return crate::casa::pedir_config(Some(crate::config::Pagina::Windows)); }
     (caminho.eq_ignore_ascii_case(LIXEIRA) || caminho.eq_ignore_ascii_case("shell:RecycleBinFolder")) && crate::bar::lixeira::pedir()
 }
 pub fn abrir_no_windows(caminho: &str) {

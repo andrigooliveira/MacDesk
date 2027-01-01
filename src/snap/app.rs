@@ -30,7 +30,7 @@ use windows::core::{PCWSTR, w};
 pub enum Jeito { Area, Janela, Tela, Barra, Gravar, Rolar, Texto, Repetir }
 /// O que se pede de fora.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pedido { Mostrar, Fundo, Recorte, Ajustes }
+pub enum Pedido { Mostrar, Fundo, Recorte, Ajustes, /** Escolhe o que gravar; durante uma gravacao, termina. */ Gravar }
 struct App { anfitria: Jan, sessao: Option<Rc<RefCell<Sessao>>>, gravacao: Option<Arc<Gravacao>>, ocupado: bool, ultima: Option<(RECT, Monitor)>, inicial: Option<Jan>, saiu: Option<Instant>, saindo: u32, vermelho: isize }
 thread_local! { static APP: RefCell<App> = const { RefCell::new(App { anfitria: Jan(0), sessao: None, gravacao: None, ocupado: false, ultima: None, inicial: None, saiu: None, saindo: 0, vermelho: 0 }) }; }
 fn com<T>(f: impl FnOnce(&mut App) -> T) -> T { APP.with_borrow_mut(f) }
@@ -231,7 +231,7 @@ pub fn sair() {
 
 pub fn aberto() -> bool { apoio() != 0 }
 pub fn fechar() { na_linha(sair); }
-fn atender(p: Pedido) { match p { Pedido::Mostrar => mostrar_inicial(), Pedido::Fundo => {} Pedido::Recorte => rodar(Jeito::Barra), Pedido::Ajustes => super::opcoes::abrir(0) } }
+fn atender(p: Pedido) { match p { Pedido::Mostrar => mostrar_inicial(), Pedido::Fundo => {} Pedido::Recorte => rodar(Jeito::Barra), Pedido::Gravar => rodar(Jeito::Gravar), Pedido::Ajustes => super::opcoes::abrir(0) } }
 /// O app separado encerra pela mesma porta que o instalador dele usa. Depois, quem chamar por ele encontra este aqui.
 fn no_lugar_do_antigo() {
     unsafe {

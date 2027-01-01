@@ -206,7 +206,7 @@ fn anotar() { escondidas(|e| if e.is_empty() { let _ = std::fs::remove_file(arqu
 pub fn esconde(n: isize) -> bool { escondidas(|e| e.contains_key(&n)) }
 thread_local! { static CASCO: RefCell<Option<IServiceProvider>> = const { RefCell::new(None) }; }
 /// Deixa a janela de outro programa invisivel sem tirar o foco nem mudar o estado dela; a imagem continua disponivel.
-/// Quem faz e o Explorer: sem ele, abrir e voltar ficam sem a animacao.
+/// Quem faz e o Explorer. Sem ele, voltar usa `Tipo::Subir`, e abrir fica com a animacao do Windows.
 fn encapotar(n: isize, sim: bool) -> bool {
     const COLECAO: GUID = GUID::from_u128(0x1841C6D7_4F9D_42C0_AF41_8747538F10E5);
     const VISTA: GUID = GUID::from_u128(0x372E1D3B_38D3_42E4_A15B_8AB2B178F513);
@@ -236,6 +236,7 @@ fn encapotar(n: isize, sim: bool) -> bool {
     r.is_ok()
 }
 fn esconder(n: isize) -> bool {
+    if crate::sozinho::so() { return false; }
     if esconde(n) { return true; }
     escondidas(|e| e.insert(n, 0));
     // Antes, para nenhuma queda deixar a janela perdida.
@@ -300,12 +301,12 @@ impl Guarda {
 
 const MENOR: i32 = 120; const MAX_VOOS: usize = 4; const MAX_GUARDADAS: usize = 4;
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Tipo { Minimizar, Voltar, Abrir, Fechar }
+enum Tipo { Minimizar, Voltar, /** Sem o Explorer: a imagem sobe primeiro, e so no fim a janela deixa de estar minimizada. */ Subir, Abrir, Fechar }
 enum Fase { Esconder(Instant), Respirar(Instant), Olhar(Guarda, Option<Espelho>, Instant), Correr { f: Folha, quadros: u32, espelho: Option<Espelho>, desde: Instant }, Mostrar(Folha, Instant), Assentar(#[allow(dead_code)] Folha, Instant) }
 struct Voo { n: isize, tipo: Tipo, de: RECT, fase: Fase }
 /// Copia pronta, embaixo da janela em uso, esperando que ela minimize ou feche.
 struct Pronta { f: Folha, n: isize, de: RECT }
-enum Ordem { Minimizar(isize), Conferir(isize, Instant), Guardada(isize, Pacote), Sair }
+enum Ordem { Minimizar(isize), Subir(isize), Conferir(isize, Instant), Guardada(isize, Pacote), Sair }
 static ORDENS: Mutex<VecDeque<Ordem>> = Mutex::new(VecDeque::new());
 static LINHA: AtomicU32 = AtomicU32::new(0);
 thread_local! { static VISTOS: RefCell<VecDeque<(u32, isize)>> = const { RefCell::new(VecDeque::new()) }; }
@@ -385,10 +386,12 @@ impl Genio {
             EVENT_SYSTEM_FOREGROUND => self.observar(),
             EVENT_SYSTEM_MOVESIZEEND => if self.quadros.contains_key(&n) { self.quadros.insert(n, programas::quadro(n)); },
             EVENT_SYSTEM_MINIMIZESTART => self.comecar(n, Tipo::Minimizar, None),
-            EVENT_SYSTEM_MINIMIZEEND => self.comecar(n, Tipo::Voltar, None),
+            EVENT_SYSTEM_MINIMIZEEND => if !self.voos.iter().any(|v| v.n == n && v.tipo == Tipo::Subir) { self.comecar(n, Tipo::Voltar, None) },
             // Uma que so voltou de escondida tambem conta como aberta.
             EVENT_OBJECT_SHOW => if !self.quadros.contains_key(&n) && !self.voa(n) && programas::e_programa(n) && moldura(n) { self.comecar(n, Tipo::Abrir, None); },
             EVENT_OBJECT_UNCLOAKED => esconder_de_novo(n),
+            // Foi para outra area, ou voltou de la.
+            EVENT_OBJECT_HIDE if super::areas::esconde(n) => {}
             EVENT_OBJECT_DESTROY | EVENT_OBJECT_HIDE => if let Some(r) = self.quadros.remove(&n) { self.comecar(n, Tipo::Fechar, Some(r)); },
             _ => {}
         }
@@ -413,6 +416,15 @@ impl Genio {
                 let Some(e) = Espelho::novo(n, de, self.atras) else { return Ok(None) };
                 let g = Guarda::nova(self.placa()?, e.j)?;
                 Some(Voo { n, tipo, de, fase: Fase::Olhar(g, Some(e), daqui(250)) })
+            }
+            Tipo::Subir => {
+                let (Some(de), Some(i)) = (self.quadros.get(&n).copied().filter(|r| cabe(*r)), self.guardadas.iter().position(|g| g.0 == n)) else { return Ok(None) };
+                let p = self.guardadas.remove(i).1;
+                let serve = moldura(n) && programas::minimizada(n) && (p.w as i32 - larg(de)).abs() <= 2 && (p.h as i32 - alt(de)).abs() <= 2;
+                let (true, Some(foto), Some(a)) = (serve, p.abrir(), destino(n, de)) else { return Ok(None) };
+                self.placa()?;
+                self.atras = a.atras;
+                Some(Voo { n, tipo, de, fase: correr(Folha::nova(foto, de, a)?, None) })
             }
             Tipo::Voltar => {
                 let kept = self.guardadas.iter().position(|g| g.0 == n).map(|i| self.guardadas.remove(i).1);
@@ -471,7 +483,7 @@ impl Genio {
                 }
             }
             Fase::Correr { mut f, mut quadros, mut espelho, mut desde } => {
-                let volta = matches!(v.tipo, Tipo::Voltar | Tipo::Abrir);
+                let volta = matches!(v.tipo, Tipo::Voltar | Tipo::Subir | Tipo::Abrir);
                 let dura = ajustes::num(match v.tipo { Tipo::Minimizar => "GenieMinimizeTime", Tipo::Fechar => "GenieCloseTime", _ => "GenieOpenTime" }) as f64 / 1000.0;
                 if quadros == 0 { f.pintar(if volta { 1.0 } else { 0.0 }); colocar(f.j, f.onde, f.alvo.atras); desde = Instant::now(); }
                 else { let t = (desde.elapsed().as_secs_f64() / dura).min(1.0); f.pintar(if volta { 1.0 - t } else { t }); }
@@ -479,11 +491,11 @@ impl Genio {
                 // Ela ja encobre o que havia embaixo.
                 if quadros == 3 { espelho = None; if v.tipo == Tipo::Minimizar { self.agitar(n); } }
                 if desde.elapsed().as_secs_f64() < dura { Fase::Correr { f, quadros, espelho, desde } }
-                else if volta { self.quadros.insert(n, v.de); self.acalmar(n); revelar(n); Fase::Mostrar(f, daqui(300)) }
+                else if volta { self.quadros.insert(n, v.de); self.acalmar(n); revelar(n); if v.tipo == Tipo::Subir { restaurar(n); } Fase::Mostrar(f, daqui(300)) }
                 else { if v.tipo == Tipo::Minimizar { let foto = f.largar(); crate::casco::em_outra_linha(move || if let Some(p) = Pacote::novo(&foto) { mandar(Ordem::Guardada(n, p)); }); } return Ok(None) }
             }
             // A imagem so sai com a de verdade ja embaixo: as vezes o Explorer demora a mostra-la.
-            Fase::Mostrar(f, ate) => if encoberta(n) && agora < ate { Fase::Mostrar(f, ate) } else { Fase::Assentar(f, daqui(40)) },
+            Fase::Mostrar(f, ate) => if (encoberta(n) || v.tipo == Tipo::Subir && programas::minimizada(n)) && agora < ate { Fase::Mostrar(f, ate) } else { Fase::Assentar(f, daqui(40)) },
             Fase::Assentar(f, ate) => if agora < ate { Fase::Assentar(f, ate) } else { return Ok(None) },
         };
         Ok(Some(v))
@@ -532,6 +544,7 @@ impl Genio {
             match o {
                 Ordem::Sair => return false,
                 Ordem::Minimizar(n) => { if self.liga() { self.pedida = Some(daqui(400)); self.deixar_pronta(n); } unsafe { let _ = ShowWindowAsync(h(n), SW_MINIMIZE); } }
+                Ordem::Subir(n) => { if self.liga() && !self.voa(n) { self.comecar(n, Tipo::Subir, None); } if !self.voos.iter().any(|v| v.n == n && v.tipo == Tipo::Subir) { restaurar(n); } }
                 Ordem::Conferir(n, q) => self.conferir.push((n, q)),
                 // Se ja voltou, nao serve mais.
                 Ordem::Guardada(n, p) => if viva(n) && programas::minimizada(n) { self.guardadas.retain(|g| g.0 != n); if self.guardadas.len() >= MAX_GUARDADAS { self.guardadas.remove(0); } self.guardadas.push((n, p)); },
@@ -569,6 +582,10 @@ fn mandar(o: Ordem) { ORDENS.lock().unwrap().push_back(o); let l = LINHA.load(Se
 fn vivo() -> bool { LINHA.load(SeqCst) != 0 }
 /// Esconde a janela antes de ela voltar, para nao aparecer inteira por um instante.
 pub fn antes_de_voltar(n: isize) { if vivo() && ligado() && moldura(n) && esconder(n) { mandar(Ordem::Conferir(n, daqui(700))); } }
+/// Sem o Explorer nao ha como esconder a janela: quem a traz de volta e a animacao, no fim dela. Falso: quem chamou a traz.
+pub fn subir(n: isize) -> bool { if !crate::sozinho::so() || !vivo() || !ligado() || !moldura(n) { return false; } mandar(Ordem::Subir(n)); true }
+/// De volta ao tamanho de antes e na frente.
+fn restaurar(n: isize) { if programas::minimizada(n) { unsafe { let _ = ShowWindowAsync(h(n), SW_RESTORE); } } super::entregar(Box::new(move || crate::files::alheias::na_frente(n))); }
 /// Minimiza com a copia ja pronta. Falso: quem chamou minimiza.
 pub fn minimizar(n: isize) -> bool { if !vivo() || !ligado() { return false; } mandar(Ordem::Minimizar(n)); true }
 /// So no Windows 11: antes dele, o Windows poe uma borda amarela no que e capturado.

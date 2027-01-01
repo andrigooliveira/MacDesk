@@ -162,6 +162,7 @@ pub fn vigiar(pid: &str) {
     let Some(_v) = Vez::pegar(DONO, 0) else { return };
     a_do_windows().devolver(1200);
     super::genio::devolver();
+    super::areas::sobraram();
 }
 
 #[cfg(test)]

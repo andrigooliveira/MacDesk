@@ -115,6 +115,53 @@ pub fn para_abrir() -> Vec<Abre> {
     v
 }
 
+/// Os de uma vez so, da pessoa: cada um sai da lista antes de abrir, ou depois se o nome comeca com "!". Os do computador pedem administrador.
+pub fn abrir_de_uma_vez() {
+    const UMA: &str = r"Software\Microsoft\Windows\CurrentVersion\RunOnce";
+    let Some(k) = abrir(HKEY_CURRENT_USER, UMA) else { return };
+    for (n, c) in valores(&k) {
+        if n.is_empty() || c.is_empty() { continue; }
+        let tirar = || unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, PCWSTR(largo(UMA).as_ptr()), PCWSTR(largo(&n).as_ptr())).is_ok() };
+        let depois = n.starts_with('!');
+        // Se nao sai da lista, abriria outra vez todo dia.
+        if !depois && !tirar() { continue; }
+        Abre::comando(&expandir(&c)).abrir();
+        if depois { tirar(); }
+    }
+}
+/// O endereco do app que tem esta tarefa no manifesto. So os comuns: os outros tipos nao abrem sem o Explorer.
+fn app_da_tarefa(manifesto: &str, familia: &str, tarefa: &str) -> Option<String> {
+    let atributo = |t: &str, n: &str| Some(t.split_once(&format!(" {n}=\""))?.1.split('"').next()?.to_string());
+    manifesto.split("<Application ").skip(1).find_map(|a| {
+        let a = a.split("</Application>").next()?;
+        let cabeca = format!(" {}", a.split('>').next()?);
+        let e = a.split("<").collect::<Vec<_>>();
+        let i = e.iter().position(|x| x.contains("StartupTask ") && x.contains(&format!("TaskId=\"{tarefa}\"")))?;
+        let dono = e[..i].iter().rev().find(|x| x.contains("windows.startupTask"))?;
+        let (exe, dele) = (atributo(&cabeca, "Executable")?, atributo(dono, "Executable"));
+        // Um ajudante a parte nao e o programa.
+        (atributo(&cabeca, "EntryPoint").as_deref() == Some("Windows.FullTrustApplication") && dele.is_none_or(|d| d.eq_ignore_ascii_case(&exe))).then_some(format!("{familia}!{}", atributo(&cabeca, "Id")?))
+    })
+}
+/// Os da loja que a pessoa deixou ligados.
+pub fn da_loja_para_abrir() -> Vec<String> {
+    let mut v = vec![];
+    let Ok(g) = windows::Management::Deployment::PackageManager::new() else { return v };
+    for familia in subchaves(HKEY_CURRENT_USER, LOJA) {
+        let ligadas: Vec<String> = subchaves(HKEY_CURRENT_USER, &format!("{LOJA}\\{familia}")).into_iter().filter(|t| matches!(reg_dword(HKEY_CURRENT_USER, &format!("{LOJA}\\{familia}\\{t}"), "State"), Some(2 | 4))).collect();
+        if ligadas.is_empty() { continue; }
+        let Ok(p) = g.FindPackagesByUserSecurityIdPackageFamilyName(&Default::default(), &windows::core::HSTRING::from(&familia)) else { continue };
+        for p in p {
+            let Ok(m) = p.InstalledPath().map(|c| std::fs::read_to_string(format!(r"{c}\AppxManifest.xml")).unwrap_or_default()) else { continue };
+            v.extend(ligadas.iter().filter_map(|t| app_da_tarefa(&m, &familia, t)));
+        }
+    }
+    v.sort(); v.dedup();
+    v
+}
+/// Sem trazer o Explorer de volta se nao der.
+pub fn ativar(app: &str) -> bool { use windows::Win32::UI::Shell::*; unsafe { CoCreateInstance::<_, IApplicationActivationManager>(&ApplicationActivationManager, None, CLSCTX_ALL).and_then(|a| a.ActivateApplication(PCWSTR(largo(app).as_ptr()), PCWSTR::null(), AO_NONE)).is_ok() } }
+
 pub fn listar() -> Vec<Item> {
     let mut v = vec![];
     let mut por = |nome: String, caminho: String, origem, chave: Chave| {
@@ -186,6 +233,11 @@ pub fn abre_junto(nome: &str) -> bool { !reg_texto(HKEY_CURRENT_USER, RUN, nome)
 #[cfg(test)]
 mod testes {
     use super::*;
+    #[test] fn o_app_da_tarefa() {
+        let m = r#"<Applications><Application Id="A" Executable="a.exe" EntryPoint="Windows.FullTrustApplication"><Extensions><desktop:Extension Category="windows.startupTask" Executable="a.exe"><desktop:StartupTask TaskId="t" Enabled="true"/></desktop:Extension></Extensions></Application><Application Id="B" Executable="b.exe" EntryPoint="B.App"><uap5:Extension Category="windows.startupTask"><uap5:StartupTask TaskId="u"/></uap5:Extension></Application></Applications>"#;
+        assert_eq!((app_da_tarefa(m, "F", "t").as_deref(), app_da_tarefa(m, "F", "u"), app_da_tarefa(m, "F", "x")), (Some("F!A"), None, None));
+        println!("da loja, ligados: {}", da_loja_para_abrir().len());
+    }
     #[test] fn acha_o_programa() {
         assert_eq!(programa(r#""C:\a b\x.exe" --y"#), r"C:\a b\x.exe");
         assert_eq!(programa(r"C:\a b\x.EXE /s"), r"C:\a b\x.EXE");

@@ -36,7 +36,7 @@ impl Pedido {
     fn numeros(self) -> (WPARAM, LPARAM) { match self { Pedido::Area(p) => (WPARAM(p as usize), LPARAM(0)), Pedido::Tv(p) => { let (a, b) = p.numero(); (WPARAM(1 << 8 | a), LPARAM(b)) } Pedido::Tudo => (WPARAM(2 << 8), LPARAM(0)), Pedido::Task(q) => (WPARAM(3 << 8 | q as usize), LPARAM(0)), Pedido::Sair => (WPARAM(4 << 8), LPARAM(0)), Pedido::Ver => (WPARAM(5 << 8), LPARAM(0)), Pedido::Files => (WPARAM(7 << 8), LPARAM(0)), Pedido::Bar => (WPARAM(8 << 8), LPARAM(0)), Pedido::Explorer(sim) => (WPARAM(10 << 8 | sim as usize), LPARAM(0)), Pedido::Snap(q) => (WPARAM(6 << 8 | q as usize), LPARAM(0)) } }
     fn de(w: WPARAM, l: LPARAM) -> Option<Pedido> {
         use janela::Pedido::*;
-        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar, Configurar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (7, _) => Some(Pedido::Files), (8, _) => Some(Pedido::Bar), (10, n) => Some(Pedido::Explorer(n == 1)), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
+        match (w.0 >> 8, w.0 & 255) { (0, n) => [Ligar, Iniciar, Desligar, Executar, Configurar].get(n).map(|p| Pedido::Area(*p)), (1, n) => Some(Pedido::Tv(tv::janela::Pedido::de(n, l.0))), (2, _) => Some(Pedido::Tudo), (4, _) => Some(Pedido::Sair), (5, _) => Some(Pedido::Ver), (7, _) => Some(Pedido::Files), (8, _) => Some(Pedido::Bar), (10, n) => Some(Pedido::Explorer(n == 1)), (6, n) => { use snap::app::Pedido::*; [Mostrar, Fundo, Recorte, Ajustes, Gravar].get(n).map(|q| Pedido::Snap(*q)) } (3, n) => [Task::Mostrar, Task::Fundo, Task::Fora].get(n).map(|q| Pedido::Task(*q)), _ => None }
     }
 }
 
@@ -240,6 +240,7 @@ fn caiu(porque: &str) {
     files::socorro();
     crate::bar::original::socorro();
     crate::bar::genio::socorro();
+    crate::bar::areas::socorro();
     let quem = std::thread::current().name().filter(|n| ["area", "view"].contains(n) || MODULOS.contains(n)).unwrap_or("outra").to_string();
     let _ = std::fs::create_dir_all(Ajustes::pasta());
     let antes = std::fs::read_to_string(quedas()).unwrap_or_default();
@@ -275,7 +276,7 @@ mod testes {
     use super::*;
     #[test] fn pedidos_vao_e_voltam() {
         use tv::janela::Pedido as T;
-        for p in [Pedido::Area(janela::Pedido::Ligar), Pedido::Area(janela::Pedido::Iniciar), Pedido::Area(janela::Pedido::Desligar), Pedido::Area(janela::Pedido::Executar), Pedido::Area(janela::Pedido::Configurar), Pedido::Tv(T::Mostrar), Pedido::Tv(T::Ir(7)), Pedido::Tv(T::Cenarios), Pedido::Tv(T::Widget), Pedido::Task(Task::Mostrar), Pedido::Task(Task::Fundo), Pedido::Task(Task::Fora), Pedido::Snap(snap::app::Pedido::Recorte), Pedido::Snap(snap::app::Pedido::Ajustes), Pedido::Tudo, Pedido::Sair, Pedido::Ver, Pedido::Files, Pedido::Explorer(true), Pedido::Explorer(false)] { let (w, l) = p.numeros(); assert_eq!(Pedido::de(w, l), Some(p)); }
+        for p in [Pedido::Area(janela::Pedido::Ligar), Pedido::Area(janela::Pedido::Iniciar), Pedido::Area(janela::Pedido::Desligar), Pedido::Area(janela::Pedido::Executar), Pedido::Area(janela::Pedido::Configurar), Pedido::Tv(T::Mostrar), Pedido::Tv(T::Ir(7)), Pedido::Tv(T::Cenarios), Pedido::Tv(T::Widget), Pedido::Task(Task::Mostrar), Pedido::Task(Task::Fundo), Pedido::Task(Task::Fora), Pedido::Snap(snap::app::Pedido::Recorte), Pedido::Snap(snap::app::Pedido::Ajustes), Pedido::Snap(snap::app::Pedido::Gravar), Pedido::Tudo, Pedido::Sair, Pedido::Ver, Pedido::Files, Pedido::Explorer(true), Pedido::Explorer(false)] { let (w, l) = p.numeros(); assert_eq!(Pedido::de(w, l), Some(p)); }
         assert_eq!(Pedido::de(WPARAM(9 << 8), LPARAM(0)), None);
     }
     #[test] fn so_as_quedas_de_agora() {

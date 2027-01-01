@@ -40,7 +40,7 @@ pub fn ligar() {
             if sabidos.is_some() && m.is_some() && m == marca { continue; }
             marca = m;
             let Some(v) = avisos::ler(sabidos.as_deref().unwrap_or(&[])) else { std::thread::sleep(Duration::from_secs(10)); continue };
-            if let Some(s) = &sabidos { for a in novos(s, &v) { if quer(&a.app) { avisar(a); } } }
+            if let Some(s) = &sabidos { for a in novos(s, &v) { if quer(&a.app) { soar(&a.app); avisar(a); } } }
             sabidos = Some(v);
         }
     });
@@ -53,6 +53,19 @@ fn quer(app: &str) -> bool {
     const C: &str = r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings";
     let n = crate::ajustes::numero;
     ajustes::sim("ToastBanners") && !nao_perturbe() && n(r"Software\Microsoft\Windows\CurrentVersion\PushNotifications", "ToastEnabled") != Some(0) && (app.is_empty() || n(&format!("{C}\\{app}"), "ShowBanner") != Some(0) && n(&format!("{C}\\{app}"), "Enabled") != Some(0))
+}
+/// O som dos avisos da pessoa. Quem o tocaria e o Explorer. O Windows nao conta se um aviso pediu outro som.
+fn soar(app: &str) {
+    use windows::Win32::Media::Audio::*;
+    const C: &str = r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings";
+    if crate::ajustes::numero(C, "NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND") == Some(0) || !app.is_empty() && mudo(&format!("{C}\\{app}")) { return; }
+    unsafe { let _ = PlaySoundW(windows::core::w!("Notification.Default"), None, SND_ALIAS | SND_ASYNC | SND_NODEFAULT | SND_SYSTEM); }
+}
+/// Com o som desligado nas Configuracoes, o programa fica com um nome de som vazio.
+fn mudo(chave: &str) -> bool {
+    use windows::Win32::System::Registry::*;
+    let (mut b, mut n) = ([1u16; 260], 520u32);
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, &windows::core::HSTRING::from(chave), windows::core::w!("SoundFile"), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_ok() && b[0] == 0 }
 }
 /// O "Nao perturbe" do Windows: 1 so prioridades, 2 so alarmes. Ele nao tem uma pergunta publica.
 fn estado_do_silencio() -> Option<u32> {
@@ -70,6 +83,7 @@ fn avisar(a: Aviso) { super::entregar(Box::new(move || mostrar(Faixa { nome: a.n
 /// Um programa pediu um balao no icone dele. `tipo`: 1 informacao, 2 atencao, 3 erro.
 pub fn balao(s: Option<Sinal>, nome: String, titulo: String, texto: String, tipo: u32) {
     if !ajustes::sim("ToastBanners") || nao_perturbe() { return; }
+    if tipo & 16 == 0 { soar(""); }
     let simbolo = match tipo & 3 { 2 => "\u{E7BA}", 3 => "\u{E783}", _ => "\u{E946}" };
     let (titulo, corpo) = if titulo.trim().is_empty() { (texto, String::new()) } else { (titulo, texto) };
     mostrar(Faixa { nome, titulo, corpo, icone: s.as_ref().and_then(|s| s.figura.clone()), simbolo, de: s.map_or(De::Nada, De::Balao) });

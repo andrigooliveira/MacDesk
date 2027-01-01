@@ -289,7 +289,7 @@ pub fn remover(caixa: GUID) -> bool {
 
 /// Da conexao que leva a internet.
 #[derive(Clone, PartialEq, Debug, Default)]
-pub struct Endereco { pub ip: String, pub ip6: String, pub roteador: String, pub dns: Vec<String>, pub fisico: String, pub mega: u64 }
+pub struct Endereco { pub ip: String, pub ip6: String, pub roteador: String, pub dns: Vec<String>, pub fisico: String, pub mega: u64, /** O numero da placa no Windows. */ pub indice: u32, pub prefixo: u8, pub automatico: bool, pub dns_fixo: bool }
 pub fn endereco() -> Option<Endereco> {
     use windows::Win32::NetworkManagement::IpHelper::*;
     use windows::Win32::Networking::WinSock::*;
@@ -311,8 +311,11 @@ pub fn endereco() -> Option<Endereco> {
             // 1: em uso. Sem roteador e a de uma maquina virtual ou coisa assim.
             if a.OperStatus.0 != 1 || a.FirstGatewayAddress.is_null() { continue; }
             let mut e = Endereco { mega: if a.ReceiveLinkSpeed == u64::MAX { 0 } else { a.ReceiveLinkSpeed / 1_000_000 }, fisico: a.PhysicalAddress[..(a.PhysicalAddressLength as usize).min(8)].iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join("-"), ..Default::default() };
+            (e.indice, e.automatico) = (a.Anonymous1.Anonymous.IfIndex, a.Anonymous2.Flags & 4 != 0);
+            let guia = a.AdapterName.to_string().unwrap_or_default();
+            e.dns_fixo = { let (mut b, mut n) = ([0u16; 200], 400u32); windows::Win32::System::Registry::RegGetValueW(windows::Win32::System::Registry::HKEY_LOCAL_MACHINE, &windows::core::HSTRING::from(format!(r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{guia}")), windows::core::w!("NameServer"), windows::Win32::System::Registry::RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_ok() && b[0] != 0 };
             let mut u = a.FirstUnicastAddress;
-            while !u.is_null() { if let Some(t) = texto((*u).Address.lpSockaddr) { let q = if t.contains(':') { &mut e.ip6 } else { &mut e.ip }; if q.is_empty() || q.starts_with("fe80") { *q = t; } } u = (*u).Next; }
+            while !u.is_null() { if let Some(t) = texto((*u).Address.lpSockaddr) { let q = if t.contains(':') { &mut e.ip6 } else { if e.ip.is_empty() { e.prefixo = (*u).OnLinkPrefixLength; } &mut e.ip }; if q.is_empty() || q.starts_with("fe80") { *q = t; } } u = (*u).Next; }
             let mut g = a.FirstGatewayAddress;
             while !g.is_null() { if let Some(t) = texto((*g).Address.lpSockaddr) { if e.roteador.is_empty() || e.roteador.contains(':') { e.roteador = t; } } g = (*g).Next; }
             let mut s = a.FirstDnsServerAddress;
