@@ -1,36 +1,57 @@
 # MacDesk
 
-A área de trabalho no visual dos apps Mac: papel de parede, ícones, pilhas e menu próprios. Escrito em Rust, sem dependências além do Windows.
+A área de trabalho, a dock, a barra, o explorador de arquivos e as ferramentas do Windows, refeitos no jeito do Mac. Um programa só, escrito em Rust, sem dependências além do próprio Windows.
 
-Ela **cobre** a área de trabalho do Windows, sem esconder nem mudar nada nela. Desligou, fechou ou caiu, a do Windows já está ali.
+Com o MacDesk aberto, o Explorer do Windows pode ficar fechado. Se o MacDesk fechar ou cair, o Explorer volta.
 
-- Mostra os mesmos arquivos da área de trabalho e o mesmo papel de parede, em cada monitor.
-- Lembra o lugar de cada ícone por monitor. Se um monitor é desligado, os ícones dele ficam emprestados no principal e voltam depois.
-- Pilhas por tipo, tamanho e ordem dos ícones: botão direito no fundo.
-- O menu do botão direito é todo nosso, com as opções dos outros programas dentro dele.
-- Janelas próprias para Papel de parede (galeria, encaixe, cor, troca automática), Telas (mapa para arrastar, resolução, frequência, escala, orientação) e Propriedades. Mudança de tela sem resposta em 15 segundos se desfaz.
-- Copiar, mover, renomear e apagar com janela própria: andamento com pausa, perguntas de conflito e Ctrl+Z. O que não cabe na Lixeira nunca é apagado de vez sem perguntar.
-- Executar próprio no Win+R: sugere programas, pastas e recentes, e mostra os erros nele mesmo.
-- Pastas abrem no explorador padrão (o MacFiles, se for o caso).
-- MacTV dentro: o widget que troca entre conjuntos de telas, com editor, atalhos e som. O MacTV separado, se houver, sai e deixa os cenários para este.
-- MacTask dentro: o gerenciador de tarefas, também pelo botão direito da área de trabalho.
-- MacView dentro, reescrito: fotos e vídeos pela placa de vídeo. Abre com `MacDesk.exe --ver arquivo` ou por "Ver no MacView", no botão direito. Por enquanto só em português.
-- MacSnap dentro, reescrito: captura de área, janela, tela, rolagem e texto, gravação e editor.
-- MacFiles dentro, reescrito: pastas em guias, busca, zip, Espiar, e as janelas de Abrir e Salvar dos outros programas.
+## O que ele faz
+
+**Dock e barra**
+- Dock com aumento, prévias das janelas, pastas em leque ou grade, animação genie, números de avisos e uma por monitor.
+- Barra do topo com os menus do programa, Editar, Ir e Janela, bandeja, relógio, música, Wi-Fi, Bluetooth, som e bateria.
+- Menu Iniciar, busca de aplicativos, arquivos e web, Mission Control, áreas de trabalho, Alt+Tab, timer e pomodoro.
+
+**Área de trabalho**
+- Ícones por monitor, pilhas por tipo e menu próprio no botão direito.
+- Papel de parede com galeria, cor e troca automática.
+- Lixeira, Executar (Win+R), Propriedades, emojis (Win+ponto) e histórico da área de transferência.
+- Copiar e mover com pausa, perguntas de conflito e Ctrl+Z.
+
+**MacFiles**: pastas em guias, cinco visualizações, grupos, busca, zip, Espiar com a barra de espaço, e as janelas de Abrir e Salvar dos outros programas.
+
+**MacSnap**: captura de área, janela, tela, rolagem e texto, gravação de tela e editor.
+
+**MacView**: fotos e vídeos pela placa de vídeo.
+
+**MacTask**: processos, desempenho e programas que abrem com o Windows.
+
+**MacTV**: um widget que troca entre conjuntos de telas, para jogar ou ver filme na TV.
+
+**Ajustes**: uma janela só para tudo, e as configurações do Windows mais usadas: rede, Bluetooth, som, telas, energia, mouse, teclado e aplicativos.
+
+Cada parte pode ser ligada ou desligada em Ajustes > MacDesk > Módulos.
 
 ## Instalar
 
-Baixe `MacDesk-Instalador.exe` na página de versões. Ele instala na conta da pessoa, sem pedir administrador, e sai por Aplicativos instalados.
+1. Baixe `MacDesk-Instalador.exe` na [última versão](https://github.com/andrigooliveira/MacDesk/releases/latest).
+2. Abra e clique em Instalar. Não pede administrador.
 
-O MacDesk busca versão nova a cada hora e só atualiza quando a pessoa pede, pela barra, pelo aviso ou em Ajustes > MacDesk > Atualização. Enquanto este repositório for privado, a busca usa o `gh` já entrado na conta. Como publicar: [notas/publicar.md](notas/publicar.md).
+O instalador ainda não tem assinatura digital paga, e o Windows pode avisar que não o reconhece. Para remover, use Aplicativos instalados: o Windows volta a ser como era e os seus ajustes ficam guardados.
 
-## Usar
+O MacDesk busca versão nova a cada hora e só atualiza quando você pede. Cada versão é assinada, e ele recusa um arquivo que não confira.
 
-`MacDesk.exe` liga, e passa a abrir com o Windows. `MacDesk.exe --sair` fecha tudo sem mudar as escolhas. `MacDesk.exe --desligar` desliga a área de trabalho, assim como "Voltar à área do Windows" no botão direito e a chave em Ajustes > Módulos do MacBar.
+## Bom saber
+
+- Feito e testado no Windows 11.
+- Por enquanto, só em português.
+- Está no começo. Aplicativos da loja ainda precisam do Explorer, e o MacDesk o abre sozinho quando for o caso.
+- Sem conta e sem estatísticas de uso.
 
 ## Compilar
 
     cargo test
     cargo build --release
 
-Prova sem tocar na área de verdade: `MacDesk.exe --teste <pasta> x,y,largura,altura` abre uma janela com outros ajustes; `MacDesk.exe --teste --desligar` a fecha.
+`MacDesk.exe --teste <pasta> x,y,largura,altura` abre uma janela de prova com outros ajustes. Como publicar uma versão: [notas/publicar.md](notas/publicar.md).
+
+Projeto pessoal e independente, sem vínculo com a Apple ou a Microsoft.
