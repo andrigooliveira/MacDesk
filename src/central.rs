@@ -108,7 +108,7 @@ const IR: usize = 90; pub const MUDOU: usize = 91; const CABER: usize = 92;
 pub fn rodar() {
     unsafe {
         let (app, secao) = PEDIDO.lock().unwrap().take().unwrap_or((Windows, None));
-        let m = tomada::sob_o_mouse();
+        let m = tomada::principal();
         let (r, k) = medida(m.livre, m.k);
         let _ = k;
         if let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ajustes".into(), onde: r, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Central::nova(app)) {

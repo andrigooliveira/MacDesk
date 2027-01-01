@@ -25,6 +25,9 @@ thread_local! { /** As janelas do Windows que trocamos, e a nossa de cada uma. *
 static ESCONDIDAS: Mutex<Option<HashSet<isize>>> = Mutex::new(None);
 fn escondidas<T>(f: impl FnOnce(&mut HashSet<isize>) -> T) -> T { f(ESCONDIDAS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default()) }
 
+/// Trocada pela nossa: ninguem mais mexe nela.
+pub fn cuida(n: isize) -> bool { escondidas(|v| v.contains(&n)) }
+
 /// Na linha das janelas.
 pub fn ligar() {
     if !super::pode_trocar() || GANCHOS.with_borrow(|g| !g.is_empty()) { return; }

@@ -13,10 +13,8 @@ use std::sync::atomic::{AtomicIsize, Ordering::SeqCst};
 use std::sync::mpsc::{Sender, channel};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap;
-use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::WM_MOUSELEAVE;
-use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -54,17 +52,12 @@ pub unsafe fn comecar(obra: Obra, caminhos: Vec<String>, limpar: bool) -> isize 
         let Ok(eu) = GetModuleHandleW(None) else { return 0 };
         let classe: PCWSTR = if TESTE.load(SeqCst) { w!("MacDesk.Andamento.Teste") } else { w!("MacDesk.Andamento") };
         RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), lpszClassName: classe, ..Default::default() });
-        let mut p = POINT::default();
-        let _ = GetCursorPos(&mut p);
-        let m = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
-        let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        let _ = GetMonitorInfoW(m, &mut i);
-        let (mut dx, mut dy) = (96, 96);
-        let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
-        let (t, k) = (i.rcWork, dx as f32 / 96.0);
+        let m = crate::snap::tomada::principal();
+        let k = m.k;
         let l = ((LARGURA + HALO * 2.0) * k).ceil() as i32;
         let passo = (ATIVAS.load(SeqCst) % 6) as i32 * (30.0 * k) as i32;
-        let (x, y) = (t.left + (t.right - t.left - l) / 2 + passo, t.top + (t.bottom - t.top) / 4 + passo);
+        // Nasce com 10 de altura, ja no meio, e cresce em volta dele ao desenhar.
+        let (x, y) = crate::snap::tomada::no_meio(m.livre, l, 10, passo);
         let Ok(tela) = Tela::nova(true) else { return 0 };
         let Ok(h) = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_LAYERED, classe, w!("MacDesk"), WS_POPUP | WS_SYSMENU, x, y, l, 10, None, None, Some(eu.into()), None) else { return 0 };
         let (icone, titulo) = titulo(&obra, &caminhos);
@@ -255,8 +248,15 @@ unsafe fn pintar(i: &mut Janela) {
     unsafe {
         let a = montar(&i.v, 0.0, false).1;
         let (w, alto) = (((LARGURA + HALO * 2.0) * i.k).ceil() as i32, (a * i.k).ceil() as i32);
-        i.alto = alto;
-        entregar_desenho(alca(i.h), &i.v.tela, w, alto, i.k, None, || { montar(&i.v, a, true); });
+        let mut onde = None;
+        // Uma pergunta ou uma lista de falhas muda a altura: o meio fica onde esta.
+        if alto != i.alto {
+            let (mut r, t, halo) = (RECT::default(), crate::info::livre(alca(i.h)), (HALO * i.k) as i32);
+            let _ = GetWindowRect(alca(i.h), &mut r);
+            onde = Some(POINT { x: r.left, y: crate::snap::tomada::crescer(r, alto, RECT { top: t.top - halo, bottom: t.bottom + halo, ..t }) });
+            i.alto = alto;
+        }
+        entregar_desenho(alca(i.h), &i.v.tela, w, alto, i.k, onde, || { montar(&i.v, a, true); });
     }
 }
 fn achar(i: &Janela, l: LPARAM) -> Option<Toque> { let (x, y) = ((l.0 as i16) as f32 / i.k, ((l.0 >> 16) as i16) as f32 / i.k); montar(&i.v, 0.0, false).0.into_iter().find(|a| a.0.tem(x, y)).map(|a| a.1) }

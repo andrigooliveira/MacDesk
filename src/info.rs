@@ -21,7 +21,6 @@ use windows::Win32::System::Registry::*;
 use windows::Win32::System::SystemInformation::*;
 use windows::Win32::System::Time::*;
 use windows::Win32::UI::Controls::WM_MOUSELEAVE;
-use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::PropertiesSystem::*;
 use windows::Win32::UI::Shell::*;
@@ -449,7 +448,7 @@ pub fn foto(arquivo: &str, caminhos: &[String], claro: bool, aberto: bool) -> wi
 fn alca(h: isize) -> HWND { HWND(h as *mut _) }
 unsafe fn dela<'a>(h: HWND) -> Option<&'a mut Info> { unsafe { (GetWindowLongPtrW(h, GWLP_USERDATA) as *mut Info).as_mut() } }
 fn classe() -> PCWSTR { if TESTE.load(SeqCst) { w!("MacDesk.Info.Teste") } else { w!("MacDesk.Info") } }
-fn livre(h: HWND) -> RECT { unsafe { let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() }; let _ = GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut i); i.rcWork } }
+pub fn livre(h: HWND) -> RECT { unsafe { let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() }; let _ = GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut i); i.rcWork } }
 
 /// Uma janela por escolha; pedir de novo a mesma so a traz para a frente.
 pub unsafe fn abrir(caminhos: Vec<String>) {
@@ -464,18 +463,13 @@ pub unsafe fn abrir(caminhos: Vec<String>) {
         }
         let Ok(eu) = GetModuleHandleW(None) else { return };
         RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), lpszClassName: classe(), ..Default::default() });
-        let mut p = POINT::default();
-        let _ = GetCursorPos(&mut p);
-        let m = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
-        let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        let _ = GetMonitorInfoW(m, &mut i);
-        let (mut dx, mut dy) = (96, 96);
-        let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
-        let (t, k) = (i.rcWork, dx as f32 / 96.0);
+        let m = crate::snap::tomada::principal();
+        let k = m.k;
         let l = ((LARGURA + HALO * 2.0) * k).ceil() as i32;
         // As seguintes nao cobrem as primeiras.
         let passo = (n % 8) * (28.0 * k) as i32;
-        let (x, y) = (t.left + (t.right - t.left - l) / 2 + passo, t.top + (t.bottom - t.top) / 7 + passo);
+        // Nasce com 10 de altura, ja no meio, e cresce em volta dele ao desenhar.
+        let (x, y) = crate::snap::tomada::no_meio(m.livre, l, 10, passo);
         let Ok(tela) = Tela::nova(true) else { return };
         let Ok(h) = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_LAYERED, classe(), w!("Propriedades"), WS_POPUP | WS_SYSMENU, x, y, l, 10, None, None, Some(eu.into()), None) else { return };
         let vivo = Arc::new(AtomicBool::new(true));
@@ -506,7 +500,8 @@ unsafe fn pintar(i: &mut Info) {
         if alto != i.alto {
             let (mut r, halo) = (RECT::default(), (HALO * k) as i32);
             let _ = GetWindowRect(h, &mut r);
-            onde = Some(POINT { x: r.left, y: r.top.min(t.bottom - alto + halo).max(t.top - halo) });
+            // A sombra pode passar da area util.
+            onde = Some(POINT { x: r.left + (r.right - r.left - w) / 2, y: crate::snap::tomada::crescer(r, alto, RECT { top: t.top - halo, bottom: t.bottom + halo, ..t }) });
             i.alto = alto;
         }
         entregar_desenho(h, &i.v.tela, w, alto, k, onde, || { montar(&i.v, a, true); });

@@ -45,12 +45,12 @@ pub struct Editor { j: Jan, tiro: Tiro, mat: Materia, doc: Doc, passado: Vec<Doc
     alca: Option<usize>, de: P, ultimo: P, corte_antes: Area, guardou: bool, serie: &'static str, digita: Option<Digita>, copiou: bool, sujo: bool, gravando: bool, bot: Botoes<Ac>, puxa: Option<(Ac, Area)>, mouse: P, espaco: bool }
 
 pub fn abrir(tiro: Tiro, foto: Rc<Imagem>) {
-    let (m, nome) = (tomada::sob_o_mouse(), tiro.nome());
+    let (m, nome) = (tomada::principal(), tiro.nome());
     let (lw, lh) = (larg(m.livre) as f32 / m.k, alt(m.livre) as f32 / m.k);
     let min = (990.0f32.min(lw), 420.0f32.min(lh));
     let (w, h) = ((foto.w as f32 / tiro.k + 90.0).clamp(min.0, (lw * 0.88).max(min.0)), (foto.h as f32 / tiro.k + 210.0).clamp(520.0f32.min(lh), (lh * 0.88).max(520.0f32.min(lh))));
     let (l, a) = ((w * m.k) as i32, (h * m.k) as i32);
-    let (x, y) = (m.livre.left + (larg(m.livre) - l) / 2, m.livre.top + (alt(m.livre) - a) / 2);
+    let (x, y) = tomada::no_meio(m.livre, l, a, 0);
     if let Ok(j) = super::peca::abrir(Molde { titulo: nome, onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, comum: true, modo: Modo::Placa, oculta: false, minimo: min, ..Default::default() }, Editor::novo(tiro, foto)) { j.mostrar(true); }
 }
 impl Editor {

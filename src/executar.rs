@@ -15,7 +15,6 @@ use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Registry::*;
 use windows::Win32::UI::Controls::{EM_SETSEL, MARGINS, WM_MOUSELEAVE};
-use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -219,7 +218,17 @@ impl Caixa {
         for s in &self.lista { if self.icones.contains_key(&s.comando) { continue; } self.icones.insert(s.comando.clone(), None); if let (Some(o), Some(a)) = (&self.oficina, arquivo_de(&s.comando)) { let _ = o.send(casco::Pedido { janela: self.h, chave: s.comando.clone(), caminho: a, px: (22.0 * self.k).ceil() as i32, miniatura: false, nuvem: false }); } }
     }
 }
-unsafe fn ajeitar(c: &Caixa) { unsafe { let _ = SetWindowPos(alca(c.h), None, 0, 0, (LARGURA * c.k).ceil() as i32, (c.alto() * c.k).ceil() as i32, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); let _ = InvalidateRect(Some(alca(c.h)), None, false); } }
+/// A lista cresce para baixo, com o campo parado; so sobe o que faltar para caber na tela.
+unsafe fn ajeitar(c: &Caixa) {
+    unsafe {
+        let (h, a) = (alca(c.h), (c.alto() * c.k).ceil() as i32);
+        let (mut r, t) = (RECT::default(), crate::info::livre(h));
+        let _ = GetWindowRect(h, &mut r);
+        let y = r.top.min(t.bottom.max(r.bottom) - a).max(t.top.min(r.top));
+        let _ = SetWindowPos(h, None, r.left, y, (LARGURA * c.k).ceil() as i32, a, SWP_NOZORDER | SWP_NOACTIVATE);
+        let _ = InvalidateRect(Some(h), None, false);
+    }
+}
 /// Poe no campo sem refazer a lista.
 unsafe fn escrever(t: &str) { unsafe { let Some(c) = dela() else { return }; (c.mexendo, c.texto) = (true, t.into()); let campo = alca(c.campo); let _ = SetWindowTextW(campo, &HSTRING::from(t)); let n = t.encode_utf16().count(); SendMessageW(campo, EM_SETSEL, Some(WPARAM(n)), Some(LPARAM(n as isize))); if let Some(c) = dela() { c.mexendo = false; } } }
 
@@ -231,19 +240,14 @@ pub unsafe fn abrir() {
         let Ok(eu) = GetModuleHandleW(None) else { return };
         let classe = if TESTE.load(SeqCst) { w!("MacDesk.Executar.Teste") } else { w!("MacDesk.Executar") };
         RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(mensagens), hInstance: eu.into(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), lpszClassName: classe, ..Default::default() });
-        let mut p = POINT::default();
-        let _ = GetCursorPos(&mut p);
-        let m = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
-        let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        let _ = GetMonitorInfoW(m, &mut i);
-        let (mut dx, mut dy) = (96, 96);
-        let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
-        let (t, k, claro) = (i.rcWork, dx as f32 / 96.0, tema_claro());
+        let m = crate::snap::tomada::principal();
+        let (k, claro) = (m.k, tema_claro());
         let Ok(tela) = Tela::nova(false) else { return };
         let mut c = Caixa { h: 0, campo: 0, letra: 0, fundo: 0, tela, claro, k, digitado: String::new(), texto: String::new(), lista: vec![], usados: usados(), programas: vec![], escolhida: None, sobre: None, erro: String::new(), abrindo: false, mexendo: false, icones: HashMap::new(), oficina: None };
         c.lista = sugerir("", &c.usados, &[]);
         let (l, a) = ((LARGURA * k).ceil() as i32, (c.alto() * k).ceil() as i32);
-        let Ok(h) = CreateWindowExW(WS_EX_APPWINDOW, classe, w!("Executar"), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, t.left + (t.right - t.left - l) / 2, t.top + (t.bottom - t.top) / 4, l, a, None, None, Some(eu.into()), None) else { return };
+        let (x, y) = crate::snap::tomada::no_meio(m.livre, l, a, 0);
+        let Ok(h) = CreateWindowExW(WS_EX_APPWINDOW, classe, w!("Executar"), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, x, y, l, a, None, None, Some(eu.into()), None) else { return };
         let letra = CreateFontW(-(16.0 * k) as i32, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI Variable Text"));
         let alto = (23.0 * k) as i32;
         let Ok(campo) = CreateWindowExW(WINDOW_EX_STYLE(0), w!("EDIT"), None, WS_CHILD | WS_VISIBLE | WINDOW_STYLE(ES_AUTOHSCROLL as u32), ((BORDA + 48.0) * k) as i32, (BORDA * k) as i32 + ((CAMPO * k) as i32 - alto) / 2, ((LARGURA - BORDA * 2.0 - 60.0) * k) as i32, alto, Some(h), None, Some(eu.into()), None) else { let _ = DestroyWindow(h); return };
