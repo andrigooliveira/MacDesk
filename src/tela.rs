@@ -190,9 +190,10 @@ impl Tela {
     /// Um nome em ate duas linhas; a segunda leva o resto e termina em reticencias se nao couber.
     pub fn quebrar(&self, t: &str, w: f32, tam: f32) -> Vec<String> { self.quebrar_em(t, w, tam, 2) }
     /// Em ate `max` linhas; a ultima leva o que sobrar.
-    pub fn quebrar_em(&self, t: &str, w: f32, tam: f32, max: usize) -> Vec<String> {
+    pub fn quebrar_em(&self, t: &str, w: f32, tam: f32, max: usize) -> Vec<String> { self.quebrar_de(t, w, tam, max, false) }
+    pub fn quebrar_de(&self, t: &str, w: f32, tam: f32, max: usize, forte: bool) -> Vec<String> {
         let l: Vec<u16> = t.encode_utf16().collect();
-        let Some(f) = self.formato(tam, false, Lado::Esq, false) else { return vec![t.into()] };
+        let Some(f) = self.formato(tam, forte, Lado::Esq, false) else { return vec![t.into()] };
         unsafe {
             let Ok(x) = self.dw.CreateTextLayout(&l, &f, w, 1000.0) else { return vec![t.into()] };
             let _ = x.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
