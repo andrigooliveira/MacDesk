@@ -99,6 +99,7 @@ Base feita em 31/12/2026 (`src/sozinho.rs`) e provada por períodos de menos de 
 - [x] Configurações do Windows: o pedido fica parado até existir um Explorer (provado). Aplicativos da loja: a Calculadora falha na hora ("Classe não registrada"). `com_socorro` traz o Explorer de volta e insiste nos dois casos (provado em 31/12/2026: Configurações por script, Calculadora pelo dono).
 - [x] **Lixeira nossa** (`lixeira.rs`): lê direto do disco; busca, ordem, restaurar (o mesmo caminho do desfazer), apagar de vez e esvaziar, sempre perguntando. O ícone muda por aviso da pasta no disco do Windows; em outros discos, só com o Explorer aberto.
 - [x] Painel de Controle abre a nossa página “Mais do Windows”, com 13 ferramentas clássicas que não usam o Explorer. Uma biblioteca abre a pasta dela no MacFiles.
+- [x] Alt+F4 sem programa à vista na frente abre o nosso menu de desligar (`sair.rs`); janela minimizada ou de outra área não fecha por ele.
 - [x] Genie de voltar sem o Explorer: a imagem guardada sobe e a janela só volta no fim. Só pela dock e pelos nossos atalhos. Abrir fica com a animação do Windows: sem o Explorer, não há como esconder a janela nova.
 - Provado ao vivo em 31/12/2026, 20:44, sem o Explorer: emojis (195 ms, texto certo, cópia intacta), Win+X, Lixeira pelo Executar (só abrir e fechar) e as 12 páginas das Configurações.
 - [x] Redes: botão de atualizar e busca a cada 10 s, nas Configurações e no painel da barra. Bluetooth: luz verde no conectado e amarela no que está conectando.

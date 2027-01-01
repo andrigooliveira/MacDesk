@@ -29,9 +29,11 @@ pub fn no_vazio() -> bool {
     unsafe {
         let f = GetForegroundWindow();
         if f.is_invalid() || ["Progman", "WorkerW", "MacDesk.Area"].contains(&classe(f.0 as isize).as_str()) { return true; }
+        // Minimizada ou em outra area, ela ainda e a dona do teclado: a pessoa nao a ve, e fecharia sem saber.
+        if IsIconic(f).as_bool() || !IsWindowVisible(f).as_bool() { return true; }
         let mut p = 0;
         GetWindowThreadProcessId(f, Some(&mut p));
-        p == std::process::id() && (!IsWindowVisible(f).as_bool() || GetWindowLongPtrW(f, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 != 0)
+        p == std::process::id() && GetWindowLongPtrW(f, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 != 0
     }
 }
 /// O Windows pede aos programas que fechem, e quem tem algo a salvar pode segurar.

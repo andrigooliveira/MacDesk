@@ -126,6 +126,8 @@ pub fn area() { if !descer() { subir(); } }
 fn descer() -> bool {
     let v: Vec<isize> = programas::abertas().into_iter().filter(|n| !programas::minimizada(*n)).collect();
     if v.is_empty() { return false; }
+    // O teclado passa para a area de trabalho, e nao fica com uma janela minimizada.
+    unsafe { if let Ok(a) = FindWindowW(windows::core::w!("MacDesk.Area"), None) { let _ = SetForegroundWindow(a); } }
     // Todas de uma vez, sem o efeito de cada uma.
     for n in &v { unsafe { let _ = ShowWindowAsync(HWND(*n as *mut _), SW_SHOWMINNOACTIVE); } }
     BAIXADAS.with_borrow_mut(|b| { b.retain(|n| !v.contains(n)); b.splice(0..0, v); });
