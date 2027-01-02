@@ -1,4 +1,5 @@
 //! O volume geral, o de cada programa, a saida em uso e os fones Bluetooth. Quem chama ja esta fora da linha das janelas.
+use crate::idioma::tr;
 use super::icones::{self, Icone};
 use super::programas;
 use crate::ajustes::largo;
@@ -82,7 +83,7 @@ pub fn dos_programas(sabidos: &[Programa]) -> Vec<Programa> {
         let (nivel, mudo) = unsafe { (s.GetMasterVolume().unwrap_or(0.0), s.GetMute().is_ok_and(|m| m.as_bool())) };
         let (nome, icone) = match sabidos.iter().find(|p| p.exe.eq_ignore_ascii_case(exe)) {
             Some(p) => (p.nome.clone(), p.icone.clone()),
-            None if exe.is_empty() => ("Sons do sistema".into(), None),
+            None if exe.is_empty() => (tr("Sons do sistema").into(), None),
             None => { let k = programas::normal(exe); let n = programas::nome(&k); let i = icones::ler(&k, &n, 64); (n, i) }
         };
         v.push(Programa { exe: exe.into(), nome, icone, nivel, mudo });

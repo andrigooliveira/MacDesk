@@ -1,4 +1,5 @@
 //! Onde a busca procura: programas, ajustes, arquivos e contas. Tudo daqui mesmo: so a linha "Buscar na web" sai do computador, e so quando escolhida.
+use crate::idioma::{tr, trf};
 use super::nomes::simples;
 use super::{ajustes, avisos, programas};
 use crate::casco;
@@ -27,7 +28,7 @@ static APPS: Mutex<Option<Arc<Vec<App>>>> = Mutex::new(None);
 pub fn apps() -> Arc<Vec<App>> { APPS.lock().unwrap().clone().unwrap_or_default() }
 /// No lugar do Explorador atende o MacFiles.
 pub fn certa(chave: &str) -> String { if chave.eq_ignore_ascii_case("Microsoft.Windows.Explorer") { programas::explorer() } else { chave.into() } }
-fn app(chave: &str, nome: &str, mais: &'static str) -> App { App { a: achado(Tipo::App, chave, nome, "Aplicativo"), plano: simples(nome.trim()), mais } }
+fn app(chave: &str, nome: &str, mais: &'static str) -> App { App { a: achado(Tipo::App, chave, nome, tr("Aplicativo")), plano: simples(nome.trim()), mais } }
 /// Le a lista do menu Iniciar do Windows, em ordem alfabetica. Leva alguns decimos de segundo.
 pub fn ler_apps() -> Arc<Vec<App>> {
     let mut v = vec![];
@@ -98,19 +99,19 @@ pub fn rapidos(texto: &str, apps: &[App], usados: &[Achado]) -> Vec<(&'static st
     let q = simples(texto.trim());
     if q.is_empty() { return vec![]; }
     let mut r = vec![];
-    if let Some(v) = conta(texto) { r.push(("Resultado", achado(Tipo::Conta, numero(v, false), numero(v, true), "Calculadora"))); }
+    if let Some(v) = conta(texto) { r.push(("Resultado", achado(Tipo::Conta, numero(v, false), numero(v, true), tr("Calculadora")))); }
     r.extend(super::timer::achar(texto).into_iter().map(|a| ("Timer", a)));
     let mut v: Vec<(f32, &App)> = apps.iter().map(|a| (nota(&a.plano, &q).min(if a.mais.is_empty() { 99.0 } else { nota(a.mais, &q) + 4.0 }) - if usados.iter().any(|u| u.chave == a.a.chave) { 0.5 } else { 0.0 } + if a.desinstala() { 5.0 } else { 0.0 }, a)).filter(|a| a.0 < 50.0).collect();
     v.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.plano.len().cmp(&b.1.plano.len())));
     r.extend(v.into_iter().take(6).map(|a| ("Aplicativos", a.1.a.clone())));
     if q.chars().count() > 1 {
-        let mut v: Vec<(f32, &(&str, &str, &str))> = PAGINAS.iter().map(|p| (nota(&simples(p.1), &q).min(nota(p.2, &q) + 4.0), p)).filter(|p| p.0 < 50.0).collect();
+        let mut v: Vec<(f32, &(&str, &str, &str))> = PAGINAS.iter().map(|p| (nota(&simples(p.1), &q).min(nota(&simples(tr(p.1)), &q)).min(nota(p.2, &q) + 4.0), p)).filter(|p| p.0 < 50.0).collect();
         v.sort_by(|a, b| a.0.total_cmp(&b.0));
-        r.extend(v.into_iter().take(3).map(|p| ("Ajustes", achado(Tipo::Ajuste, p.1.0, p.1.1, "Ajustes do Windows"))));
+        r.extend(v.into_iter().take(3).map(|p| ("Ajustes", achado(Tipo::Ajuste, p.1.0, tr(p.1.1), tr("Ajustes do Windows")))));
     }
     r
 }
-pub fn na_web(texto: &str) -> Achado { let q: String = texto.trim().bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect(); achado(Tipo::Web, format!("https://www.google.com/search?q={q}"), format!("Buscar “{}” na web", texto.trim()), "Abre no navegador") }
+pub fn na_web(texto: &str) -> Achado { let q: String = texto.trim().bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect(); achado(Tipo::Web, format!("https://www.google.com/search?q={q}"), trf("Buscar “{0}” na web", &[texto.trim()]), tr("Abre no navegador")) }
 
 /// So letras e numeros entram na consulta: nada do que se digita muda o sentido dela.
 fn consulta(texto: &str) -> Option<String> {
@@ -196,8 +197,8 @@ pub fn lembrados() -> Vec<(Achado, String)> {
         let t = |c: &str| j.em(c).and_then(|t| t.txt()).unwrap_or("").to_string();
         let chave = certa(&t("Key"));
         let (tipo, nome, detalhe) = match t("Kind").as_str() {
-            "App" => (Tipo::App, if programas::e_explorer(&chave) { "MacFiles".into() } else { t("Name") }, "Aplicativo".into()),
-            "Setting" => (Tipo::Ajuste, PAGINAS.iter().find(|p| p.0 == chave).map_or(t("Name"), |p| p.1.into()), "Ajustes do Windows".into()),
+            "App" => (Tipo::App, if programas::e_explorer(&chave) { "MacFiles".into() } else { t("Name") }, tr("Aplicativo").into()),
+            "Setting" => (Tipo::Ajuste, PAGINAS.iter().find(|p| p.0 == chave).map_or(t("Name"), |p| tr(p.1).into()), tr("Ajustes do Windows").into()),
             "File" => (Tipo::Arquivo, t("Name"), t("Detail")), _ => return None };
         Some((Achado { tipo, chave, nome, detalhe }, data(&t("When")).map_or(String::new(), |q| avisos::faz(agora, q))))
     }).collect()

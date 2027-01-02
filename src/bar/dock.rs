@@ -1,5 +1,6 @@
 //! A dock: os programas fixados e os abertos, com o aumento sob o mouse e o icone que segue a mao ao trocar de lugar.
 //! As medidas valem para icones de 50 pontos; a dock inteira acompanha o tamanho deles.
+use crate::idioma::tr;
 use super::ajustes::{self, Fixo};
 use super::icones::{self, Icone};
 use super::programas::{self, INICIAR, LIXEIRA};
@@ -248,12 +249,12 @@ pub fn montar(f: &mut Fila, fixos: &[Fixo]) {
     let mut velhas = std::mem::take(&mut f.v);
     let mut pegar = |chave: &str, nome: &dyn Fn() -> String, g: Grupo| { let mut c = velhas.iter().position(|c| c.chave.eq_ignore_ascii_case(chave)).map_or_else(|| Celula::nova(chave, &nome(), g), |i| velhas.remove(i)); c.grupo = g; c };
     let mut v = vec![];
-    if ajustes::sim("ShowStart") { v.push(pegar(INICIAR, &|| "Iniciar".into(), Grupo::Comeco)); }
+    if ajustes::sim("ShowStart") { let mut c = pegar(INICIAR, &String::new, Grupo::Comeco); c.nome = tr("Iniciar").into(); v.push(c); }
     // No lugar do Explorador atende o MacFiles.
     for x in fixos { v.push(pegar(&x.chave, &|| if x.nome.is_empty() || programas::e_explorer(&x.chave) { programas::nome(&x.chave) } else { x.nome.clone() }, Grupo::Fixo)); }
     let mut ponta = vec![];
     for p in ajustes::pastas() { let c = p.em("Path").and_then(|p| p.txt()).unwrap_or(""); let mut x = pegar(c, &|| programas::nome(c), Grupo::Ponta); x.pasta = true; ponta.push(x); }
-    if ajustes::sim("ShowTrash") { ponta.push(pegar(LIXEIRA, &|| "Lixeira".into(), Grupo::Ponta)); }
+    if ajustes::sim("ShowTrash") { let mut c = pegar(LIXEIRA, &String::new, Grupo::Ponta); c.nome = tr("Lixeira").into(); ponta.push(c); }
     v.extend(velhas.into_iter().filter(|c| c.grupo == Grupo::Aberto));
     v.extend(ponta);
     f.v = v;
@@ -490,30 +491,30 @@ impl Dock {
         let s = |t: &str| t.to_string();
         let Some(i) = i else {
             let trava = ajustes::sim("LockDock");
-            return vec![("mission", s("Mission Control"), Op::Missao), ("tasks", s("MacTask"), Op::Tarefas), ("gear", s("Configurações do Windows"), Op::Configurar), ("terminal", s("Terminal"), Op::Terminal), ("run", s("Executar…"), Op::Executar), ("", s(""), Op::Nada),
-                ("sliders", s("Ajustes do MacBar…"), Op::Ajustes),
-                (if trava { "unlock" } else { "lock" }, s(if trava { "Destravar ordem dos ícones" } else { "Travar ordem dos ícones" }), Op::Travar)];
+            return vec![("mission", s("Mission Control"), Op::Missao), ("tasks", s("MacTask"), Op::Tarefas), ("gear", s(tr("Configurações do Windows")), Op::Configurar), ("terminal", s("Terminal"), Op::Terminal), ("run", s(tr("Executar…")), Op::Executar), ("", s(""), Op::Nada),
+                ("sliders", s(tr("Ajustes do MacBar…")), Op::Ajustes),
+                (if trava { "unlock" } else { "lock" }, s(if trava { tr("Destravar ordem dos ícones") } else { tr("Travar ordem dos ícones") }), Op::Travar)];
         };
         let c = &self.f.v[i];
         let nada = || ("", String::new(), Op::Nada);
         if c.especial() {
-            let mut v = vec![("open", s(if c.pasta { "Abrir pasta" } else { "Abrir" }), Op::Abrir(i))];
-            if c.chave == LIXEIRA { v.push(("trash", s("Esvaziar Lixeira…"), Op::Esvaziar)); }
+            let mut v = vec![("open", s(if c.pasta { tr("Abrir pasta") } else { tr("Abrir") }), Op::Abrir(i))];
+            if c.chave == LIXEIRA { v.push(("trash", s(tr("Esvaziar Lixeira…")), Op::Esvaziar)); }
             if c.pasta {
                 let (l, n) = pilha::modo(&c.chave);
                 let m = |sim: bool, t: &str| if sim { format!("{t}  ✓") } else { t.to_string() };
-                v.extend([nada(), ("speed", m(l.is_none(), "Leque ou grade, o que couber"), Op::Pasta(i, "View", "Auto")), ("layers", m(l == Some(true), "Sempre em leque"), Op::Pasta(i, "View", "Fan")), ("apps", m(l == Some(false), "Sempre em grade"), Op::Pasta(i, "View", "Grid")),
-                    nada(), ("clock", m(!n, "Mais recentes primeiro"), Op::Pasta(i, "Sort", "Recent")), ("tag", m(n, "Em ordem alfabética"), Op::Pasta(i, "Sort", "Name"))]);
+                v.extend([nada(), ("speed", m(l.is_none(), tr("Leque ou grade, o que couber")), Op::Pasta(i, "View", "Auto")), ("layers", m(l == Some(true), tr("Sempre em leque")), Op::Pasta(i, "View", "Fan")), ("apps", m(l == Some(false), tr("Sempre em grade")), Op::Pasta(i, "View", "Grid")),
+                    nada(), ("clock", m(!n, tr("Mais recentes primeiro")), Op::Pasta(i, "Sort", "Recent")), ("tag", m(n, tr("Em ordem alfabética")), Op::Pasta(i, "Sort", "Name"))]);
             }
-            v.extend([nada(), ("unpin", s("Remover do Dock"), Op::Tirar(i))]);
+            v.extend([nada(), ("unpin", s(tr("Remover do Dock")), Op::Tirar(i))]);
             return v;
         }
         let mut v: Vec<_> = c.janelas.iter().map(|n| ("window", programas::titulo(*n), Op::Trazer(*n))).collect();
         let aberto = !v.is_empty();
-        v.extend([nada(), if aberto { ("newwindow", s("Nova janela"), Op::Abrir(i)) } else { ("open", s("Abrir"), Op::Abrir(i)) }, ("picture", s("Trocar Ícone…"), Op::Icone(i))]);
-        if !matches!(super::nomes::olhar(&c.chave, &c.nome).0, super::nomes::Fonte::Sozinho) { v.push(("restart", s("Voltar ao Ícone Automático"), Op::Sozinho(i))); }
-        v.push(if c.grupo == Grupo::Fixo { ("unpin", s("Remover do Dock"), Op::Tirar(i)) } else { ("pin", s("Manter no Dock"), Op::Fixar(i)) });
-        if aberto { v.push(("close", s("Encerrar"), Op::Encerrar(i))); }
+        v.extend([nada(), if aberto { ("newwindow", s(tr("Nova janela")), Op::Abrir(i)) } else { ("open", s(tr("Abrir")), Op::Abrir(i)) }, ("picture", s(tr("Trocar Ícone…")), Op::Icone(i))]);
+        if !matches!(super::nomes::olhar(&c.chave, &c.nome).0, super::nomes::Fonte::Sozinho) { v.push(("restart", s(tr("Voltar ao Ícone Automático")), Op::Sozinho(i))); }
+        v.push(if c.grupo == Grupo::Fixo { ("unpin", s(tr("Remover do Dock")), Op::Tirar(i)) } else { ("pin", s(tr("Manter no Dock")), Op::Fixar(i)) });
+        if aberto { v.push(("close", s(tr("Encerrar")), Op::Encerrar(i))); }
         v
     }
     fn fazer(&mut self, o: Op, j: Jan) {

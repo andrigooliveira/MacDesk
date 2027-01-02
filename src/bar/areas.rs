@@ -1,5 +1,6 @@
 //! As nossas areas de trabalho virtuais, enquanto o Explorer esta fechado: as do Windows sao dele.
 //! Cada area e um conjunto de janelas; as das outras ficam escondidas. Um arquivo diz quais, para nenhuma se perder numa queda.
+use crate::idioma::{tr, trf};
 use super::{letreiro, programas};
 use crate::files::alheias::{de_cima, h, viva};
 use std::collections::HashSet;
@@ -41,10 +42,12 @@ pub fn andar(p: Passo) {
     let (qual, quantas) = { let a = AREAS.lock().unwrap(); (a.qual, a.quantas) };
     match destino(p, qual, quantas) {
         Some((vai, ficam)) => { trocar(vai, ficam, p == Passo::Fecha); dizer(); }
-        None => letreiro::dizer(FIGURA, &match p { Passo::Nova => "Já há 9 áreas".into(), _ if quantas == 1 => "Só há uma área. Win+Ctrl+D cria outra".to_string(), _ => format!("Área {} de {quantas}", qual + 1) }, if quantas == 1 { 330.0 } else { 200.0 }, 1400, None),
+        None => anunciar(&match p { Passo::Nova => tr("Já há 9 áreas").into(), _ if quantas == 1 => tr("Só há uma área. Win+Ctrl+D cria outra").to_string(), _ => trf("Área {0} de {1}", &[&(qual + 1).to_string(), &quantas.to_string()]) }, if quantas == 1 { 330.0 } else { 200.0 }),
     }
 }
-fn dizer() { let a = AREAS.lock().unwrap(); letreiro::dizer(FIGURA, &format!("Área {} de {}", a.qual + 1, a.quantas), 200.0, 1400, None); }
+fn dizer() { let t = { let a = AREAS.lock().unwrap(); trf("Área {0} de {1}", &[&(a.qual + 1).to_string(), &a.quantas.to_string()]) }; anunciar(&t, 200.0); }
+/// Em outras linguas o texto pode ser mais comprido: a plaqueta cresce, pela conta das letras.
+fn anunciar(t: &str, minimo: f32) { let l: f32 = t.chars().map(|c| match c { '\0'..'\u{400}' => 7.0, '\u{400}'..'\u{2E80}' => 8.0, _ => 14.0 }).sum(); letreiro::dizer(FIGURA, t, minimo.max(l + 68.0), 1400, None); }
 fn trocar(vai: usize, ficam: usize, fecha: bool) {
     let volta;
     {
@@ -96,7 +99,7 @@ pub fn mandar(n: isize, para: usize) {
         a.quantas = a.quantas.max(para + 1);
         for f in &saem { unsafe { let _ = ShowWindowAsync(h(f.n), SW_HIDE); } }
     }
-    letreiro::dizer(FIGURA, &format!("Movida para a Área {}", para + 1), 260.0, 1400, None);
+    anunciar(&trf("Movida para a Área {0}", &[&(para + 1).to_string()]), 260.0);
 }
 /// Escondida por nos: para a dock e as animacoes, ela nao fechou.
 pub fn esconde(n: isize) -> bool { AREAS.lock().unwrap().fora.iter().any(|f| f.n == n) }

@@ -1,5 +1,6 @@
 //! Os paineis que caem da barra do topo: central, som, redes, Bluetooth, avisos e musica. Uma janela so, que troca de conteudo.
 //! O desenho corre duas vezes: a primeira so mede, e o cartao nasce do tamanho certo. O que e lido vem de uma linha a parte.
+use crate::idioma::{tr, trf};
 use super::avisos::{self, Aviso};
 use super::estado::{self, Musica, Tempo, Toque};
 use super::icones::{self, Icone};
@@ -108,7 +109,7 @@ impl Folha<'_> {
     fn pilula(&mut self, dir: f32, y: f32, t: &str, q: A, vale: bool) -> f32 { let l = self.d.medida(t, 12.0, false).ceil() + 24.0; let a = area(dir - l, y, l, 23.0); let f = if vale { 1.0 } else { 0.4 }; let c = self.circulo(); self.d.cheio(a, 11.5, Tinta { a: c.a * f * if self.em(q) { 0.8 } else { 1.0 }, ..c }); self.d.texto(t, a, 12.0, false, Lado::Meio, Tinta { a: self.t.texto.a * f, ..self.t.texto }); if vale { self.botao(a, q, ""); } a.x }
     fn chave(&mut self, dir: f32, y: f32, sim: bool, vale: bool, q: A) { let a = area(dir - 38.0, y, 38.0, 22.0); peca::chave(self.d, &self.t, a, sim && vale); if vale { self.botao(a, q, ""); } }
     /// Devolve o y do meio da linha do titulo.
-    fn titulo(&mut self, t: &str, volta: bool) -> f32 { let mut x = self.x + 6.0; if volta { self.redondo(self.x + 2.0, self.y, 26.0, "\u{E76B}", A::Voltar, "Voltar"); x += 26.0; } self.texto(t, area(x, self.y, self.w * 0.7, 26.0), 13.0, true, self.t.texto); self.y += 30.0; self.y - 17.0 }
+    fn titulo(&mut self, t: &str, volta: bool) -> f32 { let mut x = self.x + 6.0; if volta { self.redondo(self.x + 2.0, self.y, 26.0, "\u{E76B}", A::Voltar, tr("Voltar")); x += 26.0; } self.texto(t, area(x, self.y, self.w * 0.7, 26.0), 13.0, true, self.t.texto); self.y += 30.0; self.y - 17.0 }
     fn risco(&mut self) { self.d.linha(self.x + 6.0, self.y + 10.0, self.w - 12.0, tinta(if self.claro { 0x22000000 } else { 0x30FFFFFF })); self.y += 21.0; }
     fn secao(&mut self, t: &str) { self.texto(t, area(self.x + 6.0, self.y, self.w - 12.0, 16.0), 12.0, true, self.t.fraco); self.y += 21.0; }
     fn item(&mut self, t: &str, q: A) { let a = area(self.x, self.y, self.w, 28.0); if self.em(q) { self.d.cheio(a, 8.0, self.realce()); } self.texto(t, area(a.x + 6.0, a.y, a.w - 12.0, a.h), 13.0, false, self.t.texto); self.botao(a, q, ""); self.y += 28.0; }
@@ -140,7 +141,7 @@ impl Folha<'_> {
         if som.is_none() { return; }
         self.botao(a, q, "");
         // Com o volume baixo, a bolinha fica embaixo do alto-falante.
-        if m || v > 0.15 { self.botao(area(a.x, a.y, 28.0, a.h), mudo, "Tirar ou devolver o som"); }
+        if m || v > 0.15 { self.botao(area(a.x, a.y, 28.0, a.h), mudo, tr("Tirar ou devolver o som")); }
     }
     fn fino(&mut self, a: Area, v: f32, apagado: bool, q: Option<A>) {
         let (y, x) = (a.y + a.h / 2.0, a.x + 6.0 + (a.w - 12.0) * v.clamp(0.0, 1.0));
@@ -229,10 +230,10 @@ impl Painel {
         let c = colunas(x, f.w, 2);
         f.cartao(area(c[0].0, y, c[0].1, 142.0), false);
         let r = d.radios;
-        let liga = |s: Option<bool>| if s == Some(true) { "Ligado" } else { "Desligado" }.to_string();
+        let liga = |s: Option<bool>| if s == Some(true) { tr("Ligado") } else { tr("Desligado") }.to_string();
         let rede = if r.sem_fio == Some(true) && !d.cabo && !d.rede.is_empty() { d.rede.clone() } else { liga(r.sem_fio) };
         let dentes = d.com_quem.clone().filter(|_| r.dentes == Some(true)).unwrap_or_else(|| liga(r.dentes));
-        for (i, (s, n, e, v, q, det)) in [("\u{E701}", "Wi-Fi", rede, r.sem_fio, A::SemFio, A::Ir(Qual::Rede)), ("\u{E702}", "Bluetooth", dentes, r.dentes, A::Dentes, A::Ir(Qual::Dentes)), ("\u{E709}", "Modo avião", liga(r.aviao), r.aviao, A::Aviao, A::Aviao)].into_iter().enumerate() {
+        for (i, (s, n, e, v, q, det)) in [("\u{E701}", "Wi-Fi", rede, r.sem_fio, A::SemFio, A::Ir(Qual::Rede)), ("\u{E702}", "Bluetooth", dentes, r.dentes, A::Dentes, A::Ir(Qual::Dentes)), ("\u{E709}", tr("Modo avião"), liga(r.aviao), r.aviao, A::Aviao, A::Aviao)].into_iter().enumerate() {
             let (ly, vale) = (y + 11.0 + i as f32 * 40.0, v.is_some());
             let l = area(c[0].0 + 44.0, ly + 1.0, c[0].1 - 48.0, 38.0);
             if vale && f.em(det) && det != q { f.d.cheio(l, 8.0, f.realce()); }
@@ -240,18 +241,18 @@ impl Painel {
             let cor = |t: Tinta| if vale { t } else { Tinta { a: t.a * 0.4, ..t } };
             f.texto(n, area(l.x + 5.0, ly + 4.0, l.w - 6.0, 17.0), 12.5, true, cor(f.t.texto));
             f.texto(&e, area(l.x + 5.0, ly + 20.0, l.w - 6.0, 15.0), 11.0, false, cor(f.t.fraco));
-            if vale { f.botao(l, det, ""); f.botao(area(c[0].0 + 9.0, ly + 5.0, 30.0, 30.0), q, "Ligar ou desligar"); }
+            if vale { f.botao(l, det, ""); f.botao(area(c[0].0 + 9.0, ly + 5.0, 30.0, 30.0), q, tr("Ligar ou desligar")); }
         }
         let ac = area(c[1].0, y, c[1].1, 66.0);
         let q = A::Abrir("ms-settings:easeofaccess");
-        f.cartao(ac, f.em(q)); f.disco(ac.x + 10.0, ac.y + 18.0, 30.0, "\u{E776}", false); f.texto("Acessibilidade", area(ac.x + 48.0, ac.y, ac.w - 52.0, ac.h), 12.5, true, f.t.texto); f.botao(ac, q, "");
-        for ((cx, cw), (s, n, q)) in colunas(c[1].0, c[1].1, 2).into_iter().zip([("\u{EBC6}", "Projetar", A::Win(VK_P.0)), ("\u{EC15}", "Transmitir", A::Win(VK_K.0))]) {
+        f.cartao(ac, f.em(q)); f.disco(ac.x + 10.0, ac.y + 18.0, 30.0, "\u{E776}", false); f.texto(tr("Acessibilidade"), area(ac.x + 48.0, ac.y, ac.w - 52.0, ac.h), 12.5, true, f.t.texto); f.botao(ac, q, "");
+        for ((cx, cw), (s, n, q)) in colunas(c[1].0, c[1].1, 2).into_iter().zip([("\u{EBC6}", tr("Projetar"), A::Win(VK_P.0)), ("\u{EC15}", tr("Transmitir"), A::Win(VK_K.0))]) {
             let a = area(cx, y + 76.0, cw, 66.0);
             f.cartao(a, f.em(q)); f.d.simbolo(s, area(a.x, a.y + 12.0, a.w, 22.0), 18.0, f.t.texto); f.d.texto(n, area(a.x, a.y + 38.0, a.w, 15.0), 10.0, false, Lado::Meio, f.t.texto); f.botao(a, q, "");
         }
         f.y += 142.0 + VAO;
         let alto = |f: &mut Folha, a: Area, s: &str, n: &str, sim: bool, q: A| { f.cartao(a, f.em(q)); f.disco(a.x + a.w / 2.0 - 15.0, a.y + 12.0, 30.0, s, sim); f.d.texto(n, area(a.x + 3.0, a.y + 48.0, a.w - 6.0, 16.0), 11.0, false, Lado::Meio, f.t.texto); f.botao(a, q, ""); };
-        for ((cx, cw), (s, n, sim, q)) in colunas(x, f.w, 3).into_iter().zip([("\u{F08C}", "Luz noturna", false, A::Abrir("ms-settings:nightlight")), ("\u{ED1E}", "Legendas", d.legendas, A::Legendas), ("\u{EC0A}", "Economia", d.economia, A::Abrir("ms-settings:powersleep"))]) { let y = f.y; alto(f, area(cx, y, cw, 78.0), s, n, sim, q); }
+        for ((cx, cw), (s, n, sim, q)) in colunas(x, f.w, 3).into_iter().zip([("\u{F08C}", tr("Luz noturna"), false, A::Abrir("ms-settings:nightlight")), ("\u{ED1E}", tr("Legendas"), d.legendas, A::Legendas), ("\u{EC0A}", tr("Economia"), d.economia, A::Abrir("ms-settings:powersleep"))]) { let y = f.y; alto(f, area(cx, y, cw, 78.0), s, n, sim, q); }
         f.y += 78.0 + VAO;
         // Os cenarios de telas, com o em uso em azul.
         let n = d.cenas.len();
@@ -268,9 +269,9 @@ impl Painel {
         }
         let a = area(x, f.y, f.w, 68.0);
         f.cartao(a, false);
-        f.texto("Som", area(a.x + 11.0, a.y + 7.0, 100.0, 18.0), 12.5, true, f.t.texto);
+        f.texto(tr("Som"), area(a.x + 11.0, a.y + 7.0, 100.0, 18.0), 12.5, true, f.t.texto);
         f.grosso(area(a.x + 10.0, a.y + 34.0, a.w - 54.0, 22.0), d.som, A::Geral, A::MudoGeral);
-        f.disco(a.x + a.w - 36.0, a.y + 32.0, 26.0, "\u{E9E9}", false); f.botao(area(a.x + a.w - 36.0, a.y + 32.0, 26.0, 26.0), A::Ir(Qual::Som), "Saída e programas");
+        f.disco(a.x + a.w - 36.0, a.y + 32.0, 26.0, "\u{E9E9}", false); f.botao(area(a.x + a.w - 36.0, a.y + 32.0, 26.0, 26.0), A::Ir(Qual::Som), tr("Saída e programas"));
         f.y += 68.0 + VAO;
         if let Some(m) = &d.musica {
             let a = area(x, f.y, f.w, 54.0);
@@ -278,12 +279,12 @@ impl Painel {
             self.capa(f, area(a.x + 10.0, a.y + 7.0, 40.0, 40.0));
             f.texto(&m.titulo, area(a.x + 60.0, a.y + 10.0, a.w - 134.0, 18.0), 12.5, true, f.t.texto);
             f.texto(&m.artista, area(a.x + 60.0, a.y + 27.0, a.w - 134.0, 16.0), 11.0, false, f.t.fraco);
-            f.redondo(a.x + a.w - 70.0, a.y + 12.0, 30.0, if m.toca { "\u{E769}" } else { "\u{E768}" }, A::Toca(Toque::Pausa), "Tocar ou pausar");
-            f.redondo(a.x + a.w - 38.0, a.y + 12.0, 30.0, "\u{E893}", A::Toca(Toque::Avanca), "Próxima");
+            f.redondo(a.x + a.w - 70.0, a.y + 12.0, 30.0, if m.toca { "\u{E769}" } else { "\u{E768}" }, A::Toca(Toque::Pausa), tr("Tocar ou pausar"));
+            f.redondo(a.x + a.w - 38.0, a.y + 12.0, 30.0, "\u{E893}", A::Toca(Toque::Avanca), tr("Próxima"));
             f.y += 54.0 + VAO;
         }
-        if let Some((q, t)) = d.bateria { f.texto(&format!("{q}%, na {}", if t { "tomada" } else { "bateria" }), area(x + 4.0, f.y, 140.0, 23.0), 12.0, false, f.t.fraco); }
-        f.pilula(x + f.w, f.y, "Ajustes do Sistema…", A::Abrir("ms-settings:"), true);
+        if let Some((q, t)) = d.bateria { f.texto(&trf(if t { "{0}%, na tomada" } else { "{0}%, na bateria" }, &[&q.to_string()]), area(x + 4.0, f.y, 140.0, 23.0), 12.0, false, f.t.fraco); }
+        f.pilula(x + f.w, f.y, tr("Ajustes do Sistema…"), A::Abrir("ms-settings:"), true);
         f.y += 23.0;
         0.0
     }
@@ -291,31 +292,31 @@ impl Painel {
 
     fn som(&self, f: &mut Folha, volta: bool) -> f32 {
         let d = &self.d;
-        let m = f.titulo("Som", volta);
+        let m = f.titulo(tr("Som"), volta);
         if let Some((v, _)) = d.som { f.d.texto(&cento(v), area(f.x + f.w - 66.0, m - 13.0, 60.0, 26.0), 12.0, false, Lado::Dir, f.t.fraco); }
         f.grosso(area(f.x + 6.0, f.y + 4.0, f.w - 12.0, 22.0), d.som, A::Geral, A::MudoGeral);
         f.y += 28.0; f.risco();
-        f.secao("Saída");
+        f.secao(tr("Saída"));
         for (i, s) in d.saidas.iter().enumerate() { let n = s.nome.to_lowercase(); f.linha(if n.contains("fone") || n.contains("head") { "\u{E7F6}" } else { "\u{E7F5}" }, s.atual, &s.nome, "", 0.0, A::Saida(i)); }
-        if d.saidas.is_empty() { f.nota("Nenhuma saída de som ligada"); }
+        if d.saidas.is_empty() { f.nota(tr("Nenhuma saída de som ligada")); }
         f.risco();
-        f.secao("Programas");
+        f.secao(tr("Programas"));
         let r = f.rolar(300.0, self.rola, &|f| {
-            if d.programas.is_empty() { f.nota("Nenhum programa com som aberto"); }
+            if d.programas.is_empty() { f.nota(tr("Nenhum programa com som aberto")); }
             for (i, p) in d.programas.iter().enumerate() {
                 let (x, y) = (f.x + 6.0, f.y + 5.0);
                 match &p.icone { Some(q) => icones::por(f.d, q, area(x, y + 5.0, 22.0, 22.0), 1.0), None => f.d.simbolo("\u{E7F5}", area(x, y + 5.0, 22.0, 22.0), 16.0, f.t.texto) }
                 f.texto(&p.nome, area(x + 32.0, y, f.w - 70.0, 16.0), 12.0, false, f.t.texto);
                 let b = area(f.x + f.w - 26.0, y - 2.0, 20.0, 20.0);
                 f.d.simbolo(super::topo::do_som(p.nivel, p.mudo), b, 12.0, if f.em(A::MudoDe(i)) { f.t.texto } else { f.t.fraco });
-                f.botao(b, A::MudoDe(i), "Tirar ou devolver o som");
+                f.botao(b, A::MudoDe(i), tr("Tirar ou devolver o som"));
                 f.fino(area(x + 32.0, y + 18.0, f.w - 44.0, 14.0), p.nivel, p.mudo, Some(A::Programa(i)));
                 f.y += 44.0;
             }
         });
         f.risco();
-        f.item("Ajustes de Som…", A::Abrir("ms-settings:sound"));
-        f.item("Mixer do Windows…", A::Abrir("ms-settings:apps-volume"));
+        f.item(tr("Ajustes de Som…"), A::Abrir("ms-settings:sound"));
+        f.item(tr("Mixer do Windows…"), A::Abrir("ms-settings:apps-volume"));
         r
     }
 
@@ -324,52 +325,52 @@ impl Painel {
         let m = f.titulo("Wi-Fi", volta);
         let (dir, liga) = (f.x + f.w - 6.0, d.radios.sem_fio);
         f.chave(dir, m - 11.0, liga == Some(true), liga.is_some(), A::SemFio);
-        f.redondo(dir - 72.0, m - 13.0, 26.0, "\u{E72C}", A::Procurar, "Procurar redes");
+        f.redondo(dir - 72.0, m - 13.0, 26.0, "\u{E72C}", A::Procurar, tr("Procurar redes"));
         f.y -= 6.0; f.risco();
         let desligado = liga == Some(false);
-        f.nota(&if desligado { "O Wi-Fi está desligado.".into() } else { match d.achou {
-            Achou::Lendo => "Procurando redes…".into(), Achou::SemPlaca => "Este PC não tem uma placa de Wi-Fi.".into(), Achou::Negado => "O Windows só mostra as redes com a localização liberada para os programas.".into(), Achou::Parado => "O Wi-Fi não respondeu. Tente procurar de novo.".into(),
-            Achou::Sim if d.sinais.is_empty() => "Procurando redes…".into(), Achou::Sim if d.cabo => format!("Usando a internet pelo cabo: {}", d.rede), Achou::Sim => String::new() } });
-        if d.achou == Achou::Negado && !desligado { f.item("Liberar a localização…", A::Abrir("ms-settings:privacy-location")); }
+        f.nota(&if desligado { tr("O Wi-Fi está desligado.").into() } else { match d.achou {
+            Achou::Lendo => tr("Procurando redes…").into(), Achou::SemPlaca => tr("Este PC não tem uma placa de Wi-Fi.").into(), Achou::Negado => tr("O Windows só mostra as redes com a localização liberada para os programas.").into(), Achou::Parado => tr("O Wi-Fi não respondeu. Tente procurar de novo.").into(),
+            Achou::Sim if d.sinais.is_empty() => tr("Procurando redes…").into(), Achou::Sim if d.cabo => trf("Usando a internet pelo cabo: {0}", &[d.rede.as_str()]), Achou::Sim => String::new() } });
+        if d.achou == Achou::Negado && !desligado { f.item(tr("Liberar a localização…"), A::Abrir("ms-settings:privacy-location")); }
         let r = f.rolar(400.0, self.rola, &|f| {
             let quantas = d.sinais.iter().filter(|s| s.conhecida()).count();
             for conhecidas in [true, false] {
                 let mut primeira = true;
                 for (i, s) in d.sinais.iter().enumerate().filter(|s| s.1.conhecida() == conhecidas) {
-                    if std::mem::take(&mut primeira) { if !conhecidas && quantas > 0 { f.y += 8.0; } f.secao(if !conhecidas { "Outras Redes" } else if quantas > 1 { "Redes Conhecidas" } else { "Rede Conhecida" }); }
+                    if std::mem::take(&mut primeira) { if !conhecidas && quantas > 0 { f.y += 8.0; } f.secao(if !conhecidas { tr("Outras Redes") } else if quantas > 1 { tr("Redes Conhecidas") } else { tr("Rede Conhecida") }); }
                     self.sinal(f, i, s);
                 }
             }
         });
         f.risco();
-        f.item("Ajustes de Wi-Fi…", A::Abrir("ms-settings:network-wifi"));
+        f.item(tr("Ajustes de Wi-Fi…"), A::Abrir("ms-settings:network-wifi"));
         r
     }
     fn sinal(&self, f: &mut Folha, i: usize, s: &Sinal) {
-        let e = if self.tentando.as_ref() == Some(&s.nome) { "Conectando…" } else if self.falhou.as_ref() == Some(&s.nome) { if s.conhecida() { "Não conectou. Se a senha mudou, esqueça a rede e tente de novo." } else { "Não conectou. Confira a senha." } } else if s.ligada { "Conectado" } else if s.segura { "" } else { "Aberta: outras pessoas podem ver o que você envia" };
+        let e = if self.tentando.as_ref() == Some(&s.nome) { tr("Conectando…") } else if self.falhou.as_ref() == Some(&s.nome) { if s.conhecida() { tr("Não conectou. Se a senha mudou, esqueça a rede e tente de novo.") } else { tr("Não conectou. Confira a senha.") } } else if s.ligada { tr("Conectado") } else if s.segura { "" } else { tr("Aberta: outras pessoas podem ver o que você envia") };
         let pede = self.pede.as_ref() == Some(&s.nome);
         if pede { f.cartao(area(f.x, f.y, f.w, 142.0), false); }
         let ponta = if s.segura { 20.0 } else { 0.0 } + if s.conhecida() { 28.0 } else { 0.0 };
         let a = f.linha(match s.barras() { 1 => "\u{E872}", 2 => "\u{E873}", 3 => "\u{E874}", _ => "\u{E701}" }, s.ligada, &s.nome, e, ponta, A::Rede(i));
         let (mut x, meio) = (a.x + a.w - 6.0, a.y + a.h / 2.0);
-        if s.conhecida() { x -= 24.0; f.redondo(x, meio - 12.0, 24.0, "\u{E712}", A::Mais(i), "Opções"); x -= 4.0; }
+        if s.conhecida() { x -= 24.0; f.redondo(x, meio - 12.0, 24.0, "\u{E712}", A::Mais(i), tr("Opções")); x -= 4.0; }
         if s.segura { f.d.simbolo("\u{E72E}", area(x - 16.0, meio - 8.0, 16.0, 16.0), 11.0, f.t.texto); }
         if !pede { return; }
         let (x, w) = (f.x + 10.0, f.w - 20.0);
         let c = area(x, f.y + 2.0, w, 28.0);
         f.d.cheio(c, 7.0, f.t.cartao); f.d.contorno(c, 7.0, f.t.destaque, 1.5);
         let n = self.campo.texto().chars().count();
-        if n == 0 { f.texto("Senha da rede", area(c.x + 9.0, c.y, c.w - 18.0, c.h), 13.0, false, f.t.fraco); }
+        if n == 0 { f.texto(tr("Senha da rede"), area(c.x + 9.0, c.y, c.w - 18.0, c.h), 13.0, false, f.t.fraco); }
         f.d.cortar(area(c.x + 8.0, c.y, c.w - 16.0, c.h), || {
             let anda = (self.campo.cursor as f32 * 9.0 - (c.w - 20.0)).max(0.0);
             for i in 0..n { f.d.bola(c.x + 13.0 + i as f32 * 9.0 - anda, c.y + 14.0, 3.0, f.t.texto); }
             f.d.cheio(area(c.x + 8.5 + self.campo.cursor as f32 * 9.0 - anda, c.y + 6.0, 1.5, 16.0), 0.0, f.t.texto);
         });
         f.botao(c, A::Senha, "");
-        f.texto("Conectar automaticamente", area(x, f.y + 38.0, w - 50.0, 22.0), 12.0, false, f.t.texto);
+        f.texto(tr("Conectar automaticamente"), area(x, f.y + 38.0, w - 50.0, 22.0), 12.0, false, f.t.texto);
         f.chave(x + w, f.y + 38.0, self.sozinha, true, A::Sozinha);
-        let e = f.pilula(x + w, f.y + 72.0, "Conectar", A::Entrar, (8..=64).contains(&self.campo.texto().len()));
-        f.pilula(e - 6.0, f.y + 72.0, "Cancelar", A::Cancelar, true);
+        let e = f.pilula(x + w, f.y + 72.0, tr("Conectar"), A::Entrar, (8..=64).contains(&self.campo.texto().len()));
+        f.pilula(e - 6.0, f.y + 72.0, tr("Cancelar"), A::Cancelar, true);
         f.y += 114.0;
     }
 
@@ -378,36 +379,36 @@ impl Painel {
         let m = f.titulo("Bluetooth", volta);
         f.chave(f.x + f.w - 6.0, m - 11.0, liga == Some(true), liga.is_some(), A::Dentes);
         f.y -= 6.0; f.risco();
-        f.secao(match liga { None => if d.radios == Radios::default() { "Procurando…" } else { "Este PC não tem Bluetooth" }, Some(false) => "O Bluetooth está desligado", _ => if d.pareados.is_empty() { "Nenhum dispositivo pareado" } else { "Dispositivos" } });
+        f.secao(match liga { None => if d.radios == Radios::default() { tr("Procurando…") } else { tr("Este PC não tem Bluetooth") }, Some(false) => tr("O Bluetooth está desligado"), _ => if d.pareados.is_empty() { tr("Nenhum dispositivo pareado") } else { tr("Dispositivos") } });
         let r = f.rolar(380.0, self.rola, &|f| for (i, p) in d.pareados.iter().enumerate() {
-            let e = if self.ocupado == Some(p.id) { if p.ligado { "Desconectando…" } else { "Conectando…" } } else if let Some(n) = self.notas.iter().find(|n| n.0 == p.id) { n.1 } else if p.ligado { "Conectado" } else { "" };
+            let e = if self.ocupado == Some(p.id) { if p.ligado { tr("Desconectando…") } else { tr("Conectando…") } } else if let Some(n) = self.notas.iter().find(|n| n.0 == p.id) { n.1 } else if p.ligado { tr("Conectado") } else { "" };
             // Desligado, o Windows ainda guarda a ultima carga, que ja nao vale.
             let carga = p.bateria.filter(|_| p.ligado);
             let a = f.linha(p.simbolo, p.ligado, &p.nome, e, if carga.is_some() { 38.0 } else { 0.0 }, A::Par(i));
             if let Some(c) = carga { f.d.texto(&format!("{c}%"), area(a.x + a.w - 46.0, a.y, 40.0, a.h), 11.0, false, Lado::Dir, f.t.fraco); }
         });
         f.risco();
-        f.item("Adicionar Dispositivo…", A::Abrir("ms-settings:bluetooth"));
+        f.item(tr("Adicionar Dispositivo…"), A::Abrir("ms-settings:bluetooth"));
         r
     }
 
     fn avisos(&self, f: &mut Folha) -> f32 {
-        let m = f.titulo("Central de Notificações", false);
+        let m = f.titulo(tr("Central de Notificações"), false);
         let dir = f.x + f.w - 2.0;
-        f.redondo(dir - 28.0, m - 14.0, 28.0, "\u{E713}", A::Abrir("ms-settings:notifications"), "Configurações de notificação");
+        f.redondo(dir - 28.0, m - 14.0, 28.0, "\u{E713}", A::Abrir("ms-settings:notifications"), tr("Configurações de notificação"));
         let v = match &self.d.avisos { Some(Some(v)) => &v[..], _ => &[] };
-        if !v.is_empty() { f.pilula(dir - 34.0, m - 11.5, "Limpar tudo", A::Limpar, true); }
+        if !v.is_empty() { f.pilula(dir - 34.0, m - 11.5, tr("Limpar tudo"), A::Limpar, true); }
         let mut r = 0.0;
         match &self.d.avisos {
-            None => { f.y += 14.0; f.d.texto("Lendo os avisos…", area(f.x, f.y, f.w, 18.0), 13.0, false, Lado::Meio, f.t.fraco); f.y += 32.0; }
-            Some(None) => { f.nota("O Windows não liberou a leitura das notificações."); f.item("Liberar nas configurações…", A::Abrir("ms-settings:privacy-notifications")); }
-            Some(Some(v)) if v.is_empty() => { f.y += 14.0; f.d.texto("Nenhuma notificação nova", area(f.x, f.y, f.w, 18.0), 13.0, false, Lado::Meio, f.t.fraco); f.y += 32.0; }
+            None => { f.y += 14.0; f.d.texto(tr("Lendo os avisos…"), area(f.x, f.y, f.w, 18.0), 13.0, false, Lado::Meio, f.t.fraco); f.y += 32.0; }
+            Some(None) => { f.nota(tr("O Windows não liberou a leitura das notificações.")); f.item(tr("Liberar nas configurações…"), A::Abrir("ms-settings:privacy-notifications")); }
+            Some(Some(v)) if v.is_empty() => { f.y += 14.0; f.d.texto(tr("Nenhuma notificação nova"), area(f.x, f.y, f.w, 18.0), 13.0, false, Lado::Meio, f.t.fraco); f.y += 32.0; }
             Some(Some(v)) => {
                 // Cabe junto com o calendario na altura da tela.
                 let max = 420.0f32.min(alt(self.mon.area) as f32 / self.mon.k * 0.86 - 400.0).max(120.0);
                 r = f.rolar(max, self.rola, &|f| for (g, nome) in grupos(v) {
                     f.texto(&nome, area(f.x + 6.0, f.y + 4.0, f.w - 50.0, 24.0), 12.0, true, f.t.fraco);
-                    f.redondo(f.x + f.w - 28.0, f.y + 4.0, 24.0, "\u{E8BB}", A::LimparDe(g[0]), "Limpar os deste programa");
+                    f.redondo(f.x + f.w - 28.0, f.y + 4.0, 24.0, "\u{E8BB}", A::LimparDe(g[0]), tr("Limpar os deste programa"));
                     f.y += 30.0;
                     for i in g { self.aviso(f, i, &v[i]); }
                 });
@@ -430,7 +431,7 @@ impl Painel {
         f.d.texto(&ha, area(c.x + c.w - 32.0 - l, topo, l, 19.0), 11.0, false, Lado::Dir, f.t.fraco);
         for (n, t) in corpo.iter().enumerate() { f.texto(t, area(c.x + 52.0, topo + 19.0 + n as f32 * 16.0, c.w - 80.0, 16.0), 12.0, false, f.t.fraco); }
         f.botao(c, A::Aviso(i), "");
-        f.redondo(c.x + c.w - 27.0, c.y + 5.0, 22.0, "\u{E8BB}", A::Tirar(i), "Limpar");
+        f.redondo(c.x + c.w - 27.0, c.y + 5.0, 22.0, "\u{E8BB}", A::Tirar(i), tr("Limpar"));
         f.y += c.h + 6.0;
     }
     fn calendario(&self, f: &mut Folha) {
@@ -438,13 +439,13 @@ impl Painel {
         f.cartao(c, false);
         let t = area(c.x + 9.0, c.y + 7.0, 170.0, 28.0);
         if f.em(A::Hoje) { f.d.cheio(t, 8.0, f.realce()); }
-        f.texto(&format!("{} de {}", avisos::MESES[self.mes.1 as usize - 1], self.mes.0), area(t.x + 6.0, t.y, t.w - 6.0, t.h), 13.0, true, f.t.texto);
-        f.botao(t, A::Hoje, "Voltar para hoje");
-        f.redondo(c.x + c.w - 65.0, t.y, 28.0, "\u{E70E}", A::Mes(-1), "Mês anterior");
-        f.redondo(c.x + c.w - 37.0, t.y, 28.0, "\u{E70D}", A::Mes(1), "Próximo mês");
+        f.texto(&trf("{1} de {0}", &[&self.mes.0.to_string(), tr(avisos::MESES[self.mes.1 as usize - 1])]), area(t.x + 6.0, t.y, t.w - 6.0, t.h), 13.0, true, f.t.texto);
+        f.botao(t, A::Hoje, tr("Voltar para hoje"));
+        f.redondo(c.x + c.w - 65.0, t.y, 28.0, "\u{E70E}", A::Mes(-1), tr("Mês anterior"));
+        f.redondo(c.x + c.w - 37.0, t.y, 28.0, "\u{E70D}", A::Mes(1), tr("Próximo mês"));
         let l = (c.w - 18.0) / 7.0;
         let casa = |i: usize, n: usize| area(c.x + 9.0 + i as f32 * l, c.y + 38.0 + n as f32 * 30.0, l, 28.0);
-        for (i, t) in ["D", "S", "T", "Q", "Q", "S", "S"].iter().enumerate() { f.d.texto(t, casa(i, 0), 12.0, false, Lado::Meio, f.t.fraco); }
+        for (i, t) in tr("D S T Q Q S S").split(' ').enumerate() { f.d.texto(t, casa(i, 0), 12.0, false, Lado::Meio, f.t.fraco); }
         for (i, (dia, deste)) in avisos::casas(self.mes).into_iter().enumerate() {
             let a = casa(i % 7, i / 7 + 1);
             let hoje = deste && (self.mes.0, self.mes.1, dia) == self.hoje;
@@ -464,10 +465,10 @@ impl Painel {
             if std::mem::replace(&mut ja, true) { f.risco(); }
             let (x, y) = (f.x + 4.0, f.y);
             f.d.simbolo("\u{E916}", area(x, y, 28.0, 48.0), 20.0, laranja);
-            f.texto(&if c.pausado() { format!("{} · Pausado", c.nome()) } else { c.nome().into() }, area(x + 40.0, y + 2.0, f.w - 120.0, 16.0), 11.5, false, f.t.fraco);
+            f.texto(&if c.pausado() { trf("{0} · Pausado", &[c.nome()]) } else { c.nome().into() }, area(x + 40.0, y + 2.0, f.w - 120.0, 16.0), 11.5, false, f.t.fraco);
             f.texto(&super::timer::escrito(c.falta()), area(x + 40.0, y + 17.0, f.w - 120.0, 30.0), 22.0, true, f.t.texto);
-            f.redondo(f.x + f.w - 70.0, y + 8.0, 32.0, if c.pausado() { "\u{E768}" } else { "\u{E769}" }, A::Pausa, "Pausar ou continuar o timer");
-            f.redondo(f.x + f.w - 36.0, y + 8.0, 32.0, "\u{E711}", A::Cancela, "Cancelar o timer");
+            f.redondo(f.x + f.w - 70.0, y + 8.0, 32.0, if c.pausado() { "\u{E768}" } else { "\u{E769}" }, A::Pausa, tr("Pausar ou continuar o timer"));
+            f.redondo(f.x + f.w - 36.0, y + 8.0, 32.0, "\u{E711}", A::Cancela, tr("Cancelar o timer"));
             f.y += 48.0;
         }
         if let Some(m) = mic {
@@ -475,20 +476,20 @@ impl Painel {
             let (x, y) = (f.x + 4.0, f.y);
             match &m.icone { Some(i) => icones::por(f.d, i, area(x, y + 4.0, 28.0, 28.0), 1.0), None => f.d.simbolo("\u{E720}", area(x, y + 4.0, 28.0, 28.0), 20.0, f.t.texto) }
             f.texto(&m.nome, area(x + 40.0, y, f.w - 80.0, 19.0), 13.0, true, f.t.texto);
-            f.texto("Usando o microfone", area(x + 40.0, y + 18.0, f.w - 80.0, 16.0), 11.5, false, f.t.fraco);
+            f.texto(tr("Usando o microfone"), area(x + 40.0, y + 18.0, f.w - 80.0, 16.0), 11.5, false, f.t.fraco);
             f.d.simbolo("\u{E720}", area(f.x + f.w - 32.0, y, 24.0, 36.0), 14.0, laranja);
             f.y += 36.0;
         }
         0.0
     }
     fn musica(&self, f: &mut Folha) -> f32 {
-        let Some(m) = &self.d.musica else { f.y += 12.0; f.d.texto("Nada tocando", area(f.x, f.y, f.w, 18.0), 13.0, false, Lado::Meio, f.t.fraco); f.y += 30.0; return 0.0 };
+        let Some(m) = &self.d.musica else { f.y += 12.0; f.d.texto(tr("Nada tocando"), area(f.x, f.y, f.w, 18.0), 13.0, false, Lado::Meio, f.t.fraco); f.y += 30.0; return 0.0 };
         let c = area(f.x + 4.0, f.y + 2.0, 56.0, 56.0);
         self.capa(f, c);
         if let Some(i) = &self.d.fonte { icones::por(f.d, i, area(c.x + 40.0, c.y + 40.0, 22.0, 22.0), 1.0); }
         f.texto(&m.titulo, area(c.x + 70.0, c.y + 10.0, f.w - 78.0, 19.0), 13.0, true, f.t.texto);
         f.texto(&m.artista, area(c.x + 70.0, c.y + 29.0, f.w - 78.0, 17.0), 11.5, false, f.t.fraco);
-        f.botao(area(f.x, f.y, f.w, 62.0), A::Fonte, "Abrir o programa");
+        f.botao(area(f.x, f.y, f.w, 62.0), A::Fonte, tr("Abrir o programa"));
         f.y += 68.0;
         if let Some(t) = &self.d.tempo {
             let p = self.pulo.unwrap_or(t.em).clamp(0.0, t.total);
@@ -498,7 +499,7 @@ impl Painel {
             f.y += 32.0;
         }
         let x = f.x + f.w / 2.0;
-        for (n, (s, q, d)) in [("\u{E892}", Toque::Volta, "Anterior"), (if m.toca { "\u{E769}" } else { "\u{E768}" }, Toque::Pausa, "Tocar ou pausar"), ("\u{E893}", Toque::Avanca, "Próxima")].into_iter().enumerate() { let y = f.y; f.redondo(x - 60.0 + n as f32 * 44.0, y, 32.0, s, A::Toca(q), d); }
+        for (n, (s, q, d)) in [("\u{E892}", Toque::Volta, tr("Anterior")), (if m.toca { "\u{E769}" } else { "\u{E768}" }, Toque::Pausa, tr("Tocar ou pausar")), ("\u{E893}", Toque::Avanca, tr("Próxima"))].into_iter().enumerate() { let y = f.y; f.redondo(x - 60.0 + n as f32 * 44.0, y, 32.0, s, A::Toca(q), d); }
         f.y += 34.0;
         0.0
     }
@@ -540,7 +541,7 @@ impl Painel {
             let mut foi = false;
             for _ in 0..12 { if !pediu || foi { break; } std::thread::sleep(Duration::from_secs(1)); foi = redes::pareados().iter().any(|x| x.id == p.id && x.ligado == quer); }
             // Teclados, mouses e controles se ligam sozinhos: o Windows so aceita este pedido para som.
-            let nota = match (pediu, foi, quer) { (false, _, true) => Some("Ligue o aparelho para ele se conectar"), (false, _, false) => Some("Desligue o aparelho para desconectar"), (_, false, true) => Some("Não conectou. Ele está ligado e por perto?"), (_, false, false) => Some("Não desconectou"), _ => None };
+            let nota = match (pediu, foi, quer) { (false, _, true) => Some(tr("Ligue o aparelho para ele se conectar")), (false, _, false) => Some(tr("Desligue o aparelho para desconectar")), (_, false, true) => Some(tr("Não conectou. Ele está ligado e por perto?")), (_, false, false) => Some(tr("Não desconectou")), _ => None };
             super::entregar(Box::new(move || com(de, move |q, j| { q.ocupado = None; if let Some(n) = nota { q.notas.push((p.id, n)); } q.mandar(Ordem::Ler(q.qual)); j.redesenhar(); })));
         });
     }
@@ -585,7 +586,7 @@ impl Painel {
         let de = VEZES.get();
         peca::adiar(move || {
             let l = |d, t: &str, n| -> Item { item(desenhos::de(d), t, false, Fazer::Escolha(n)) };
-            let r = menu(vec![if s.ligada { l("close", "Desconectar", 0) } else { l("wifi", "Conectar", 1) }, l("info", "Propriedades…", 2), risco(), l("trash", "Esquecer Esta Rede", 3)]);
+            let r = menu(vec![if s.ligada { l("close", tr("Desconectar"), 0) } else { l("wifi", tr("Conectar"), 1) }, l("info", tr("Propriedades…"), 2), risco(), l("trash", tr("Esquecer Esta Rede"), 3)]);
             com(de, move |p, j| { p.menu = false; peca::adiar(move || if j.viva() { j.mostrar(true); }); match r { Some(0) => p.mandar(Ordem::Desligar), Some(1) => p.escolher(i), Some(2) => p.sair_para(A::Abrir("ms-settings:network-wifi")), Some(3) => p.mandar(Ordem::Esquecer(s.perfil)), _ => {} } j.redesenhar(); });
         });
     }

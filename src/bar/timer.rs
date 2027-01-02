@@ -1,4 +1,5 @@
 //! Timer e pomodoro: um por vez, comecado pela busca e mostrado na ilha. Vive na linha das janelas da barra.
+use crate::idioma::{tr, trf};
 use super::busca::{Achado, Tipo};
 use super::nomes::simples;
 use std::cell::Cell;
@@ -13,7 +14,7 @@ impl Conta {
     fn nova(min: Duration, pomodoro: bool) -> Conta { Conta { fim: Instant::now() + min, parado: None, pomodoro, descanso: false, volta: 1 } }
     pub fn falta(&self) -> Duration { self.parado.unwrap_or_else(|| self.fim.saturating_duration_since(Instant::now())) }
     pub fn pausado(&self) -> bool { self.parado.is_some() }
-    pub fn nome(&self) -> &'static str { if !self.pomodoro { "Timer" } else if self.descanso { "Pausa" } else { "Foco" } }
+    pub fn nome(&self) -> &'static str { if !self.pomodoro { tr("Timer") } else if self.descanso { tr("Pausa") } else { tr("Foco") } }
     /// A etapa seguinte do pomodoro: a cada quatro focos a pausa e maior.
     fn proxima(mut self) -> Conta {
         if self.descanso { self.volta = self.volta % VOLTAS + 1; }
@@ -34,7 +35,7 @@ pub fn espera() -> Option<u32> { agora().filter(|c| !c.pausado()).map(|c| c.falt
 pub fn acabou() -> Option<&'static str> {
     let c = agora().filter(|c| !c.pausado() && c.falta().is_zero())?;
     AGORA.set(c.pomodoro.then(|| c.proxima()));
-    Some(if !c.pomodoro { "O tempo acabou" } else if c.descanso { "Hora do foco" } else { "Hora da pausa" })
+    Some(if !c.pomodoro { tr("O tempo acabou") } else if c.descanso { tr("Hora do foco") } else { tr("Hora da pausa") })
 }
 /// Para as fotos: parado, sem avisar ninguem.
 pub fn de_mentira(c: bool) { AGORA.set(c.then(|| Conta { parado: Some(Duration::from_secs(1122)), ..Conta::nova(minutos(1), true) })); }
@@ -56,7 +57,7 @@ fn ler(t: &str) -> Option<u64> {
             let f = r.find(|c: char| !c.is_ascii_digit() && c != ',' && c != '.').unwrap_or(r.len());
             let n: f64 = r[..f].trim_end_matches([',', '.']).replace(',', ".").parse().ok()?;
             r = r[f..].trim_start();
-            total += n * match r.chars().next() { Some('h') => 3600.0, Some('s') => 1.0, _ => 60.0 };
+            total += n * match r.chars().next() { Some('h' | 'ч' | '时' | '時') => 3600.0, Some('s' | 'с' | '秒') => 1.0, _ => 60.0 };
             r = r.trim_start_matches(|c: char| c.is_alphabetic());
         }
         total
@@ -67,14 +68,14 @@ fn achado(chave: String, nome: String, detalhe: String) -> Achado { Achado { tip
 pub fn achar(texto: &str) -> Vec<Achado> {
     let q = simples(texto);
     let mut v = vec![];
-    if tem(&q, "pomodoro") { v.push(achado("pomodoro".into(), "Começar pomodoro".into(), format!("{FOCO} min de foco e {PAUSA} de pausa, em ciclos"))); }
+    if tem(&q, "pomodoro") { v.push(achado("pomodoro".into(), tr("Começar pomodoro").into(), trf("{0} min de foco e {1} de pausa, em ciclos", &[&FOCO.to_string(), &PAUSA.to_string()]))); }
     else {
-        let Some(p) = ["temporizador", "cronometro", "countdown", "contagem", "timer"].into_iter().find(|p| tem(&q, p)) else { return v };
+        let Some(p) = ["temporizador", "cronometro", "countdown", "contagem", "timer", "minuteur", "таимер", "таймер", "タイマー", "计时器"].into_iter().find(|p| tem(&q, p)) else { return v };
         let resto = q.replace(p, " ");
-        let um = |s: u64| achado(s.to_string(), format!("Começar timer de {}", escrito(Duration::from_secs(s))), "Conta na ilha e avisa no fim".into());
+        let um = |s: u64| achado(s.to_string(), trf("Começar timer de {0}", &[&escrito(Duration::from_secs(s))]), tr("Conta na ilha e avisa no fim").into());
         if let Some(s) = ler(&resto) { v.push(um(s)); } else if !resto.contains(|c: char| c.is_ascii_digit()) { v.extend([5, 10, 25].map(|m| um(m * 60))); }
     }
-    if let Some(c) = agora() { v.push(achado("cancelar".into(), "Cancelar o timer".into(), format!("Faltam {}", escrito(c.falta())))); }
+    if let Some(c) = agora() { v.push(achado("cancelar".into(), tr("Cancelar o timer").into(), trf("Faltam {0}", &[&escrito(c.falta())]))); }
     v
 }
 pub fn fazer(chave: &str) { match chave { "pomodoro" => por(Some(Conta::nova(minutos(FOCO), true))), "cancelar" => cancelar(), s => if let Ok(s) = s.parse() { por(Some(Conta::nova(Duration::from_secs(s), false))); } } }

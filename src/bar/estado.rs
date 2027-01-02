@@ -1,4 +1,5 @@
 //! O que a barra do topo mostra do computador: bateria, rede, som e o que esta tocando. Lido em uma linha so disso.
+use crate::idioma::tr;
 use super::{ajustes, som};
 use super::icones::{self, Icone};
 use std::sync::Arc;
@@ -25,19 +26,19 @@ pub enum Cor { Texto, Laranja, Vermelho, Verde }
 #[derive(Clone, PartialEq, Debug)]
 pub struct Nota { pub simbolo: &'static str, pub texto: String, pub lado: String, pub nivel: Option<f32>, pub cor: Cor, pub ms: u32 }
 fn nota(simbolo: &'static str, texto: &str, lado: String, cor: Cor) -> Nota { Nota { simbolo, texto: texto.into(), lado, nivel: None, cor, ms: 3500 } }
-fn do_volume(a: (f32, bool), b: (f32, bool)) -> Option<Nota> { ((a.0 - b.0).abs() > 0.004 || a.1 != b.1).then(|| Nota { nivel: Some(if b.1 { 0.0 } else { b.0 }), ms: 1700, ..nota(super::topo::do_som(b.0, b.1), "", if b.1 { "Mudo".into() } else { format!("{}%", (b.0 * 100.0).round()) }, Cor::Texto) }) }
+fn do_volume(a: (f32, bool), b: (f32, bool)) -> Option<Nota> { ((a.0 - b.0).abs() > 0.004 || a.1 != b.1).then(|| Nota { nivel: Some(if b.1 { 0.0 } else { b.0 }), ms: 1700, ..nota(super::topo::do_som(b.0, b.1), "", if b.1 { tr("Mudo").into() } else { format!("{}%", (b.0 * 100.0).round()) }, Cor::Texto) }) }
 fn da_carga(a: (u8, bool), b: (u8, bool)) -> Option<Nota> {
     let q = format!("{}%", b.0);
-    if a.1 != b.1 { return Some(if b.1 { nota("\u{E945}", "Carregando", q, Cor::Verde) } else { nota("\u{E83F}", "Na bateria", q, Cor::Texto) }); }
-    (!b.1 && [20, 10, 5].iter().any(|l| a.0 > *l && b.0 <= *l)).then(|| nota("\u{E851}", "Bateria fraca", q, Cor::Vermelho))
+    if a.1 != b.1 { return Some(if b.1 { nota("\u{E945}", tr("Carregando"), q, Cor::Verde) } else { nota("\u{E83F}", tr("Na bateria"), q, Cor::Texto) }); }
+    (!b.1 && [20, 10, 5].iter().any(|l| a.0 > *l && b.0 <= *l)).then(|| nota("\u{E851}", tr("Bateria fraca"), q, Cor::Vermelho))
 }
 fn avisar(n: Nota) { super::entregar(Box::new(move || super::topo::avisar(n, false))); }
 /// Quem ligou ou desligou desde a ultima leitura.
 fn dos_aparelhos(a: &[(GUID, String, &'static str)], b: Vec<(GUID, String, &'static str)>) {
-    for x in a.iter().filter(|x| b.iter().all(|y| y.0 != x.0)) { avisar(nota(x.2, &x.1, "Desconectado".into(), Cor::Texto)); }
+    for x in a.iter().filter(|x| b.iter().all(|y| y.0 != x.0)) { avisar(nota(x.2, &x.1, tr("Desconectado").into(), Cor::Texto)); }
     for x in b.into_iter().filter(|x| a.iter().all(|y| y.0 != x.0)) {
         // A bateria so aparece um pouco depois.
-        crate::casco::em_outra_linha(move || { std::thread::sleep(Duration::from_millis(1200)); let q = super::redes::pareados().into_iter().find(|p| p.id == x.0).and_then(|p| p.bateria); avisar(nota(x.2, &x.1, q.map_or("Conectado".into(), |q| format!("{q}%")), Cor::Texto)); });
+        crate::casco::em_outra_linha(move || { std::thread::sleep(Duration::from_millis(1200)); let q = super::redes::pareados().into_iter().find(|p| p.id == x.0).and_then(|p| p.bateria); avisar(nota(x.2, &x.1, q.map_or(tr("Conectado").into(), |q| format!("{q}%")), Cor::Texto)); });
     }
 }
 

@@ -1,5 +1,6 @@
 //! A nossa Lixeira: o que foi apagado, de onde veio e quando. Le direto das pastas `$Recycle.Bin` de cada disco, sem o Explorer.
 //! Cada item sao dois arquivos: `$R...` e ele mesmo, `$I...` diz o nome antigo. Restaurar e o mesmo desfazer do resto (obra.rs); apagar de vez sempre pergunta.
+use crate::idioma::tr;
 use super::icones::{self, Icone};
 use super::nomes::simples;
 use super::{CASA, ajustes, desenhos};
@@ -60,8 +61,8 @@ pub fn apagar_de_vez(aqui: &str) -> Result<(), String> {
     use std::os::windows::fs::FileTypeExt;
     let p = Path::new(aqui);
     let dela = p.parent().and_then(|p| p.parent()).and_then(|p| p.file_name()).is_some_and(|n| n.eq_ignore_ascii_case("$Recycle.Bin")) && !aqui.contains("..");
-    let (true, Some(i)) = (dela, par(p)) else { return Err("Não está na Lixeira".into()) };
-    let t = |e: std::io::Error| match e.kind() { std::io::ErrorKind::NotFound => "Não está mais na Lixeira".to_string(), std::io::ErrorKind::PermissionDenied => "Sem permissão, ou aberto em outro programa".into(), _ => "O Windows não deixou apagar".into() };
+    let (true, Some(i)) = (dela, par(p)) else { return Err(tr("Não está na Lixeira").into()) };
+    let t = |e: std::io::Error| match e.kind() { std::io::ErrorKind::NotFound => tr("Não está mais na Lixeira").to_string(), std::io::ErrorKind::PermissionDenied => tr("Sem permissão, ou aberto em outro programa").into(), _ => tr("O Windows não deixou apagar").into() };
     let m = std::fs::symlink_metadata(p).map_err(t)?;
     // De uma ligacao sai so ela, nunca o que esta do outro lado.
     if m.file_type().is_symlink_dir() { std::fs::remove_dir(p) } else if m.is_dir() { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) }.map_err(t)?;
@@ -96,7 +97,7 @@ fn abrir() {
     let (manda, recebe) = mpsc::channel::<Um>();
     crate::casco::em_outra_linha(move || for u in recebe { let i = icones::de_arquivo(&u.aqui, &nome(&u.de), u.pasta, px); if !super::entregar(Box::new(move || com(move |t, j| { t.figuras.insert(u.aqui, i); j.redesenhar(); }))) { return; } });
     let t = Lixeira { pede: Some(manda), ..Lixeira::nova(px) };
-    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Lixeira".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (620.0, 360.0), modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
+    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: tr("Lixeira").into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (620.0, 360.0), modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
     ABERTA.set(j.0);
     j.mostrar(true);
     j.tempo(OLHA, 1500);
@@ -158,8 +159,8 @@ impl Lixeira {
         adiar(move || {
             let l = |d, t: &str, k| item(desenhos::de(d), t, false, Fazer::Escolha(k));
             let mut v = vec![];
-            if n > 0 { v.extend([l("open", if n == 1 { "Restaurar" } else { "Restaurar os escolhidos" }, 0), Item { ponta: "Delete".into(), ..l("close", "Apagar de vez…", 1) }, risco()]); }
-            v.push(Item { inativo: !tem, ..l("trash", "Esvaziar a Lixeira…", 2) });
+            if n > 0 { v.extend([l("open", if n == 1 { tr("Restaurar") } else { tr("Restaurar os escolhidos") }, 0), Item { ponta: "Delete".into(), ..l("close", tr("Apagar de vez…"), 1) }, risco()]); }
+            v.push(Item { inativo: !tem, ..l("trash", tr("Esvaziar a Lixeira…"), 2) });
             let r = menu(v);
             com(move |t, j| { t.menu = false; if let Some(k) = r { t.fazer(j, [A::Restaurar, A::Apagar, A::Esvaziar][k]); } });
         });
@@ -175,24 +176,25 @@ impl Peca for Lixeira {
         let em = self.b.sobre;
         if d.imagens.borrow().len() > 500 { d.imagens.borrow_mut().clear(); }
         d.cheio(area(0.0, 0.0, w, h), 0.0, t.fundo);
-        d.texto("Lixeira", area(LADO, 8.0, 200.0, 30.0), 15.0, true, Lado::Esq, t.texto);
+        d.texto(tr("Lixeira"), area(LADO, 8.0, 200.0, 30.0), 15.0, true, Lado::Esq, t.texto);
         // A busca e os botoes.
-        let q = area(LADO, 44.0, 230.0f32.min(w - 400.0), 30.0);
+        let ocupam: f32 = [tr("Esvaziar…"), tr("Apagar de vez…"), tr("Restaurar")].iter().map(|n| d.medida(n, 13.0, false).ceil() + 36.0).sum();
+        let q = area(LADO, 44.0, 230.0f32.min(w - 400.0).min(w - LADO * 2.0 - ocupam - 8.0), 30.0);
         d.cheio(q, 8.0, t.sobre);
         if self.foco { d.contorno(q, 8.0, t.destaque, 1.5); }
         d.simbolo("\u{E721}", area(q.x + 6.0, q.y, 22.0, q.h), 12.0, t.fraco);
-        if self.campo.vazio() && !self.foco { d.texto("Buscar na Lixeira", area(q.x + 32.0, q.y, q.w - 40.0, q.h), 12.5, false, Lado::Esq, t.fraco); }
+        if self.campo.vazio() && !self.foco { d.texto(tr("Buscar na Lixeira"), area(q.x + 32.0, q.y, q.w - 40.0, q.h), 12.5, false, Lado::Esq, t.fraco); }
         self.campo.pintar(d, &t, area(q.x + 32.0, q.y, q.w - 42.0, q.h), 12.5, self.foco, self.aceso, false);
         v.push((q, A::Campo, ""));
         let mut dir = w - LADO;
         let ha = !self.sel.is_empty();
-        for (n, a, vale) in [("Esvaziar…", A::Esvaziar, !self.v.is_empty()), ("Apagar de vez…", A::Apagar, ha), ("Restaurar", A::Restaurar, ha)] {
+        for (n, a, vale) in [(tr("Esvaziar…"), A::Esvaziar, !self.v.is_empty()), (tr("Apagar de vez…"), A::Apagar, ha), (tr("Restaurar"), A::Restaurar, ha)] {
             let l = d.medida(n, 13.0, false).ceil() + 28.0; let q = area(dir - l, 45.0, l, 28.0);
             pilula(d, &t, q, n, (a == A::Restaurar && vale).then_some(t.destaque), em == Some(a), vale); if vale { v.push((q, a, "")); } dir -= l + 8.0;
         }
         // As colunas.
         let (x_tam, x_quando) = (w - LADO - 90.0, w - LADO - 90.0 - 140.0);
-        let cab = [("Nome", Por::Nome, area(LADO + 52.0, TOPO - 20.0, x_quando - LADO - 64.0, 20.0), Lado::Esq), ("Apagado em", Por::Quando, area(x_quando, TOPO - 20.0, 130.0, 20.0), Lado::Esq), ("Tamanho", Por::Tamanho, area(x_tam, TOPO - 20.0, 80.0, 20.0), Lado::Dir)];
+        let cab = [(tr("Nome"), Por::Nome, area(LADO + 52.0, TOPO - 20.0, x_quando - LADO - 64.0, 20.0), Lado::Esq), (tr("Apagado em"), Por::Quando, area(x_quando, TOPO - 20.0, 130.0, 20.0), Lado::Esq), (tr("Tamanho"), Por::Tamanho, area(x_tam, TOPO - 20.0, 80.0, 20.0), Lado::Dir)];
         for (n, p, q, l) in cab { let s = if self.por == p { format!("{n} {}", if self.sobe { "↑" } else { "↓" }) } else { n.into() }; d.texto(&s, q, 11.5, false, l, if em == Some(A::Ordem(p)) { t.texto } else { t.fraco }); v.push((q, A::Ordem(p), "")); }
         d.linha(0.0, TOPO, w, t.sobre);
         let fim = h - PE;
@@ -214,17 +216,17 @@ impl Peca for Lixeira {
         });
         for (q, a, s) in nela { let (de, ate) = (q.y.max(dentro.y), (q.y + q.h).min(fim)); if ate > de { v.push((area(q.x, de, q.w, ate - de), a, s)); } }
         if self.vistos.is_empty() {
-            let s = if self.lendo { "Lendo a Lixeira…" } else if !self.campo.vazio() { "Nada com esse nome na Lixeira" } else { "A Lixeira está vazia" };
+            let s = if self.lendo { tr("Lendo a Lixeira…") } else if !self.campo.vazio() { tr("Nada com esse nome na Lixeira") } else { tr("A Lixeira está vazia") };
             d.texto(s, dentro, 14.0, false, Lado::Meio, t.fraco);
         }
         if self.sobra > 0.0 { let m = dentro.h; let l = (m * m / (m + self.sobra)).max(30.0); d.cheio(area(w - 8.0, dentro.y + (m - l) * self.rola / self.sobra, 5.0, l), 2.5, t.trilho); }
         // O pe.
         d.linha(0.0, fim, w, t.sobre);
         let v2 = self.escolhidos();
-        let (conta, total) = if v2.is_empty() { (crate::info::quantos(self.v.len() as u64, "item", "itens"), self.v.iter().map(|u| u.bytes).sum()) } else { (crate::info::quantos(v2.len() as u64, "escolhido", "escolhidos"), v2.iter().map(|u| u.bytes).sum::<u64>()) };
+        let (conta, total) = if v2.is_empty() { (crate::info::quantos(self.v.len() as u64, tr("item"), tr("itens")), self.v.iter().map(|u| u.bytes).sum()) } else { (crate::info::quantos(v2.len() as u64, tr("escolhido"), tr("escolhidos")), v2.iter().map(|u| u.bytes).sum::<u64>()) };
         d.texto(&if self.v.is_empty() { String::new() } else { format!("{conta}, {}", crate::info::curto(total)) }, area(LADO, fim, w - LADO * 2.0, PE), 12.5, false, Lado::Esq, t.fraco);
         let cheia = crate::snap::peca::pintando().is_some_and(|j| unsafe { IsZoomed(j.h()).as_bool() });
-        for (n, (s, a, nome)) in [("\u{E921}", A::Min, "Minimizar"), (if cheia { "\u{E923}" } else { "\u{E922}" }, A::Max, if cheia { "Restaurar tamanho" } else { "Maximizar" }), ("\u{E8BB}", A::Fechar, "Fechar")].into_iter().enumerate() {
+        for (n, (s, a, nome)) in [("\u{E921}", A::Min, tr("Minimizar")), (if cheia { "\u{E923}" } else { "\u{E922}" }, A::Max, if cheia { tr("Restaurar tamanho") } else { tr("Maximizar") }), ("\u{E8BB}", A::Fechar, tr("Fechar"))].into_iter().enumerate() {
             let q = area(w - 138.0 + n as f32 * 46.0, 0.0, 46.0, 32.0); let em = em == Some(a);
             if em { d.cheio(q, 0.0, if a == A::Fechar { tinta(0xFFC42B1C) } else { t.sobre }); }
             d.simbolo(s, q, 10.0, if em && a == A::Fechar { tinta(0xFFFFFFFF) } else { t.texto }); v.push((q, a, nome));

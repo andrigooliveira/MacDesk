@@ -1,4 +1,5 @@
 //! Descobre qual icone da colecao e o de um programa, juntando o que o Windows sabe dele.
+use crate::idioma::tr;
 use super::ajustes;
 use super::programas;
 use crate::files::pasta::sem_acento;
@@ -157,7 +158,7 @@ fn anotar(chave: &str, nome: &str, icone: Option<&str>) {
 }
 /// Uma imagem da pessoa, guardada ate 512 pontos.
 pub fn por_imagem(chave: &str, arquivo: &str) -> Result<(), String> {
-    let i = if arquivo.to_lowercase().ends_with(".svg") { crate::snap::imagem::vetor(arquivo, 512)? } else { crate::snap::imagem::Imagem::abrir(arquivo).ok_or("o arquivo não é uma imagem que dê para abrir")? };
+    let i = if arquivo.to_lowercase().ends_with(".svg") { crate::snap::imagem::vetor(arquivo, 512)? } else { crate::snap::imagem::Imagem::abrir(arquivo).ok_or(tr("o arquivo não é uma imagem que dê para abrir"))? };
     let maior = i.w.max(i.h);
     let i = if maior > 512 { i.reduzir(512.0 / maior as f64) } else { i };
     if ajustes::SO_LER.load(std::sync::atomic::Ordering::SeqCst) { return Ok(()); }

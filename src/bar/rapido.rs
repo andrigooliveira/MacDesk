@@ -1,4 +1,5 @@
 //! O nosso Win+X: as ferramentas do sistema num menu.
+use crate::idioma::tr;
 use super::desenhos;
 use crate::janela::Fazer;
 use crate::menu::{Filhos, Item, item, pai, risco};
@@ -13,9 +14,9 @@ const DE: [(&str, &str, &str); 12] = [
 const FORA: usize = 100;
 fn itens() -> Vec<Item> {
     let l = |d: &str, t: &str, n| item(desenhos::de(d), t, false, Fazer::Escolha(n));
-    let mut v: Vec<Item> = DE.iter().enumerate().map(|(n, (d, t, _))| if t.is_empty() { risco() } else { l(d, t, n) }).collect();
-    let sair: Filhos = Rc::new(move || vec![l("lock", "Bloquear Tela", FORA), l("moon", "Repouso", FORA + 1), risco(), l("restart", "Reiniciar…", FORA + 2), l("power", "Desligar…", FORA + 3), risco(), l("signout", "Finalizar Sessão…", FORA + 4)]);
-    v.extend([risco(), Item { ponta: "Win+E".into(), ..l("folder", "MacFiles", 50) }, l("tasks", "MacTask", 51), Item { ponta: "Win+S".into(), ..l("search", "Buscar", 52) }, Item { ponta: "Win+R".into(), ..l("run", "Executar…", 53) }, risco(), Item { ponta: "Win+D".into(), ..l("desktop", "Mostrar a área de trabalho", 54) }, pai(desenhos::de("power"), "Desligar ou sair", sair)]);
+    let mut v: Vec<Item> = DE.iter().enumerate().map(|(n, (d, t, _))| if t.is_empty() { risco() } else { l(d, tr(*t), n) }).collect();
+    let sair: Filhos = Rc::new(move || vec![l("lock", tr("Bloquear Tela"), FORA), l("moon", tr("Repouso"), FORA + 1), risco(), l("restart", tr("Reiniciar…"), FORA + 2), l("power", tr("Desligar…"), FORA + 3), risco(), l("signout", tr("Finalizar Sessão…"), FORA + 4)]);
+    v.extend([risco(), Item { ponta: "Win+E".into(), ..l("folder", "MacFiles", 50) }, l("tasks", "MacTask", 51), Item { ponta: "Win+S".into(), ..l("search", tr("Buscar"), 52) }, Item { ponta: "Win+R".into(), ..l("run", tr("Executar…"), 53) }, risco(), Item { ponta: "Win+D".into(), ..l("desktop", tr("Mostrar a área de trabalho"), 54) }, pai(desenhos::de("power"), tr("Desligar ou sair"), sair)]);
     v
 }
 pub fn abrir() {
