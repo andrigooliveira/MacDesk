@@ -1,4 +1,5 @@
 //! A espiada: Espaco mostra o arquivo sem abrir programa nenhum, e as setas trocam o que esta nela.
+use crate::idioma::tr;
 use super::janela::{self, com};
 use super::pasta::{Item, tamanho};
 use super::{CASA, acoes, ajustes, lista};
@@ -112,7 +113,7 @@ impl Espiada {
             Recado::Pronto => { self.pronto = true; self.comecar(j); }
             Recado::Quadro => if let (Some(t), Some(f)) = (&self.tocador, &self.filme) { t.quadro(f); },
             Recado::Fim => { self.tocar(j, false); if let Some(t) = &self.tocador { t.ir(0.0); } self.onde = 0.0; }
-            Recado::Falha(_) => { self.parar(); self.miolo = Miolo::Texto("O Windows não sabe tocar este arquivo.".into()); }
+            Recado::Falha(_) => { self.parar(); self.miolo = Miolo::Texto(tr("O Windows não sabe tocar este arquivo.").into()); }
         }
         j.redesenhar();
     }

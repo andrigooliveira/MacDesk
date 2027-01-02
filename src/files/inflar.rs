@@ -1,7 +1,8 @@
 //! Desfaz a compressao "deflate", a de quase todo zip.
+use crate::idioma::tr;
 use std::io::{Error, ErrorKind, Read, Result};
 
-fn ruim() -> Error { Error::new(ErrorKind::InvalidData, "Este zip está danificado ou incompleto.") }
+fn ruim() -> Error { Error::new(ErrorKind::InvalidData, tr("Este zip está danificado ou incompleto.")) }
 struct Bits<'a> { de: &'a mut dyn Read, buf: Vec<u8>, pos: usize, tem: usize, v: u64, n: u32 }
 impl Bits<'_> {
     fn byte(&mut self) -> Result<Option<u8>> { if self.pos == self.tem { self.tem = self.de.read(&mut self.buf)?; self.pos = 0; if self.tem == 0 { return Ok(None); } } self.pos += 1; Ok(Some(self.buf[self.pos - 1])) }

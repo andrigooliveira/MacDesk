@@ -1,4 +1,5 @@
 //! Fazer um zip: a compressao (deflate) e o arquivo em volta dela, com nomes em UTF-8 e tamanhos acima de 4 GB.
+use crate::idioma::tr;
 use super::inflar::soma;
 use std::collections::BinaryHeap;
 use std::cmp::Reverse;
@@ -164,7 +165,7 @@ fn escrever(caminhos: &[String], obra: &str, parar: &AtomicBool, andou: &mut dyn
     for (c, nome, m) in v {
         let pasta = m.is_dir();
         let nome = if pasta { nome + "/" } else { nome }.into_bytes();
-        if nome.len() > 0xFFFF { return Err(Error::new(ErrorKind::InvalidInput, "Um dos caminhos é longo demais para um zip.")); }
+        if nome.len() > 0xFFFF { return Err(Error::new(ErrorKind::InvalidInput, tr("Um dos caminhos é longo demais para um zip."))); }
         let grande = m.len() > 0xF000_0000;
         let mut f = Feito { nome, soma: 0, apertado: 0, tamanho: 0, onde: pos, hora: hora(m.last_write_time()), modo: if pasta || m.len() == 0 { 0 } else { 8 }, pasta, atributos: m.file_attributes() & 0x3F };
         let cabeca = |f: &Feito| {

@@ -1,4 +1,5 @@
 //! O que vai na barra lateral. O que depende de disco ou do Windows e lido fora da linha da janela.
+use crate::idioma::{tr, trf};
 use super::figuras::Foto;
 use super::pasta::{self, COMPUTADOR, Item, tamanho};
 use super::{ajustes, icones};
@@ -17,11 +18,11 @@ use windows::core::{HSTRING, Interface, PWSTR, w};
 #[derive(Clone, Default)]
 pub struct Lugar { pub nome: String, pub caminho: String, pub icone: &'static str, /** Quanto do disco esta cheio, de 0 a 1. */ pub cheio: Option<f32>, pub dica: String, /** So arquivos tem imagem propria. */ pub foto: Option<Arc<Foto>>, pub arquivo: bool }
 fn lugar(nome: &str, caminho: String, icone: &'static str) -> Lugar { Lugar { nome: nome.into(), caminho, icone, ..Default::default() } }
-fn conhecidos(v: &[(&'static windows::core::GUID, &str, &'static str)]) -> Vec<Lugar> { v.iter().filter_map(|(id, nome, icone)| casco::pasta_conhecida(id).filter(|c| Path::new(c).is_dir()).map(|c| lugar(nome, c, icone))).collect() }
+fn conhecidos(v: &[(&'static windows::core::GUID, &'static str, &'static str)]) -> Vec<Lugar> { v.iter().filter_map(|(id, nome, icone)| casco::pasta_conhecida(id).filter(|c| Path::new(c).is_dir()).map(|c| lugar(tr(nome), c, icone))).collect() }
 pub fn topo() -> Vec<Lugar> { conhecidos(&[(&FOLDERID_Desktop, "Área de Trabalho", icones::MESA), (&FOLDERID_Downloads, "Downloads", icones::BAIXAR)]) }
 pub fn galeria() -> Vec<Lugar> { conhecidos(&[(&FOLDERID_Documents, "Documentos", icones::DOCUMENTO), (&FOLDERID_Pictures, "Imagens", icones::FOTO), (&FOLDERID_Videos, "Vídeos", icones::FILME), (&FOLDERID_Music, "Música", icones::MUSICA)]) }
-pub fn computador() -> Lugar { lugar("Este computador", COMPUTADOR.into(), icones::COMPUTADOR) }
-pub fn do_disco(d: &Item) -> Lugar { Lugar { cheio: Some(d.cheio() as f32), dica: format!("{} livres de {}", tamanho(d.livre), tamanho(d.tamanho)), ..lugar(&d.nome, d.caminho.clone(), icones::DISCO) } }
+pub fn computador() -> Lugar { lugar(tr("Este computador"), COMPUTADOR.into(), icones::COMPUTADOR) }
+pub fn do_disco(d: &Item) -> Lugar { Lugar { cheio: Some(d.cheio() as f32), dica: trf("{0} livres de {1}", &[&tamanho(d.livre), &tamanho(d.tamanho)]), ..lugar(&d.nome, d.caminho.clone(), icones::DISCO) } }
 pub fn discos() -> Vec<Lugar> { pasta::discos().iter().map(do_disco).collect() }
 pub fn da_pasta(c: &str) -> Lugar { lugar(&super::guia::titulo(c), c.into(), if c.len() <= 3 { icones::DISCO } else { icones::PASTA }) }
 /// As fixadas. Na primeira vez, comeca com o que ja estava no Acesso rapido do Windows.

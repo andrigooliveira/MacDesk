@@ -1,4 +1,5 @@
 //! Os arquivos da pasta: a lista, a leitura antecipada e as fotos ja decodificadas. Tudo fora da linha da janela.
+use crate::idioma::tr;
 use crate::ajustes::largo;
 use std::collections::HashMap;
 use std::path::Path;
@@ -172,7 +173,7 @@ fn fotos(d: &Dentro) {
     loop {
         let q = { let mut f = d.fila.lock().unwrap(); loop { if f.fim { return; } if !f.quer.is_empty() { let q = f.quer.remove(0); if f.fazendo.contains(&q) { continue; } f.fazendo.push(q.clone()); break q; } f = d.sino.wait(f).unwrap(); } };
         let foto = match d.dados(&q.caminho) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err("O arquivo não existe mais.".to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(tr("O arquivo não existe mais.").to_string()),
             Err(e) => Err(e.to_string()),
             Ok(b) => decodificar(&b, q.limite).map_err(|e| porque(&e)),
         };
@@ -181,7 +182,7 @@ fn fotos(d: &Dentro) {
     }
 }
 fn porque(e: &windows::core::Error) -> String {
-    if e.code() == WINCODEC_ERR_COMPONENTNOTFOUND || e.code() == WINCODEC_ERR_COMPONENTINITIALIZEFAILURE { "O Windows não sabe ler este tipo de foto, ou o arquivo está danificado.".into() } else { format!("O arquivo está danificado ou incompleto. ({:#010X})", e.code().0) }
+    if e.code() == WINCODEC_ERR_COMPONENTNOTFOUND || e.code() == WINCODEC_ERR_COMPONENTINITIALIZEFAILURE { tr("O Windows não sabe ler este tipo de foto, ou o arquivo está danificado.").into() } else { format!("{} ({:#010X})", tr("O arquivo está danificado ou incompleto."), e.code().0) }
 }
 fn minis(d: &Dentro) {
     let mut falhas: HashMap<String, u8> = HashMap::new();
