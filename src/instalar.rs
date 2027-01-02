@@ -1,5 +1,6 @@
 //! Como o MacDesk entra e sai do computador. Tudo na conta da pessoa: nao pede administrador. O instalador e o proprio programa, com outro nome.
 //! MACDESK_SETUP_TESTE leva tudo para uma pasta de testes e nao mexe no que esta aberto.
+use crate::idioma::{tr, trf};
 use crate::ajustes::{Ajustes, de_largo, largo};
 use crate::atualizar::{com_calma, por_no_lugar};
 use std::path::{Path, PathBuf};
@@ -18,11 +19,11 @@ pub struct Lugares { pub padrao: PathBuf, mesa: PathBuf, menu: PathBuf, nome: &'
 type Conta<'a> = &'a dyn Fn(f32, &str);
 
 fn conhecida(id: &windows::core::GUID) -> PathBuf { crate::casco::pasta_conhecida(id).map(PathBuf::from).unwrap_or_default() }
-fn io<T>(r: std::io::Result<T>, o_que: &str) -> Result<T, String> { r.map_err(|e| if e.kind() == std::io::ErrorKind::PermissionDenied { format!("{o_que}: o Windows não deixou. Escolha outra pasta.") } else { format!("{o_que}: {e}") }) }
+fn io<T>(r: std::io::Result<T>, o_que: &str) -> Result<T, String> { r.map_err(|e| if e.kind() == std::io::ErrorKind::PermissionDenied { trf("{0}: o Windows não deixou. Escolha outra pasta.", &[o_que]) } else { format!("{o_que}: {e}") }) }
 /// A mesma pasta ou o mesmo arquivo, escrito de qualquer jeito.
 fn igual(a: &Path, b: &Path) -> bool { let l = |p: &Path| std::fs::canonicalize(p).unwrap_or(p.into()).to_string_lossy().replace('/', "\\").trim_end_matches('\\').to_lowercase(); l(a) == l(b) }
 fn texto(chave: &str, nome: &str) -> String { let (mut b, mut n) = ([0u16; 1024], 2048u32); unsafe { if RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(chave), &HSTRING::from(nome), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_err() { return String::new(); } } de_largo(&b) }
-fn por(chave: &str, nome: &str, tipo: REG_VALUE_TYPE, v: &[u8]) -> Result<(), String> { unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(chave), &HSTRING::from(nome), tipo.0, Some(v.as_ptr() as *const _), v.len() as u32).ok().map_err(|e| format!("Registro: {}", e.message())) } }
+fn por(chave: &str, nome: &str, tipo: REG_VALUE_TYPE, v: &[u8]) -> Result<(), String> { unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(chave), &HSTRING::from(nome), tipo.0, Some(v.as_ptr() as *const _), v.len() as u32).ok().map_err(|e| trf("Registro: {0}", &[&e.message()])) } }
 fn letras(t: &str) -> Vec<u8> { largo(t).iter().flat_map(|c| c.to_le_bytes()).collect() }
 /// Uma atualizacao por dentro do programa: Aplicativos instalados mostra a versao certa.
 pub fn contar_versao(pasta: &Path, v: &str) { let c = format!("{TIRAR}MacDesk"); let p = texto(&c, "InstallLocation"); if !p.is_empty() && igual(Path::new(&p), pasta) { let _ = por(&c, "DisplayVersion", REG_SZ, &letras(v)); } }
@@ -55,21 +56,21 @@ impl Lugares {
             let p = OpenProcess(PROCESS_SYNCHRONIZE, false, pid);
             crate::casa::abrir(crate::casa::Pedido::Sair, None);
             let saiu = match p { Ok(p) => { let r = WaitForSingleObject(p, 20000) == WAIT_OBJECT_0; let _ = CloseHandle(p); r } Err(_) => { std::thread::sleep(Duration::from_secs(5)); !IsWindow(Some(h)).as_bool() } };
-            if saiu { Ok(()) } else { Err("O MacDesk ainda está aberto. Tente de novo.".into()) }
+            if saiu { Ok(()) } else { Err(tr("O MacDesk ainda está aberto. Tente de novo.").into()) }
         }
     }
     pub fn instalar(&self, pasta: &Path, atalho: bool, conta: Conta) -> Result<(), String> {
-        conta(0.05, "Fechando o MacDesk…");
+        conta(0.05, tr("Fechando o MacDesk…"));
         self.fechar_app()?;
-        conta(0.4, "Copiando…");
-        let (eu, app) = (io(std::env::current_exe(), "Instalador")?, pasta.join(EXE));
-        io(std::fs::create_dir_all(pasta), "Pasta de instalação")?;
-        if !igual(&eu, &app) { io(std::fs::read(&eu).and_then(|b| por_no_lugar(&app, &b)), "Cópia do programa")?; let _ = std::fs::remove_file(app.with_extension("velho")); }
-        conta(0.7, "Criando os atalhos…");
+        conta(0.4, tr("Copiando…"));
+        let (eu, app) = (io(std::env::current_exe(), tr("Instalador"))?, pasta.join(EXE));
+        io(std::fs::create_dir_all(pasta), tr("Pasta de instalação"))?;
+        if !igual(&eu, &app) { io(std::fs::read(&eu).and_then(|b| por_no_lugar(&app, &b)), tr("Cópia do programa"))?; let _ = std::fs::remove_file(app.with_extension("velho")); }
+        conta(0.7, tr("Criando os atalhos…"));
         criar_atalho(&app, &self.menu.join(LNK))?;
         let mesa = self.mesa.join(LNK);
         if atalho { criar_atalho(&app, &mesa)?; } else if leva_a(&mesa, pasta) { let _ = std::fs::remove_file(&mesa); }
-        conta(0.9, "Registrando no Windows…");
+        conta(0.9, tr("Registrando no Windows…"));
         let c = self.chave();
         let app_t = app.display().to_string();
         for (n, t) in [("DisplayName", "MacDesk".to_string()), ("DisplayVersion", env!("CARGO_PKG_VERSION").into()), ("Publisher", "Andrigo Oliveira".into()), ("DisplayIcon", app_t.clone()), ("InstallLocation", pasta.display().to_string()), ("UninstallString", format!("\"{app_t}\" --remover"))] { por(&c, n, REG_SZ, &letras(&t))?; }
@@ -79,21 +80,21 @@ impl Lugares {
     }
     /// Apaga so o que o instalador pos; os ajustes ficam. Devolve o que sobrou para a pessoa apagar, se sobrou.
     pub fn remover(&self, pasta: &Path, conta: Conta) -> Result<Option<PathBuf>, String> {
-        conta(0.05, "Fechando o MacDesk…");
+        conta(0.05, tr("Fechando o MacDesk…"));
         self.fechar_app()?;
         let (app, mut sobra) = (pasta.join(EXE), None);
-        conta(0.5, "Devolvendo o Windows…");
+        conta(0.5, tr("Devolvendo o Windows…"));
         if !self.teste {
             la_dentro(&app, "--esquecer");
             // Sem o nosso, o Explorer tem de estar la.
             for _ in 0..50 { if crate::sozinho::ha_explorer() { break; } std::thread::sleep(Duration::from_millis(100)); }
             if !crate::sozinho::ha_explorer() { let _ = std::process::Command::new(crate::bar::programas::explorer()).spawn(); }
         }
-        conta(0.8, "Apagando…");
+        conta(0.8, tr("Apagando…"));
         if igual(&std::env::current_exe().unwrap_or_default(), &app) {
             // Aberto, ele nao se apaga, mas muda de lugar: vai para os temporarios. Em outro disco, nem isso.
             if std::fs::rename(&app, std::env::temp_dir().join(format!("MacDesk-removido-{}.exe", std::process::id()))).is_err() { sobra = Some(app.clone()); }
-        } else if app.exists() { io(com_calma(|| std::fs::remove_file(&app)), "O programa não saiu")?; }
+        } else if app.exists() { io(com_calma(|| std::fs::remove_file(&app)), tr("O programa não saiu"))?; }
         for f in ["novo", "velho"] { let _ = std::fs::remove_file(app.with_extension(f)); }
         for l in [self.menu.join(LNK), self.mesa.join(LNK)] { if leva_a(&l, pasta) { let _ = std::fs::remove_file(l); } }
         unsafe { let _ = RegDeleteKeyW(HKEY_CURRENT_USER, &HSTRING::from(self.chave())); }
@@ -106,7 +107,7 @@ impl Lugares {
 fn leva_a(lnk: &Path, pasta: &Path) -> bool { crate::task::inicio::atalho(&lnk.to_string_lossy()).is_some_and(|a| Path::new(&a).parent().is_some_and(|p| igual(p, pasta))) }
 fn criar_atalho(app: &Path, onde: &Path) -> Result<(), String> {
     let r: windows::core::Result<()> = unsafe { (|| { let l: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?; l.SetPath(&HSTRING::from(app))?; l.cast::<IPersistFile>()?.Save(&HSTRING::from(onde), true) })() };
-    r.map_err(|e| format!("Atalho: {}", e.message()))
+    r.map_err(|e| trf("Atalho: {0}", &[&e.message()]))
 }
 /// A janela do Windows para escolher pasta: a nossa ainda nao mora neste computador.
 pub fn escolher_pasta(dono: HWND) -> Option<PathBuf> {

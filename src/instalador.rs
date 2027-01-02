@@ -1,4 +1,5 @@
 //! A janela do instalador, no jeito dos outros apps: inicio, opcoes e progresso.
+use crate::idioma::{tr, trf};
 use crate::central::{self, cartao, tema};
 use crate::instalar::*;
 use crate::snap::peca::{self, *};
@@ -34,7 +35,7 @@ impl Instalador {
             A::Atalho => self.atalho ^= true,
             A::Pasta => { let h = j.0; peca::adiar(move || if let Some(p) = peca::modal(|| escolher_pasta(Jan(h).h())) { *ESCOLHIDA.lock().unwrap() = Some(p); Jan(h).avisar(CHEGA); }) }
             A::Ir => {
-                (self.feito, self.texto, self.erro, self.pagina) = (0.0, "Começando…".into(), None, Pagina::Fazendo);
+                (self.feito, self.texto, self.erro, self.pagina) = (0.0, tr("Começando…").into(), None, Pagina::Fazendo);
                 let (l, p, atalho, tira) = (self.lugares.clone(), self.pasta.clone(), self.atalho, self.tirando);
                 j.tempo(CHEGA, 60);
                 crate::casco::em_outra_linha(move || {
@@ -64,30 +65,30 @@ impl Peca for Instalador {
         let mut v: Vec<(Area, A, &'static str)> = vec![];
         let mut botao = |a: Area, s: &str, forte: bool, q: A| { pilula(d, &t, a, s, forte.then_some(t.destaque), sobre == Some(q), true); v.push((a, q, "")); };
         let linha = |s: &str, y: f32, tam: f32, forte: bool, c: Tinta| d.texto(s, area(30.0, y, LARGO - 60.0, tam * 1.5), tam, forte, Lado::Meio, c);
-        let acao = if tira { "Desinstalar" } else if tem { "Atualizar" } else { "Instalar" };
+        let acao = if tira { tr("Desinstalar") } else if tem { tr("Atualizar") } else { tr("Instalar") };
         match self.pagina {
             Pagina::Inicio => {
                 linha("MacDesk", 176.0, 32.0, true, t.texto);
-                linha(concat!("Versão ", env!("CARGO_PKG_VERSION")), 226.0, 13.0, false, t.fraco);
-                if tem { botao(area(meio - 162.0, 292.0, 156.0, 36.0), "Desinstalar", false, A::Remover); botao(area(meio + 6.0, 292.0, 156.0, 36.0), "Atualizar", true, A::Instalar); } else { botao(area(meio - 78.0, 292.0, 156.0, 36.0), "Instalar", true, A::Instalar); }
+                linha(&trf("Versão {0}", &[env!("CARGO_PKG_VERSION")]), 226.0, 13.0, false, t.fraco);
+                if tem { botao(area(meio - 162.0, 292.0, 156.0, 36.0), tr("Desinstalar"), false, A::Remover); botao(area(meio + 6.0, 292.0, 156.0, 36.0), tr("Atualizar"), true, A::Instalar); } else { botao(area(meio - 78.0, 292.0, 156.0, 36.0), tr("Instalar"), true, A::Instalar); }
             }
             Pagina::Opcoes => {
                 let (x, w) = (46.0, LARGO - 92.0);
-                d.texto(if tira { "Desinstalar o MacDesk" } else if tem { "Atualizar o MacDesk" } else { "Instalar o MacDesk" }, area(x, 40.0, w, 34.0), 24.0, true, Lado::Esq, t.texto);
-                d.texto(if tira { "O Windows volta a ser como era. Seus ajustes ficam guardados." } else { "Barra, dock, arquivos e área de trabalho em um programa só." }, area(x, 76.0, w, 22.0), 13.5, false, Lado::Esq, t.fraco);
+                d.texto(if tira { tr("Desinstalar o MacDesk") } else if tem { tr("Atualizar o MacDesk") } else { tr("Instalar o MacDesk") }, area(x, 40.0, w, 34.0), 24.0, true, Lado::Esq, t.texto);
+                d.texto(if tira { tr("O Windows volta a ser como era. Seus ajustes ficam guardados.") } else { tr("Barra, dock, arquivos e área de trabalho em um programa só.") }, area(x, 76.0, w, 22.0), 13.5, false, Lado::Esq, t.fraco);
                 let c = area(x, 120.0, w, 62.0);
                 cartao(d, &t, c);
                 let muda = !tira && !tem;
-                d.texto("Pasta", area(x + 16.0, 130.0, 200.0, 20.0), 13.5, false, Lado::Esq, t.texto);
+                d.texto(tr("Pasta"), area(x + 16.0, 130.0, 200.0, 20.0), 13.5, false, Lado::Esq, t.texto);
                 d.texto(&self.pasta.to_string_lossy(), area(x + 16.0, 151.0, w - if muda { 150.0 } else { 32.0 }, 18.0), 12.0, false, Lado::Esq, t.fraco);
-                if muda { botao(area(x + w - 112.0, 136.0, 96.0, 30.0), "Alterar…", false, A::Pasta); }
-                if !tira { let c = area(x, 194.0, w, 46.0); cartao(d, &t, c); d.texto("Atalho na área de trabalho", area(x + 16.0, 194.0, w - 90.0, 46.0), 13.5, false, Lado::Esq, t.texto); chave(d, &t, area(x + w - 54.0, 206.0, 38.0, 22.0), self.atalho); }
-                botao(area(x, 394.0, 120.0, 36.0), "Voltar", false, A::Voltar);
+                if muda { botao(area(x + w - 112.0, 136.0, 96.0, 30.0), tr("Alterar…"), false, A::Pasta); }
+                if !tira { let c = area(x, 194.0, w, 46.0); cartao(d, &t, c); d.texto(tr("Atalho na área de trabalho"), area(x + 16.0, 194.0, w - 90.0, 46.0), 13.5, false, Lado::Esq, t.texto); chave(d, &t, area(x + w - 54.0, 206.0, 38.0, 22.0), self.atalho); }
+                botao(area(x, 394.0, 120.0, 36.0), tr("Voltar"), false, A::Voltar);
                 botao(area(x + w - 156.0, 394.0, 156.0, 36.0), acao, true, A::Ir);
                 if !tira { v.push((area(x, 194.0, w, 46.0), A::Atalho, "")); }
             }
             Pagina::Fazendo => {
-                linha(if tira { "Desinstalando" } else if tem { "Atualizando" } else { "Instalando" }, 196.0, 24.0, true, t.texto);
+                linha(if tira { tr("Desinstalando") } else if tem { tr("Atualizando") } else { tr("Instalando") }, 196.0, 24.0, true, t.texto);
                 linha(&self.texto, 234.0, 13.5, false, t.fraco);
                 let b = area(meio - 190.0, 278.0, 380.0, 6.0);
                 d.cheio(b, 3.0, t.trilho);
@@ -95,11 +96,11 @@ impl Peca for Instalador {
             }
             Pagina::Fim => {
                 let falhou = self.erro.is_some();
-                linha(if falhou { "Não deu certo" } else if tira { "MacDesk desinstalado" } else { "Tudo pronto" }, 200.0, 24.0, true, t.texto);
-                let s = self.erro.clone().or_else(|| self.sobra.as_ref().map(|s| format!("Falta só apagar este arquivo: {}", s.display())));
+                linha(if falhou { tr("Não deu certo") } else if tira { tr("MacDesk desinstalado") } else { tr("Tudo pronto") }, 200.0, 24.0, true, t.texto);
+                let s = self.erro.clone().or_else(|| self.sobra.as_ref().map(|s| trf("Falta só apagar este arquivo: {0}", &[&s.display().to_string()])));
                 if let Some(s) = s { for (i, l) in d.quebrar_em(&s, LARGO - 120.0, 13.5, 3).iter().enumerate() { linha(l, 242.0 + i as f32 * 20.0, 13.5, false, t.fraco); } }
-                if tira && !falhou { botao(area(meio - 78.0, 394.0, 156.0, 36.0), "Fechar", true, A::Fechar); }
-                else { botao(area(meio - 162.0, 394.0, 156.0, 36.0), "Fechar", false, A::Fechar); if falhou { botao(area(meio + 6.0, 394.0, 156.0, 36.0), "Voltar", true, A::Voltar); } else { botao(area(meio + 6.0, 394.0, 156.0, 36.0), "Abrir o MacDesk", true, A::Abrir); } }
+                if tira && !falhou { botao(area(meio - 78.0, 394.0, 156.0, 36.0), tr("Fechar"), true, A::Fechar); }
+                else { botao(area(meio - 162.0, 394.0, 156.0, 36.0), tr("Fechar"), false, A::Fechar); if falhou { botao(area(meio + 6.0, 394.0, 156.0, 36.0), tr("Voltar"), true, A::Voltar); } else { botao(area(meio + 6.0, 394.0, 156.0, 36.0), tr("Abrir o MacDesk"), true, A::Abrir); } }
             }
         }
         if let Some(a) = self.foco.and_then(|f| v.iter().find(|b| b.1 == f)).map(|b| b.0) { d.contorno(a.folga(3.0), a.h.min(36.0) / 2.0 + 3.0, t.destaque, 2.0); }
@@ -143,7 +144,7 @@ pub fn abrir(tirar: bool) {
         let b = GetSystemMetricsForDpi(SM_CXFRAME, d) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, d);
         let (l, a) = ((LARGO * m.k) as i32 + b * 2, (ALTO * m.k) as i32 + b);
         let (x, y) = tomada::no_meio(m.livre, l, a, 0);
-        let Ok(j) = peca::abrir(Molde { titulo: "Instalador do MacDesk".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Instalador::novo(tirar)) else { return };
+        let Ok(j) = peca::abrir(Molde { titulo: tr("Instalador do MacDesk").into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Instalador::novo(tirar)) else { return };
         drenar();
         j.mostrar(true);
         let mut m = MSG::default();
@@ -156,8 +157,8 @@ pub fn fotos(pasta: &str) {
         crate::ajustes::TOM.store(claro, std::sync::atomic::Ordering::SeqCst);
         for (n, p, tira) in [("inicio", Pagina::Inicio, false), ("opcoes", Pagina::Opcoes, false), ("remover", Pagina::Opcoes, true), ("fazendo", Pagina::Fazendo, false), ("fim", Pagina::Fim, false), ("erro", Pagina::Fim, false)] {
             let mut i = Instalador::novo(false);
-            (i.pagina, i.tirando, i.instalado, i.pasta, i.feito, i.texto) = (p, tira, tira, r"C:\Users\Pessoa\AppData\Local\Programs\MacDesk".into(), 0.4, "Copiando…".into());
-            if n == "erro" { i.erro = Some("O MacDesk ainda está aberto. Tente de novo.".into()); }
+            (i.pagina, i.tirando, i.instalado, i.pasta, i.feito, i.texto) = (p, tira, tira, r"C:\Users\Pessoa\AppData\Local\Programs\MacDesk".into(), 0.4, tr("Copiando…").into());
+            if n == "erro" { i.erro = Some(tr("O MacDesk ainda está aberto. Tente de novo.").into()); }
             let _ = foto(&format!("{pasta}\\instalador-{n}-{tom}.bmp"), &mut i, LARGO, ALTO, 1.5, if claro == 1 { 0xFFEBEBEE } else { 0xFF252527 });
         }
     }

@@ -1,4 +1,5 @@
 //! O que so o Windows sabe fazer com arquivos: icones, miniaturas, menu dos programas, arrastar, copiar, renomear e a Lixeira.
+use crate::idioma::{tr, trf};
 use crate::ajustes::largo;
 use crate::itens::LIXEIRA;
 use crate::tela::quadro;
@@ -214,7 +215,7 @@ fn sem_destino(c: &str) -> bool {
 /// O que fazer quando o Windows nao abriu.
 #[derive(PartialEq, Debug)]
 enum Falha { Nada, NoView, AbrirCom, /** O texto do aviso e se vale oferecer outro programa. */ Dizer(String, bool) }
-pub fn nao_abriu(nome: &str) -> String { format!("Não foi possível abrir “{}”", crate::aviso::encurtar(nome)) }
+pub fn nao_abriu(nome: &str) -> String { trf("Não foi possível abrir “{0}”", &[&crate::aviso::encurtar(nome)]) }
 /// https:, shell:, ms-settings:. Uma letra so e um disco.
 fn e_endereco(c: &str) -> bool { c.find(':').is_some_and(|i| i > 1 && c[..i].chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))) }
 /// `alvo`: o que um atalho abre ou, sem atalho, o proprio caminho. Os dois ultimos: se cada um existe.
@@ -224,19 +225,19 @@ fn entender_falha(erro: WIN32_ERROR, mensagem: &str, c: &str, alvo: &str, ha: bo
     // Para um atalho sem destino o Windows tambem diz "cancelado".
     if erro == ERROR_CANCELLED && (c == alvo || ha_alvo || !ha) { return Falha::Nada; }
     if e_endereco(c) {
-        if c.to_ascii_lowercase().starts_with("shell:appsfolder") && sem_ele { return dizer("O aplicativo não está mais instalado."); }
-        if sem_ele || erro == ERROR_NO_ASSOCIATION { return dizer("Nenhum programa instalado abre este endereço."); }
+        if c.to_ascii_lowercase().starts_with("shell:appsfolder") && sem_ele { return dizer(tr("O aplicativo não está mais instalado.")); }
+        if sem_ele || erro == ERROR_NO_ASSOCIATION { return dizer(tr("Nenhum programa instalado abre este endereço.")); }
     } else {
-        if !ha { return dizer("O arquivo foi movido, renomeado ou apagado."); }
-        if !ha_alvo { return dizer("O arquivo deste atalho foi movido, renomeado ou apagado."); }
+        if !ha { return dizer(tr("O arquivo foi movido, renomeado ou apagado.")); }
+        if !ha_alvo { return dizer(tr("O arquivo deste atalho foi movido, renomeado ou apagado.")); }
     }
-    if erro == ERROR_ACCESS_DENIED { return dizer("Você não tem permissão para abrir este arquivo."); }
+    if erro == ERROR_ACCESS_DENIED { return dizer(tr("Você não tem permissão para abrir este arquivo.")); }
     let ext = Path::new(alvo).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let documento = !e_endereco(c) && !["exe", "com", "bat", "cmd", "msi", "scr", "lnk", "url"].contains(&ext.as_str()) && !Path::new(alvo).is_dir();
     // O arquivo esta la: o que o Windows nao achou e o programa dele.
     if documento && (sem_ele || erro == ERROR_NO_ASSOCIATION) { return if crate::view::arquivos::serve(alvo) { Falha::NoView } else { Falha::AbrirCom }; }
-    let m = mensagem.split_whitespace().collect::<Vec<_>>().join(" ").replace("%1", &format!("“{}”", crate::aviso::encurtar(&crate::obra::nome(alvo))));
-    Falha::Dizer(if m.is_empty() { "O Windows não informou o motivo.".into() } else { m }, documento)
+    let m = mensagem.split_whitespace().collect::<Vec<_>>().join(" ").replace("%1", &trf("“{0}”", &[&crate::aviso::encurtar(&crate::obra::nome(alvo))]));
+    Falha::Dizer(if m.is_empty() { tr("O Windows não informou o motivo.").into() } else { m }, documento)
 }
 /// Para um nome solto, como "taskmgr", ou um verbo: o que o Windows disse, no nosso aviso.
 pub fn avisar_falha(c: &str, e: &windows::core::Error) {
@@ -255,7 +256,7 @@ fn falhou(c: &str, e: &windows::core::Error) {
         Falha::Dizer(t, outro) => {
             let nome = if e_endereco(c) { nome_de(c).unwrap_or_else(|| c.into()) } else { crate::obra::nome(c) };
             let mut b = vec![crate::aviso::fecha("OK")];
-            if outro { b.push(crate::aviso::faz("Abrir com…", move || abrir_com(&alvo))); }
+            if outro { b.push(crate::aviso::faz(tr("Abrir com…"), move || abrir_com(&alvo))); }
             crate::aviso::mostrar(&nao_abriu(&nome), &t, b);
         }
     }

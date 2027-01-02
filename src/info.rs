@@ -1,4 +1,5 @@
 //! A janela de Propriedades, no nosso desenho. Ler um arquivo pode demorar (rede, pasta enorme): tudo vem de outra linha e a janela se completa aos poucos.
+use crate::idioma::{tr, trf};
 use crate::ajustes::{TESTE, de_largo, largo, tema_claro};
 use crate::casco;
 use crate::itens::LIXEIRA;
@@ -47,39 +48,42 @@ pub struct Dados { nome: String, resumo: String, quadros: Vec<Quadro>, chaves: V
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 struct Soma { bytes: u64, disco: u64, arquivos: u64, pastas: u64, negadas: u64 }
 
-fn milhar(n: u64) -> String { let t = n.to_string(); let mut r = String::new(); for (i, c) in t.chars().enumerate() { if i > 0 && (t.len() - i) % 3 == 0 { r.push('.'); } r.push(c); } r }
+/// O que separa os milhares e os centavos: cada lingua escreve "1.234,5" do seu jeito.
+fn sinais() -> (char, char) { let mut c = tr("1.234,5").chars(); (c.nth(1).unwrap_or('.'), c.nth(3).unwrap_or(',')) }
+fn milhar(n: u64) -> String { let t = n.to_string(); let mut r = String::new(); for (i, c) in t.chars().enumerate() { if i > 0 && (t.len() - i) % 3 == 0 { r.push(sinais().0); } r.push(c); } r }
 pub fn curto(n: u64) -> String {
-    if n < 1024 { return format!("{n} byte{}", if n == 1 { "" } else { "s" }); }
+    if n < 1024 { return trf(if n == 1 { "{0} byte" } else { "{0} bytes" }, &[&n.to_string()]); }
     let (mut v, mut u) = (n as f64, 0);
     while v >= 1023.95 && u < 5 { v /= 1024.0; u += 1; }
-    format!("{} {}", if v >= 100.0 { format!("{v:.0}") } else { format!("{v:.1}").trim_end_matches(".0").replace('.', ",") }, ["", "KB", "MB", "GB", "TB", "PB"][u])
+    format!("{} {}", if v >= 100.0 { format!("{v:.0}") } else { format!("{v:.1}").trim_end_matches(".0").replace('.', &sinais().1.to_string()) }, tr(["", "KB", "MB", "GB", "TB", "PB"][u]))
 }
-fn tamanho(n: u64) -> String { if n < 1024 { curto(n) } else { format!("{} ({} bytes)", curto(n), milhar(n)) } }
-pub fn quantos(n: u64, um: &str, varios: &str) -> String { format!("{} {}", milhar(n), if n == 1 { um } else { varios }) }
-fn conteudo(s: &Soma) -> String { format!("{}, {}", quantos(s.arquivos, "arquivo", "arquivos"), quantos(s.pastas, "pasta", "pastas")) }
+fn tamanho(n: u64) -> String { if n < 1024 { curto(n) } else { trf("{0} ({1} bytes)", &[&curto(n), &milhar(n)]) } }
+/// Os textos ja traduzidos, com {0} onde entra o numero; sem {0}, ele vem na frente.
+pub fn quantos(n: u64, um: &str, varios: &str) -> String { let t = if n == 1 { um } else { varios }; if t.contains("{0}") { t.replace("{0}", &milhar(n)) } else { format!("{} {t}", milhar(n)) } }
+fn conteudo(s: &Soma) -> String { format!("{}, {}", quantos(s.arquivos, tr("{0} arquivo"), tr("{0} arquivos")), quantos(s.pastas, tr("{0} pasta"), tr("{0} pastas"))) }
 /// "30/12/2026 22:15", para onde ha pouco lugar.
 pub fn data_curta(t: u64) -> Option<String> {
     unsafe {
         let (mut s, mut l) = (SYSTEMTIME::default(), SYSTEMTIME::default());
         FileTimeToSystemTime(&FILETIME { dwLowDateTime: t as u32, dwHighDateTime: (t >> 32) as u32 }, &mut s).ok()?;
         SystemTimeToTzSpecificLocalTime(None, &s, &mut l).ok()?;
-        Some(format!("{:02}/{:02}/{} {:02}:{:02}", l.wDay, l.wMonth, l.wYear, l.wHour, l.wMinute))
+        Some(trf("{0}/{1}/{2} {3}", &[&format!("{:02}", l.wDay), &format!("{:02}", l.wMonth), &l.wYear.to_string(), &format!("{:02}:{:02}", l.wHour, l.wMinute)]))
     }
 }
 pub fn data(t: u64) -> Option<String> {
     if t == 0 { return None; }
-    const MESES: [&str; 12] = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    const MESES: [&str; 12] = ["{0} de janeiro de {1}, {2}", "{0} de fevereiro de {1}, {2}", "{0} de março de {1}, {2}", "{0} de abril de {1}, {2}", "{0} de maio de {1}, {2}", "{0} de junho de {1}, {2}", "{0} de julho de {1}, {2}", "{0} de agosto de {1}, {2}", "{0} de setembro de {1}, {2}", "{0} de outubro de {1}, {2}", "{0} de novembro de {1}, {2}", "{0} de dezembro de {1}, {2}"];
     unsafe {
         let (mut s, mut l) = (SYSTEMTIME::default(), SYSTEMTIME::default());
         FileTimeToSystemTime(&FILETIME { dwLowDateTime: t as u32, dwHighDateTime: (t >> 32) as u32 }, &mut s).ok()?;
         SystemTimeToTzSpecificLocalTime(None, &s, &mut l).ok()?;
-        Some(format!("{} de {} de {}, {:02}:{:02}", l.wDay, MESES.get(l.wMonth as usize - 1)?, l.wYear, l.wHour, l.wMinute))
+        Some(trf(*MESES.get(l.wMonth as usize - 1)?, &[&l.wDay.to_string(), &l.wYear.to_string(), &format!("{:02}:{:02}", l.wHour, l.wMinute)]))
     }
 }
 fn tipo_de(c: &str) -> String {
     let t = tipo_do_windows(c);
     // Alguns programas deixam ali o nome interno deles, como "Adobe.Algo.Generic".
-    if t.contains('.') && !t.contains(' ') || t.is_empty() { Path::new(c).extension().map_or("Arquivo".into(), |e| format!("Arquivo {}", e.to_string_lossy().to_uppercase())) } else { t }
+    if t.contains('.') && !t.contains(' ') || t.is_empty() { Path::new(c).extension().map_or(tr("Arquivo").into(), |e| trf("Arquivo {0}", &[&e.to_string_lossy().to_uppercase()])) } else { t }
 }
 fn tipo_do_windows(c: &str) -> String { unsafe { let mut i = SHFILEINFOW::default(); SHGetFileInfoW(&HSTRING::from(c), Default::default(), Some(&mut i), size_of::<SHFILEINFOW>() as u32, SHGFI_TYPENAME); de_largo(&i.szTypeName) } }
 fn abre_com(ext: &str) -> Option<String> {
@@ -127,7 +131,7 @@ fn detalhes(c: &str) -> Vec<(String, String)> {
         CoTaskMemFree(Some(p.0 as *const _));
         // O Windows poe marcas invisiveis de direcao em volta das datas e medidas.
         let t: String = t?.chars().filter(|c| !matches!(*c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}')).collect();
-        (!t.trim().is_empty()).then(|| (nosso.to_string(), t.trim().to_string()))
+        (!t.trim().is_empty()).then(|| (tr(*nosso).to_string(), t.trim().to_string()))
     }).collect()
 }
 
@@ -163,7 +167,7 @@ fn acesso(c: &str) -> Vec<(String, String)> {
             match v.iter_mut().find(|x| x.0 == nome && x.2 == nega) { Some(x) => x.1 |= a.Mask, None => v.push((nome, a.Mask, nega)) }
         }
         LocalFree(Some(HLOCAL(s.0)));
-        v.into_iter().map(|(n, m, nega)| (n, if nega { format!("Negado: {}", direito(m).to_lowercase()) } else { direito(m).into() })).collect()
+        v.into_iter().map(|(n, m, nega)| (n, if nega { trf("Negado: {0}", &[&tr(direito(m)).to_lowercase()]) } else { tr(direito(m)).into() })).collect()
     }
 }
 
@@ -198,9 +202,9 @@ fn na_soma(d: &mut Dados, s: &Soma, fim: bool) {
     let mais = if fim { "" } else { "…" };
     let Some(q) = d.quadros.first_mut() else { return };
     for (nome, v) in q.linhas.iter_mut() {
-        match nome.as_str() { "Tamanho" => *v = tamanho(s.bytes) + mais, "Em disco" => *v = tamanho(s.disco) + mais, "Contém" => *v = conteudo(s) + mais, _ => {} }
+        if *nome == tr("Tamanho") { *v = tamanho(s.bytes) + mais; } else if *nome == tr("Em disco") { *v = tamanho(s.disco) + mais; } else if *nome == tr("Contém") { *v = conteudo(s) + mais; }
     }
-    if fim && s.negadas > 0 { q.linhas.push(("Sem acesso".into(), quantos(s.negadas, "pasta não pôde ser lida", "pastas não puderam ser lidas"))); }
+    if fim && s.negadas > 0 { q.linhas.push((tr("Sem acesso").into(), quantos(s.negadas, tr("{0} pasta não pôde ser lida"), tr("{0} pastas não puderam ser lidas")))); }
     d.resumo = format!("{} · {}{mais}", d.resumo.split(" · ").next().unwrap_or(""), curto(s.bytes));
 }
 
@@ -210,16 +214,16 @@ pub fn do_registro(chave: &str, nome: &str) -> Option<String> {
 }
 pub fn do_computador() -> Vec<(String, String)> {
     const NT: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
-    let mut l = vec![("Nome".to_string(), std::env::var("COMPUTERNAME").unwrap_or_default())];
+    let mut l = vec![(tr("Nome").to_string(), std::env::var("COMPUTERNAME").unwrap_or_default())];
     let build = do_registro(NT, "CurrentBuild").unwrap_or_default();
     // O registro do Windows 11 ainda diz "Windows 10".
     let nome = do_registro(NT, "ProductName").unwrap_or_else(|| "Windows".into());
     let nome = if build.parse::<u32>().is_ok_and(|b| b >= 22000) { nome.replace("Windows 10", "Windows 11") } else { nome };
-    l.push(("Sistema".into(), format!("{nome} {}", do_registro(NT, "DisplayVersion").unwrap_or_default()).trim().into()));
-    l.push(("Compilação".into(), build));
-    if let Some(p) = do_registro(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString") { l.push(("Processador".into(), p)); }
+    l.push((tr("Sistema").into(), format!("{nome} {}", do_registro(NT, "DisplayVersion").unwrap_or_default()).trim().into()));
+    l.push((tr("Compilação").into(), build));
+    if let Some(p) = do_registro(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString") { l.push((tr("Processador").into(), p)); }
     let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
-    if unsafe { GlobalMemoryStatusEx(&mut m) }.is_ok() { l.push(("Memória".into(), format!("{} ({}% em uso)", curto(m.ullTotalPhys), m.dwMemoryLoad))); }
+    if unsafe { GlobalMemoryStatusEx(&mut m) }.is_ok() { l.push((tr("Memória").into(), trf("{0} ({1}% em uso)", &[&curto(m.ullTotalPhys), &m.dwMemoryLoad.to_string()]))); }
     l
 }
 
@@ -237,56 +241,56 @@ pub fn ler(caminhos: &[String]) -> Dados {
         d.nome = if um.starts_with("::") { casco::nome_de(um).unwrap_or_default() } else { p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| um.clone()) };
         if matches!(ext.as_str(), ".lnk" | ".url") && !um.starts_with("::") { d.nome.truncate(d.nome.len() - 4); }
         let Some((c, m)) = ms.first() else {
-            d.resumo = "Item do sistema".into();
+            d.resumo = tr("Item do sistema").into();
             if um.eq_ignore_ascii_case(LIXEIRA) {
                 let mut i = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
                 let _ = unsafe { SHQueryRecycleBinW(None, &mut i) };
-                d.resumo = if i.i64NumItems == 0 { "Vazia".into() } else { quantos(i.i64NumItems as u64, "item", "itens") };
-                d.quadros.push(geral(vec![l("Itens", milhar(i.i64NumItems as u64)), l("Tamanho", tamanho(i.i64Size as u64))]));
+                d.resumo = if i.i64NumItems == 0 { tr("Vazia").into() } else { quantos(i.i64NumItems as u64, tr("{0} item"), tr("{0} itens")) };
+                d.quadros.push(geral(vec![l(tr("Itens"), milhar(i.i64NumItems as u64)), l(tr("Tamanho"), tamanho(i.i64Size as u64))]));
             } else if um.eq_ignore_ascii_case(COMPUTADOR) { d.quadros.push(geral(do_computador())); }
-            else if !um.starts_with("::") { d.resumo = "Não encontrado".into(); }
+            else if !um.starts_with("::") { d.resumo = tr("Não encontrado").into(); }
             return d;
         };
         let (pasta, a) = (m.is_dir(), m.file_attributes());
         let tipo = tipo_de(c);
         d.resumo = if pasta { tipo.clone() } else { format!("{tipo} · {}", curto(m.len())) };
         d.somar = pasta;
-        let mut v = vec![l("Tipo", if ext.is_empty() || pasta { tipo } else { format!("{tipo} ({ext})") })];
-        let espera = || "Calculando…".to_string();
-        v.push(l("Tamanho", if pasta { espera() } else { tamanho(m.len()) }));
-        v.push(l("Em disco", if pasta { espera() } else { tamanho(no_disco(Path::new(c), m, do_bloco(c))) }));
-        if pasta { v.push(l("Contém", espera())); }
+        let mut v = vec![l(tr("Tipo"), if ext.is_empty() || pasta { tipo } else { format!("{tipo} ({ext})") })];
+        let espera = || tr("Calculando…").to_string();
+        v.push(l(tr("Tamanho"), if pasta { espera() } else { tamanho(m.len()) }));
+        v.push(l(tr("Em disco"), if pasta { espera() } else { tamanho(no_disco(Path::new(c), m, do_bloco(c))) }));
+        if pasta { v.push(l(tr("Contém"), espera())); }
         let mae = Path::new(c).parent().map(|p| p.display().to_string());
-        if let Some(p) = &mae { v.push(l("Onde", p.clone())); }
-        for (nome, t) in [("Criado", m.creation_time()), ("Modificado", m.last_write_time()), ("Aberto", m.last_access_time())] { if let Some(t) = data(t) { v.push(l(nome, t)); } }
-        if !pasta && !matches!(ext.as_str(), "" | ".lnk" | ".url" | ".exe") { if let Some(n) = abre_com(&ext) { v.push(l("Abre com", n)); } }
+        if let Some(p) = &mae { v.push(l(tr("Onde"), p.clone())); }
+        for (nome, t) in [(tr("Criado"), m.creation_time()), (tr("Modificado"), m.last_write_time()), (tr("Aberto"), m.last_access_time())] { if let Some(t) = data(t) { v.push(l(nome, t)); } }
+        if !pasta && !matches!(ext.as_str(), "" | ".lnk" | ".url" | ".exe") { if let Some(n) = abre_com(&ext) { v.push(l(tr("Abre com"), n)); } }
         d.pasta = mae.map(|p| ("Abrir a pasta", p));
         d.quadros.push(geral(v));
         if ext == ".lnk" { if let Some((destino, junto)) = do_atalho(c) {
             let mut v = vec![];
-            if !destino.is_empty() { v.push(l("Destino", destino.clone())); if !Path::new(&destino).exists() { v.push(l("Situação", "O destino não existe mais".into())); } }
-            if !junto.is_empty() { v.push(l("Argumentos", junto)); }
+            if !destino.is_empty() { v.push(l(tr("Destino"), destino.clone())); if !Path::new(&destino).exists() { v.push(l(tr("Situação"), tr("O destino não existe mais").into())); } }
+            if !junto.is_empty() { v.push(l(tr("Argumentos"), junto)); }
             if let Some(p) = Path::new(&destino).parent().filter(|p| p.is_dir()) { d.pasta = Some(("Abrir a pasta do destino", p.display().to_string())); }
             if !v.is_empty() { d.quadros.push(Quadro { titulo: "Atalho", linhas: v, fechado: false }); }
         } }
-        if ext == ".url" { if let Some(u) = do_endereco(c) { d.quadros.push(Quadro { titulo: "Atalho", linhas: vec![l("Endereço", u)], fechado: false }); } }
+        if ext == ".url" { if let Some(u) = do_endereco(c) { d.quadros.push(Quadro { titulo: "Atalho", linhas: vec![l(tr("Endereço"), u)], fechado: false }); } }
         if !pasta && ext != ".lnk" && a & NUVEM == 0 { let v = detalhes(c); if !v.is_empty() { d.quadros.push(Quadro { titulo: "Detalhes", linhas: v, fechado: false }); } }
         let v = acesso(c);
         if !v.is_empty() { d.quadros.push(Quadro { titulo: "Quem tem acesso", linhas: v, fechado: true }); }
         d.bloqueado = !pasta && std::fs::metadata(format!("{c}:Zone.Identifier")).is_ok() && std::fs::read_to_string(format!("{c}:Zone.Identifier")).is_ok_and(|t| t.lines().any(|l| matches!(l.trim(), "ZoneId=3" | "ZoneId=4")));
     } else {
         let pastas = ms.iter().filter(|m| m.1.is_dir()).count() as u64;
-        d.nome = quantos(caminhos.len() as u64, "item", "itens");
+        d.nome = quantos(caminhos.len() as u64, tr("{0} item"), tr("{0} itens"));
         d.somar = true;
         let mut tipos: Vec<String> = ms.iter().map(|m| tipo_de(&m.0)).collect();
         tipos.sort();
         tipos.dedup();
-        d.resumo = if tipos.len() == 1 { tipos.remove(0) } else if pastas == 0 { "Vários tipos de arquivo".into() } else { "Arquivos e pastas".into() };
-        let mut v = vec![l("Tamanho", "Calculando…".into()), l("Em disco", "Calculando…".into()), l("Contém", "Calculando…".into())];
+        d.resumo = if tipos.len() == 1 { tipos.remove(0) } else if pastas == 0 { tr("Vários tipos de arquivo").into() } else { tr("Arquivos e pastas").into() };
+        let mut v = vec![l(tr("Tamanho"), tr("Calculando…").into()), l(tr("Em disco"), tr("Calculando…").into()), l(tr("Contém"), tr("Calculando…").into())];
         let mut maes: Vec<String> = d.reais.iter().filter_map(|c| Some(Path::new(c).parent()?.display().to_string())).collect();
         maes.sort();
         maes.dedup();
-        if maes.len() == 1 { v.push(l("Onde", maes[0].clone())); d.pasta = Some(("Abrir a pasta", maes.remove(0))); } else { v.push(l("Onde", "Em mais de uma pasta".into())); }
+        if maes.len() == 1 { v.push(l(tr("Onde"), maes[0].clone())); d.pasta = Some(("Abrir a pasta", maes.remove(0))); } else { v.push(l(tr("Onde"), tr("Em mais de uma pasta").into())); }
         d.quadros.push(geral(v));
     }
     d.chaves = chaves(&ms);
@@ -363,7 +367,7 @@ fn montar_ate(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
         if n > 0 {
             let a = area(cx, y, cw, 24.0);
             let e = em(&Toque::Dobrar(n));
-            if pinta { d.simbolo(if g.fechado { "\u{E76C}" } else { "\u{E70D}" }, area(a.x + 6.0, a.y, 12.0, a.h), 8.0, if e { t.texto } else { t.fraco }); d.texto(g.titulo, area(a.x + 24.0, a.y, a.w - 24.0, a.h), 12.0, true, Lado::Esq, if e { t.texto } else { t.fraco }); }
+            if pinta { d.simbolo(if g.fechado { "\u{E76C}" } else { "\u{E70D}" }, area(a.x + 6.0, a.y, 12.0, a.h), 8.0, if e { t.texto } else { t.fraco }); d.texto(tr(g.titulo), area(a.x + 24.0, a.y, a.w - 24.0, a.h), 12.0, true, Lado::Esq, if e { t.texto } else { t.fraco }); }
             r.push((a, Toque::Dobrar(n)));
             y += 26.0;
         }
@@ -380,7 +384,7 @@ fn montar_ate(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
             if pinta {
                 if em(&q) { d.cheio(a, 10.0, t.sobre); } else if i > 0 { d.linha(a.x + 12.0, a.y, a.w - 24.0, t.sobre); }
                 d.texto(&l.0, area(a.x + 12.0, a.y + 6.0, maior + 4.0, 17.0), LETRA, false, Lado::Esq, t.fraco);
-                if v.copiado == Some((n, i)) { d.texto("Copiado", area(a.x + a.w - 12.0 - vw, a.y, vw, a.h), LETRA, true, Lado::Dir, t.destaque); }
+                if v.copiado == Some((n, i)) { d.texto(tr("Copiado"), area(a.x + a.w - 12.0 - vw, a.y, vw, a.h), LETRA, true, Lado::Dir, t.destaque); }
                 else { for (j, p) in valor.iter().enumerate() { d.texto(p, area(a.x + a.w - 12.0 - vw, a.y + 6.0 + j as f32 * 17.0, vw, 17.0), LETRA, false, Lado::Dir, t.texto); } }
             }
             r.push((a, q));
@@ -396,8 +400,8 @@ fn montar_ate(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
             let a = area(cx, y, cw, 36.0);
             if pinta {
                 if em(&Toque::Marcar(i)) { d.cheio(a, 10.0, t.sobre); } else if i > 0 { d.linha(a.x + 12.0, a.y, a.w - 24.0, t.sobre); }
-                d.texto(c.nome, area(a.x + 12.0, a.y, a.w - 80.0, a.h), LETRA, false, Lado::Esq, t.texto);
-                if c.ligado.is_none() { d.texto("Alguns", area(a.x + a.w - 130.0, a.y, 70.0, a.h), 12.0, false, Lado::Dir, t.fraco); }
+                d.texto(tr(c.nome), area(a.x + 12.0, a.y, a.w - 80.0, a.h), LETRA, false, Lado::Esq, t.texto);
+                if c.ligado.is_none() { d.texto(tr("Alguns"), area(a.x + a.w - 130.0, a.y, 70.0, a.h), 12.0, false, Lado::Dir, t.fraco); }
                 let p = area(a.x + a.w - 12.0 - 36.0, a.y + 8.0, 36.0, 20.0);
                 d.cheio(p, 10.0, if c.ligado == Some(true) { t.destaque } else { tinta(if v.claro { 0x30000000 } else { 0x40FFFFFF }) });
                 d.bola(p.x + match c.ligado { Some(true) => 26.0, None => 18.0, _ => 10.0 }, p.y + 10.0, 8.0, tinta(0xFFFFFFFF));
@@ -407,12 +411,12 @@ fn montar_ate(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
         }
         if dd.bloqueado {
             let a = area(cx, y, cw, 36.0);
-            let b = area(a.x + a.w - 12.0 - 92.0, a.y + 6.0, 92.0, 24.0);
+            let l = (d.medida(tr("Desbloquear"), 12.0, false).ceil() + 24.0).max(92.0); let b = area(a.x + a.w - 12.0 - l, a.y + 6.0, l, 24.0);
             if pinta {
                 if !dd.chaves.is_empty() { d.linha(a.x + 12.0, a.y, a.w - 24.0, t.sobre); }
-                d.texto("Bloqueado: veio da internet", area(a.x + 12.0, a.y, a.w - 124.0, a.h), LETRA, false, Lado::Esq, t.texto);
+                d.texto(tr("Bloqueado: veio da internet"), area(a.x + 12.0, a.y, a.w - l - 32.0, a.h), LETRA, false, Lado::Esq, t.texto);
                 d.cheio(b, 7.0, if em(&Toque::Liberar) { t.destaque } else { t.sobre });
-                d.texto("Desbloquear", b, 12.0, false, Lado::Meio, if em(&Toque::Liberar) { tinta(0xFFFFFFFF) } else { t.texto });
+                d.texto(tr("Desbloquear"), b, 12.0, false, Lado::Meio, if em(&Toque::Liberar) { tinta(0xFFFFFFFF) } else { t.texto });
             }
             r.push((b, Toque::Liberar));
             y += 36.0;
@@ -421,13 +425,13 @@ fn montar_ate(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
     }
     if !v.nota.is_empty() { if pinta { d.texto(&v.nota, area(cx, y, cw, 20.0), 12.0, false, Lado::Meio, tinta(if v.claro { 0xFFC42B1C } else { 0xFFFF8A80 })); } y += 26.0; }
     let mut botoes: Vec<(&str, Toque)> = vec![];
-    if let Some((nome, p)) = &dd.pasta { botoes.push((nome, Toque::Abrir(p.clone()))); }
-    if !dd.reais.is_empty() { botoes.push((if dd.reais.len() > 1 { "Copiar caminhos" } else { "Copiar caminho" }, Toque::Caminho)); }
+    if let Some((nome, p)) = &dd.pasta { botoes.push((tr(*nome), Toque::Abrir(p.clone()))); }
+    if !dd.reais.is_empty() { botoes.push((if dd.reais.len() > 1 { tr("Copiar caminhos") } else { tr("Copiar caminho") }, Toque::Caminho)); }
     if !botoes.is_empty() {
         let bw = (cw - 8.0 * (botoes.len() - 1) as f32) / botoes.len() as f32;
         for (i, (nome, q)) in botoes.into_iter().enumerate() {
             let a = area(cx + i as f32 * (bw + 8.0), y, bw, 32.0);
-            if pinta { let e = em(&q); d.cheio(a, 9.0, if e { t.destaque } else { t.sobre }); d.texto(if q == Toque::Caminho && v.copiado == Some((usize::MAX, 0)) { "Copiado" } else { nome }, area(a.x + 6.0, a.y, a.w - 12.0, a.h), LETRA, false, Lado::Meio, if e { tinta(0xFFFFFFFF) } else { t.texto }); }
+            if pinta { let e = em(&q); d.cheio(a, 9.0, if e { t.destaque } else { t.sobre }); d.texto(if q == Toque::Caminho && v.copiado == Some((usize::MAX, 0)) { tr("Copiado") } else { nome }, area(a.x + 6.0, a.y, a.w - 12.0, a.h), LETRA, false, Lado::Meio, if e { tinta(0xFFFFFFFF) } else { t.texto }); }
             r.push((a, q));
         }
         y += 32.0;
@@ -538,7 +542,7 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
         match m {
             DADOS => {
                 i.v.dados = *Box::from_raw(l.0 as *mut Dados);
-                let _ = SetWindowTextW(h, &HSTRING::from(format!("Propriedades de {}", i.v.dados.nome)));
+                let _ = SetWindowTextW(h, &HSTRING::from(trf("Propriedades de {0}", &[&i.v.dados.nome])));
                 pintar(i);
                 let _ = ShowWindow(h, SW_SHOW);
                 let _ = SetForegroundWindow(h);
@@ -547,7 +551,7 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             SOMA => { let s = Box::from_raw(l.0 as *mut Soma); na_soma(&mut i.v.dados, &s, w.0 == 1); pintar(i); }
             FEITO => {
                 let (n, reais) = *Box::from_raw(l.0 as *mut (usize, Vec<String>));
-                if n > 0 { i.v.nota = if n == 1 { "Não deu para mudar: precisa de permissão.".into() } else { format!("Não deu para mudar {n} itens: precisam de permissão.") }; let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONWARNING); }
+                if n > 0 { i.v.nota = if n == 1 { tr("Não deu para mudar: precisa de permissão.").into() } else { trf("Não deu para mudar {0} itens: precisam de permissão.", &[&n.to_string()]) }; let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONWARNING); }
                 else if w.0 == 1 { i.v.dados.bloqueado = false; }
                 // As chaves mostram o que ficou de verdade, e nao o que foi pedido.
                 i.v.dados.chaves = chaves(&reais.iter().filter_map(|c| Some((c.clone(), std::fs::symlink_metadata(c).ok()?))).collect::<Vec<_>>());

@@ -1,5 +1,6 @@
 //! O menu do botao direito, no desenho dos menus do MacBar: cantos redondos, icones coloridos e o escolhido em azul.
 //! Um menu dentro do outro abre ao lado; so o primeiro recebe o mouse e o teclado, e cuida de todos.
+use crate::idioma::trf;
 use crate::ajustes::tema_claro;
 use crate::janela::Fazer;
 use crate::tela::*;
@@ -173,7 +174,7 @@ unsafe fn entrar(n: usize, i: usize, teclado: bool) {
 pub unsafe fn escolher(itens: Vec<Item>) -> Fazer { unsafe { rodar(itens, None) } }
 /// Uma pergunta no meio da tela principal. Sem resposta a tempo, vale a segunda opcao: a pessoa pode nem estar vendo a tela.
 pub unsafe fn confirmar(icone: &'static str, titulo: &str, sim: &str, nao: &str, segundos: u64) -> bool {
-    let v = vec![Item { inativo: true, ..item(icone, titulo, false, Fazer::Nada) }, risco(), item("", sim, false, Fazer::Sim), item("", nao, false, Fazer::Nada)];
+    let v = vec![Item { inativo: true, ..item(icone, titulo, false, Fazer::Nada) }, risco(), item("", sim, false, Fazer::Sim), Item { ponta: trf("{0} s", &[&segundos.to_string()]), ..item("", nao, false, Fazer::Nada) }];
     matches!(unsafe { rodar(v, Some(Duration::from_secs(segundos))) }, Fazer::Sim)
 }
 unsafe fn rodar(itens: Vec<Item>, prazo: Option<Duration>) -> Fazer {
@@ -244,7 +245,7 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             WM_TIMER if e.prazo.is_some() => {
                 let falta = e.prazo.map_or(0, |p| p.saturating_duration_since(Instant::now()).as_millis().div_ceil(1000));
                 if falta == 0 { e.fim = Some(Fazer::Nada); return LRESULT(0); }
-                let (n, texto) = (e.niveis[0].itens.len() - 1, format!("{falta} s"));
+                let (n, texto) = (e.niveis[0].itens.len() - 1, trf("{0} s", &[&falta.to_string()]));
                 if e.niveis[0].itens[n].ponta != texto { e.niveis[0].itens[n].ponta = texto; pintar(e, 0, None); }
             }
             WM_TIMER => {

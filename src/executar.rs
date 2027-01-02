@@ -1,4 +1,5 @@
 //! O nosso Executar (Win+R): um campo, o que ja foi usado, programas e pastas conforme se digita. Os erros aparecem nele mesmo.
+use crate::idioma::{tr, trf};
 use crate::ajustes::{TESTE, de_largo, largo, numero, tema_claro};
 use crate::casco;
 use crate::janela::PROGRAMAS;
@@ -46,7 +47,7 @@ fn sem_acento(t: &str) -> String { t.to_lowercase().chars().map(|c| match c { '�
 #[derive(Clone, Debug, PartialEq)]
 struct Sugestao { comando: String, nome: String, usado: bool }
 fn conhecido(c: &str) -> Option<&'static str> { let c = c.to_lowercase(); let c = c.strip_suffix(".exe").unwrap_or(&c); CONHECIDOS.iter().find(|x| x.0 == c).map(|x| x.1) }
-fn sugestao(c: &str, usado: bool) -> Sugestao { Sugestao { comando: c.into(), nome: conhecido(c).unwrap_or("").into(), usado } }
+fn sugestao(c: &str, usado: bool) -> Sugestao { Sugestao { comando: c.into(), nome: conhecido(c).map_or("", |n| tr(n)).into(), usado } }
 /// As pastas e os arquivos que completam o caminho; o comeco fica como a pessoa escreveu.
 fn completar(q: &str) -> Vec<Sugestao> {
     let q = q.trim_start_matches('"');
@@ -70,7 +71,7 @@ fn sugerir(q: &str, usados: &[String], programas: &[String]) -> Vec<Sugestao> {
     if q.contains(['\\', '/']) && !q.contains("://") { v.extend(completar(q)); }
     else {
         v.extend(CONHECIDOS.iter().filter(|c| c.0.starts_with(&p)).map(|c| sugestao(c.0, false)));
-        v.extend(CONHECIDOS.iter().filter(|c| sem_acento(c.1).split(' ').any(|x| x.starts_with(&limpo)) || sem_acento(c.1).starts_with(&limpo)).map(|c| sugestao(c.0, false)));
+        v.extend(CONHECIDOS.iter().filter(|c| [sem_acento(c.1), sem_acento(tr(c.1))].iter().any(|n| n.split(' ').any(|x| x.starts_with(&limpo)) || n.starts_with(&limpo))).map(|c| sugestao(c.0, false)));
         if p.len() > 1 { v.extend(programas.iter().filter(|x| x.starts_with(&p)).map(|c| sugestao(c, false))); }
     }
     let mut ja = HashSet::new();
@@ -129,10 +130,10 @@ fn rodar(c: &str, admin: bool) -> String {
         let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: if admin { w!("runas") } else { PCWSTR::null() }, lpFile: PCWSTR(fa.as_ptr()), lpParameters: PCWSTR(fr.as_ptr()), lpDirectory: PCWSTR(fc.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
         let Err(e) = crate::sozinho::com_socorro(&a, || ShellExecuteExW(&mut i)) else { return String::new() };
         match WIN32_ERROR(e.code().0 as u32 & 0xFFFF) {
-            ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND => format!("Não achei “{a}”. Confira se o nome está certo."),
-            ERROR_CANCELLED => "Cancelado: o programa não foi aberto.".into(),
-            ERROR_ACCESS_DENIED => format!("Sem permissão para abrir “{a}”."),
-            ERROR_NO_ASSOCIATION => format!("Nenhum programa abre “{a}”."),
+            ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND => trf("Não achei “{0}”. Confira se o nome está certo.", &[&a]),
+            ERROR_CANCELLED => tr("Cancelado: o programa não foi aberto.").into(),
+            ERROR_ACCESS_DENIED => trf("Sem permissão para abrir “{0}”.", &[&a]),
+            ERROR_NO_ASSOCIATION => trf("Nenhum programa abre “{0}”.", &[&a]),
             _ => e.message().trim().to_string(),
         }
     }
@@ -169,7 +170,7 @@ impl Caixa {
             d.cheio(c, 11.0, tinta(0xFF000000 | cor_do_campo(self.claro)));
             d.contorno(c, 11.0, if self.erro.is_empty() { t.destaque } else { tinta(0xFFE0383E) }, 1.5);
             d.simbolo("\u{E756}", area(c.x + 10.0, c.y, 28.0, c.h), 17.0, t.fraco);
-            if campo { d.texto(if self.texto.is_empty() { "Programa, pasta, arquivo ou endereço" } else { &self.texto }, area(c.x + 48.0, c.y, c.w - 60.0, c.h), 16.0, false, Lado::Esq, if self.texto.is_empty() { t.fraco } else { t.texto }); }
+            if campo { d.texto(if self.texto.is_empty() { tr("Programa, pasta, arquivo ou endereço") } else { &self.texto }, area(c.x + 48.0, c.y, c.w - 60.0, c.h), 16.0, false, Lado::Esq, if self.texto.is_empty() { t.fraco } else { t.texto }); }
         }
         let mut y = c.y + c.h + 8.0;
         for (n, s) in self.lista.iter().enumerate() {
@@ -181,7 +182,7 @@ impl Caixa {
                 match self.icones.get(&s.comando) { Some(Some(b)) => d.por(b, q, 1.0), _ => d.colorido(PROGRAMAS, q) }
                 let (cor, fraca) = if aqui { (BRANCO, tinta(0xC0FFFFFF)) } else { (t.texto, t.fraco) };
                 let dir = a.x + a.w - 12.0;
-                let nota = if s.usado { "recente" } else { "" };
+                let nota = if s.usado { tr("recente") } else { "" };
                 let w = if nota.is_empty() { 0.0 } else { d.medida(nota, 11.5, false).ceil() + 12.0 };
                 if !nota.is_empty() { d.texto(nota, area(dir - w, a.y, w, a.h), 11.5, false, Lado::Dir, fraca); }
                 let x = a.x + 48.0;
@@ -193,7 +194,7 @@ impl Caixa {
         }
         let y = self.alto() - RODAPE + 11.0;
         let mut dir = LARGURA - BORDA;
-        for (texto, q, cheio) in [("Abrir", Toque::Abrir, true), ("Como administrador", Toque::Admin, false)] {
+        for (texto, q, cheio) in [(tr("Abrir"), Toque::Abrir, true), (tr("Como administrador"), Toque::Admin, false)] {
             let w = d.medida(texto, 13.0, false).ceil() + 32.0;
             let b = area(dir - w, y, w, 32.0);
             if pinta {
@@ -206,7 +207,7 @@ impl Caixa {
             dir -= w + 8.0;
         }
         if pinta {
-            let (texto, cor) = if !self.erro.is_empty() { (self.erro.as_str(), tinta(if self.claro { 0xFFC42B1C } else { 0xFFFF8A80 })) } else if self.abrindo { ("Abrindo…", t.fraco) } else if self.texto.is_empty() { ("Programa, pasta, arquivo ou endereço", t.fraco) } else { ("", t.fraco) };
+            let (texto, cor) = if !self.erro.is_empty() { (self.erro.as_str(), tinta(if self.claro { 0xFFC42B1C } else { 0xFFFF8A80 })) } else if self.abrindo { (tr("Abrindo…"), t.fraco) } else if self.texto.is_empty() { (tr("Programa, pasta, arquivo ou endereço"), t.fraco) } else { ("", t.fraco) };
             let a = area(BORDA + 4.0, y, dir - BORDA - 12.0, 32.0);
             if d.medida(texto, 12.0, false) <= a.w { d.texto(texto, a, 12.0, false, Lado::Esq, cor); }
             else { for (i, l) in d.quebrar(texto, a.w - 4.0, 12.0).iter().enumerate() { d.texto(l, area(a.x, a.y - 1.0 + i as f32 * 16.0, a.w, 17.0), 12.0, false, Lado::Esq, cor); } }
@@ -248,7 +249,7 @@ pub unsafe fn abrir() {
         c.lista = sugerir("", &c.usados, &[]);
         let (l, a) = ((LARGURA * k).ceil() as i32, (c.alto() * k).ceil() as i32);
         let (x, y) = crate::snap::tomada::no_meio(m.livre, l, a, 0);
-        let Ok(h) = CreateWindowExW(WS_EX_APPWINDOW, classe, w!("Executar"), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, x, y, l, a, None, None, Some(eu.into()), None) else { return };
+        let Ok(h) = CreateWindowExW(WS_EX_APPWINDOW, classe, &HSTRING::from(tr("Executar")), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, x, y, l, a, None, None, Some(eu.into()), None) else { return };
         let letra = CreateFontW(-(16.0 * k) as i32, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI Variable Text"));
         let alto = (23.0 * k) as i32;
         let Ok(campo) = CreateWindowExW(WINDOW_EX_STYLE(0), w!("EDIT"), None, WS_CHILD | WS_VISIBLE | WINDOW_STYLE(ES_AUTOHSCROLL as u32), ((BORDA + 48.0) * k) as i32, (BORDA * k) as i32 + ((CAMPO * k) as i32 - alto) / 2, ((LARGURA - BORDA * 2.0 - 60.0) * k) as i32, alto, Some(h), None, Some(eu.into()), None) else { let _ = DestroyWindow(h); return };

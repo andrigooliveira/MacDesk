@@ -1,5 +1,6 @@
 //! A busca de versao nova, de hora em hora ou a pedido, e a troca do programa. So troca quando a pessoa pede.
 //! A versao e o resumo do arquivo vem assinados com uma chave que nao fica no GitHub: quem entrasse na conta de la nao conseguiria empurrar outro programa.
+use crate::idioma::{tr, trf};
 use crate::bar::{self, banner, baixar, topo};
 use std::io::{Error, Result, Write};
 use std::os::windows::process::CommandExt;
@@ -25,12 +26,12 @@ fn estado() -> Estado { ESTADO.lock().unwrap().clone() }
 fn mudar(e: Estado) { *ESTADO.lock().unwrap() = e; bar::entregar(Box::new(topo::redesenhar)); bar::opcoes::reler(); }
 
 /// O que a barra mostra, se houver.
-pub fn na_barra() -> Option<&'static str> { match *ESTADO.lock().unwrap() { Estado::Ha(_) => Some("Atualizar"), Estado::Trocando => Some("Atualizando…"), _ => None } }
+pub fn na_barra() -> Option<&'static str> { match *ESTADO.lock().unwrap() { Estado::Ha(_) => Some(tr("Atualizar")), Estado::Trocando => Some(tr("Atualizando…")), _ => None } }
 /// Nos Ajustes: como esta, e o nome do botao.
 pub fn nos_ajustes() -> (String, Option<&'static str>) {
     match estado() {
-        Estado::Parado => ("Busca automática a cada hora".into(), Some("Buscar Agora")), Estado::Buscando => ("Buscando…".into(), None), Estado::EmDia => ("O MacDesk está atualizado".into(), Some("Buscar Agora")),
-        Estado::Ha(n) => (format!("MacDesk {} disponível", n.versao), Some("Atualizar Agora")), Estado::Trocando => ("Baixando e instalando…".into(), None), Estado::Falhou(e) => (e, Some("Tentar de Novo")),
+        Estado::Parado => (tr("Busca automática a cada hora").into(), Some(tr("Buscar Agora"))), Estado::Buscando => (tr("Buscando…").into(), None), Estado::EmDia => (tr("O MacDesk está atualizado").into(), Some(tr("Buscar Agora"))),
+        Estado::Ha(n) => (trf("MacDesk {0} disponível", &[&n.versao]), Some(tr("Atualizar Agora"))), Estado::Trocando => (tr("Baixando e instalando…").into(), None), Estado::Falhou(e) => (e, Some(tr("Tentar de Novo"))),
     }
 }
 /// O botao dos Ajustes: busca ou, se ja ha uma, atualiza.
@@ -39,7 +40,7 @@ pub fn agir() { if let Estado::Ha(n) = estado() { trocar(n); } else { crate::cas
 pub fn perguntar() {
     let Estado::Ha(n) = estado() else { return };
     use crate::snap::peca;
-    peca::adiar(move || if peca::modal(|| unsafe { crate::menu::confirmar(bar::desenhos::de("restart"), &format!("Atualizar para o MacDesk {}?", n.versao), "Atualizar", "Depois", 60) }) { trocar(n); });
+    peca::adiar(move || if peca::modal(|| unsafe { crate::menu::confirmar(bar::desenhos::de("restart"), &trf("Atualizar para o MacDesk {0}?", &[&n.versao]), tr("Atualizar"), tr("Depois"), 60) }) { trocar(n); });
 }
 
 // ---- Buscar ----
@@ -68,14 +69,14 @@ fn buscar(pedida: bool) {
         Ok(n) if maior(&n.versao, VERSAO) => { if antes != Estado::Ha(n.clone()) { AVISAR.store(!pedida, SeqCst); } mudar(Estado::Ha(n)); }
         Ok(_) => mudar(Estado::EmDia),
         // Sem internet na busca da hora: a proxima tenta, sem incomodar.
-        Err(e) => if pedida { mudar(Estado::Falhou(format!("Não deu para buscar: {e}"))); },
+        Err(e) => if pedida { mudar(Estado::Falhou(trf("Não deu para buscar: {0}", &[&e.to_string()]))); },
     }
 }
 fn ler(t: &str) -> Result<Nova> {
-    let j = crate::json::ler(t).ok_or(Error::other("resposta inesperada"))?;
+    let j = crate::json::ler(t).ok_or(Error::other(tr("resposta inesperada")))?;
     let c = |n: &str| j.em(n).and_then(|v| v.txt()).unwrap_or("").to_string();
     let n = Nova { versao: c("versao"), resumo: c("sha256").to_lowercase() };
-    if partes(&n.versao).is_none() || !assinada(CHAVE, &n, &c("assinatura")) { return Err(Error::other("a versão publicada não tem a assinatura certa")); }
+    if partes(&n.versao).is_none() || !assinada(CHAVE, &n, &c("assinatura")) { return Err(Error::other(tr("a versão publicada não tem a assinatura certa"))); }
     Ok(n)
 }
 fn partes(v: &str) -> Option<[u32; 3]> { let p: Vec<u32> = v.split('.').map(|p| p.parse().ok()).collect::<Option<_>>()?; p.try_into().ok() }
@@ -88,8 +89,8 @@ fn trazer(nome: &str, versao: Option<&str>, sair: &mut Vec<u8>) -> Result<()> {
     let mut c = std::process::Command::new("gh");
     c.args(["release", "download"]);
     if let Some(v) = versao { c.arg(format!("v{v}")); }
-    let r = c.args(["--repo", REPO, "--pattern", nome, "--output", "-"]).stdin(std::process::Stdio::null()).creation_flags(0x0800_0000).output().map_err(|_| Error::other("sem acesso à página das versões"))?;
-    if !r.status.success() || r.stdout.is_empty() || r.stdout.len() > MAXIMO { return Err(Error::other("sem acesso à página das versões")); }
+    let r = c.args(["--repo", REPO, "--pattern", nome, "--output", "-"]).stdin(std::process::Stdio::null()).creation_flags(0x0800_0000).output().map_err(|_| Error::other(tr("sem acesso à página das versões")))?;
+    if !r.status.success() || r.stdout.is_empty() || r.stdout.len() > MAXIMO { return Err(Error::other(tr("sem acesso à página das versões"))); }
     sair.write_all(&r.stdout)
 }
 
@@ -118,12 +119,12 @@ fn assinada(chave: &str, n: &Nova, assinatura: &str) -> bool {
 fn trocar(n: Nova) {
     if crate::ajustes::TESTE.load(SeqCst) { return; }
     mudar(Estado::Trocando);
-    crate::casa::linha("atualizar", move || if let Err(e) = instalar(&n) { mudar(Estado::Falhou(format!("Não deu para atualizar: {e}"))); });
+    crate::casa::linha("atualizar", move || if let Err(e) = instalar(&n) { mudar(Estado::Falhou(trf("Não deu para atualizar: {0}", &[&e.to_string()]))); });
 }
 fn instalar(n: &Nova) -> Result<()> {
     let mut b = vec![];
     trazer(PACOTE, Some(&n.versao), &mut b)?;
-    if hexa(&resumo(&b)) != n.resumo { return Err(Error::other("o arquivo baixado não confere")); }
+    if hexa(&resumo(&b)) != n.resumo { return Err(Error::other(tr("o arquivo baixado não confere"))); }
     let app = std::env::current_exe()?;
     por_no_lugar(&app, &b)?;
     crate::instalar::contar_versao(app.parent().unwrap_or(Path::new("")), &n.versao);

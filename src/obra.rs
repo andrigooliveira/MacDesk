@@ -1,5 +1,6 @@
 //! Copiar, mover, renomear e apagar pelo motor do Windows, sem nenhuma tela dele: aqui se decide o que perguntar, e quem mostra e o andamento.rs.
 //! Duas regras: nada e trocado sem a pessoa ter dito, e o que ia para a Lixeira nunca e apagado de vez por falta de espaco nela.
+use crate::idioma::{tr, trf};
 use crate::casco::{self, item};
 use crate::itens::LIXEIRA;
 use std::collections::HashSet;
@@ -19,7 +20,7 @@ pub enum Obra { Copiar(String), Mover(String), Lixeira, Apagar, Renomear(String)
 pub struct Feito { pub como: Como, pub pares: Vec<(String, String)> }
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub enum Como { #[default] Copia, Mudanca, Lixeira, Nome }
-impl Como { pub fn nome(self) -> &'static str { match self { Como::Copia => "copiar", Como::Mudanca => "mover", Como::Lixeira => "apagar", Como::Nome => "renomear" } } }
+impl Como { pub fn nome(self) -> &'static str { match self { Como::Copia => tr("copiar"), Como::Mudanca => tr("mover"), Como::Lixeira => tr("apagar"), Como::Nome => tr("renomear") } } }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Falha { pub de: String, pub motivo: String, passo: Option<Passo> }
@@ -60,7 +61,7 @@ fn e_pasta(p: &Path) -> bool { std::fs::symlink_metadata(p).is_ok_and(|m| m.is_d
 /// "foto.jpg" vira "foto - Cópia.jpg", ou "foto (2).jpg", com o primeiro numero livre.
 fn nome_livre(pasta: &str, n: &str, copia: bool, dir: bool, usados: &HashSet<String>) -> String {
     let (base, ext) = if dir { (n, "") } else { match n.rfind('.') { Some(i) if i > 0 => n.split_at(i), _ => (n, "") } };
-    (1..).map(|i| match (copia, i) { (true, 1) => format!("{base} - Cópia{ext}"), (true, i) => format!("{base} - Cópia ({i}){ext}"), (false, i) => format!("{base} ({}){ext}", i + 1) })
+    (1..).map(|i| match (copia, i) { (true, 1) => trf("{0} - Cópia{1}", &[base, ext]), (true, i) => trf("{0} - Cópia ({1}){2}", &[base, &i.to_string(), ext]), (false, i) => format!("{base} ({}){ext}", i + 1) })
         .find(|t| { let p = Path::new(pasta).join(t); !existe(&p) && !usados.contains(&chave(&p)) }).unwrap()
 }
 
@@ -78,7 +79,7 @@ fn planejar(p: &mut Plano, caminhos: &[String], pasta: &str, mover: bool, pergun
             if !mover { let livre = nome_livre(pasta, &n, true, dir, &p.usados); p.usados.insert(chave(&Path::new(pasta).join(&livre))); p.passos.push(passo(Some(livre), false)); }
             continue;
         }
-        if dir && Path::new(&pasta.to_lowercase()).starts_with(chave(de)) { p.falhas.push(Falha { de: c.clone(), motivo: "Uma pasta não cabe dentro dela mesma".into(), passo: None }); continue; }
+        if dir && Path::new(&pasta.to_lowercase()).starts_with(chave(de)) { p.falhas.push(Falha { de: c.clone(), motivo: tr("Uma pasta não cabe dentro dela mesma").into(), passo: None }); continue; }
         let mut dois = p.usados.contains(&chave(&alvo));
         if !dois && existe(&alvo) {
             let (la, chega) = (e_pasta(&alvo), dir);
@@ -97,7 +98,7 @@ fn planejar(p: &mut Plano, caminhos: &[String], pasta: &str, mover: bool, pergun
                 Resposta::Dois => dois = true,
                 Resposta::Trocar if la && chega => {
                     // Juntar: cada item de dentro passa pela mesma conversa.
-                    let dentro: Vec<String> = match std::fs::read_dir(de) { Ok(l) => l.flatten().map(|a| a.path().display().to_string()).collect(), Err(_) => { p.falhas.push(Falha { de: c.clone(), motivo: "Sem permissão para ler a pasta".into(), passo: Some(passo(None, true)) }); continue; } };
+                    let dentro: Vec<String> = match std::fs::read_dir(de) { Ok(l) => l.flatten().map(|a| a.path().display().to_string()).collect(), Err(_) => { p.falhas.push(Falha { de: c.clone(), motivo: tr("Sem permissão para ler a pasta").into(), passo: Some(passo(None, true)) }); continue; } };
                     if !planejar(p, &dentro, &alvo.display().to_string(), mover, perguntar) { return false; }
                     if mover { p.vazias.push(de.into()); }
                     continue;
@@ -229,15 +230,15 @@ fn motor(modo: Modo, passos: &[Passo], v: &Elo) -> Nota {
 }
 fn motivo(hr: HRESULT) -> String {
     match hr {
-        COPYENGINE_E_SHARING_VIOLATION_SRC | COPYENGINE_E_SHARING_VIOLATION_DEST => "Está aberto em outro programa".into(),
-        h if h == HRESULT::from_win32(ERROR_SHARING_VIOLATION.0) => "Está aberto em outro programa".into(),
-        COPYENGINE_E_ACCESS_DENIED_SRC | COPYENGINE_E_ACCESS_DENIED_DEST | COPYENGINE_E_ACCESSDENIED_READONLY | E_ACCESSDENIED => "Sem permissão".into(),
-        COPYENGINE_E_DISK_FULL | COPYENGINE_E_DISK_FULL_CLEAN => "Não há espaço no disco".into(),
-        COPYENGINE_E_PATH_NOT_FOUND_SRC | COPYENGINE_E_PATH_NOT_FOUND_DEST => "Não existe mais".into(),
-        h if h == HRESULT::from_win32(ERROR_FILE_NOT_FOUND.0) || h == HRESULT::from_win32(ERROR_PATH_NOT_FOUND.0) => "Não existe mais".into(),
-        COPYENGINE_E_PATH_TOO_DEEP_SRC | COPYENGINE_E_PATH_TOO_DEEP_DEST => "O caminho é comprido demais".into(),
-        h if h == HRESULT::from_win32(ERROR_ALREADY_EXISTS.0) => "Já existe um com esse nome".into(),
-        h => { let t = h.message(); let t = t.trim().trim_end_matches('.'); if t.is_empty() { format!("Erro 0x{:08X}", h.0) } else { t.into() } }
+        COPYENGINE_E_SHARING_VIOLATION_SRC | COPYENGINE_E_SHARING_VIOLATION_DEST => tr("Está aberto em outro programa").into(),
+        h if h == HRESULT::from_win32(ERROR_SHARING_VIOLATION.0) => tr("Está aberto em outro programa").into(),
+        COPYENGINE_E_ACCESS_DENIED_SRC | COPYENGINE_E_ACCESS_DENIED_DEST | COPYENGINE_E_ACCESSDENIED_READONLY | E_ACCESSDENIED => tr("Sem permissão").into(),
+        COPYENGINE_E_DISK_FULL | COPYENGINE_E_DISK_FULL_CLEAN => tr("Não há espaço no disco").into(),
+        COPYENGINE_E_PATH_NOT_FOUND_SRC | COPYENGINE_E_PATH_NOT_FOUND_DEST => tr("Não existe mais").into(),
+        h if h == HRESULT::from_win32(ERROR_FILE_NOT_FOUND.0) || h == HRESULT::from_win32(ERROR_PATH_NOT_FOUND.0) => tr("Não existe mais").into(),
+        COPYENGINE_E_PATH_TOO_DEEP_SRC | COPYENGINE_E_PATH_TOO_DEEP_DEST => tr("O caminho é comprido demais").into(),
+        h if h == HRESULT::from_win32(ERROR_ALREADY_EXISTS.0) => tr("Já existe um com esse nome").into(),
+        h => { let t = h.message(); let t = t.trim().trim_end_matches('.'); if t.is_empty() { trf("Erro {0}", &[&format!("0x{:08X}", h.0)]) } else { t.into() } }
     }
 }
 /// Quando o de dentro falha, a pasta de fora falha junto: basta contar o de dentro.
@@ -313,7 +314,7 @@ pub fn executar(obra: Obra, caminhos: Vec<String>, v: &Elo, perguntar: &mut dyn 
             let c = caminhos.first()?;
             let alvo = Path::new(c).parent()?.join(&novo);
             // Mudar so as maiusculas e o mesmo arquivo.
-            if existe(&alvo) && chave(&alvo) != c.to_lowercase() { perguntar(Pergunta::Falhas(vec![Falha { de: c.clone(), motivo: format!("Já existe “{novo}” aqui"), passo: None }])); return None; }
+            if existe(&alvo) && chave(&alvo) != c.to_lowercase() { perguntar(Pergunta::Falhas(vec![Falha { de: c.clone(), motivo: trf("Já existe {0} aqui", &[&trf("“{0}”", &[&novo])]), passo: None }])); return None; }
             let passos = [Passo { de: c.clone(), pasta: String::new(), nome: Some(novo), troca: false }];
             loop {
                 let n = motor(Modo::Nome, &passos, v);
@@ -344,10 +345,10 @@ pub fn executar(obra: Obra, caminhos: Vec<String>, v: &Elo, perguntar: &mut dyn 
 fn desfazer(f: &Feito, v: &Elo) -> Vec<Falha> {
     let volta = || -> Vec<Passo> { f.pares.iter().filter_map(|(antes, depois)| { let p = Path::new(antes); Some(Passo { de: depois.clone(), pasta: p.parent()?.display().to_string(), nome: Some(nome(antes)), troca: false }) }).collect() };
     // Os que nao cabem de volta sao separados antes: um so nao pode parar os outros.
-    let livres = |v: Vec<Passo>| -> (Vec<Passo>, Vec<Falha>) { let (a, b): (Vec<_>, Vec<_>) = v.into_iter().partition(|p| !existe(&p.alvo()) || chave(&p.alvo()) == p.de.to_lowercase()); (a, b.into_iter().map(|p| Falha { de: p.alvo().display().to_string(), motivo: "Já existe outro com esse nome".into(), passo: None }).collect()) };
+    let livres = |v: Vec<Passo>| -> (Vec<Passo>, Vec<Falha>) { let (a, b): (Vec<_>, Vec<_>) = v.into_iter().partition(|p| !existe(&p.alvo()) || chave(&p.alvo()) == p.de.to_lowercase()); (a, b.into_iter().map(|p| Falha { de: p.alvo().display().to_string(), motivo: tr("Já existe outro com esse nome").into(), passo: None }).collect()) };
     let mut r = vec![];
     match f.como {
-        Como::Copia => { let p: Vec<Passo> = f.pares.iter().filter(|p| existe(Path::new(&p.1))).map(|p| Passo { de: p.1.clone(), pasta: String::new(), nome: None, troca: false }).collect(); let n = motor(Modo::Lixeira, &p, v); if let Some(q) = &n.sem_lixeira { r.push(Falha { de: q.clone(), motivo: "Não cabe na Lixeira".into(), passo: None }); } r.extend(falhas_de(&n)); }
+        Como::Copia => { let p: Vec<Passo> = f.pares.iter().filter(|p| existe(Path::new(&p.1))).map(|p| Passo { de: p.1.clone(), pasta: String::new(), nome: None, troca: false }).collect(); let n = motor(Modo::Lixeira, &p, v); if let Some(q) = &n.sem_lixeira { r.push(Falha { de: q.clone(), motivo: tr("Não cabe na Lixeira").into(), passo: None }); } r.extend(falhas_de(&n)); }
         Como::Mudanca => { let (p, mut b) = livres(volta()); r.append(&mut b); r.extend(falhas_de(&motor(Modo::Mover, &p, v))); }
         Como::Nome => { let (p, mut b) = livres(volta()); r.append(&mut b); r.extend(falhas_de(&motor(Modo::Nome, &p, v))); }
         Como::Lixeira => { let (p, mut b) = livres(volta()); r.append(&mut b); r.extend(restaurar(&p)); }
@@ -384,7 +385,7 @@ fn restaurar(passos: &[Passo]) -> Vec<Falha> {
         }
         Ok(())
     } })();
-    falta.iter().map(|p| Falha { de: p.alvo().display().to_string(), motivo: "Não está mais na Lixeira".into(), passo: None }).collect()
+    falta.iter().map(|p| Falha { de: p.alvo().display().to_string(), motivo: tr("Não está mais na Lixeira").into(), passo: None }).collect()
 }
 
 #[cfg(test)]

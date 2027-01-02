@@ -1,4 +1,5 @@
 //! A janela de copiar, mover e apagar: o andamento, com pausa, e as perguntas. So aparece se demorar ou se houver o que perguntar.
+use crate::idioma::{tr, trf};
 use crate::ajustes::{TESTE, tema_claro};
 use crate::casco;
 use crate::info::{curto, data, quantos};
@@ -44,7 +45,9 @@ pub fn desfazer() -> bool { let f = FEITOS.lock().unwrap().pop(); f.map(|f| unsa
 
 fn alca(h: isize) -> HWND { HWND(h as *mut _) }
 unsafe fn dela<'a>(h: HWND) -> Option<&'a mut Janela> { unsafe { (GetWindowLongPtrW(h, GWLP_USERDATA) as *mut Janela).as_mut() } }
-fn aspas(c: &str) -> String { format!("“{}”", nome(c)) }
+fn aspas(c: &str) -> String { trf("“{0}”", &[&nome(c)]) }
+/// A pasta de destino, com o nome que o Windows mostra.
+fn a_pasta(c: &str) -> String { casco::nome_de(c).map_or_else(|| aspas(c), |n| trf("“{0}”", &[&n])) }
 
 /// Quem mexe nos arquivos e outra linha; esta janela so mostra e responde. `limpar`: esquece o que foi recortado quando der certo.
 pub unsafe fn comecar(obra: Obra, caminhos: Vec<String>, limpar: bool) -> isize {
@@ -93,16 +96,16 @@ pub unsafe fn esperar(h: isize) {
     }
 }
 fn titulo(o: &Obra, c: &[String]) -> (&'static str, String) {
-    let quem = if let [um] = c { aspas(um) } else { quantos(c.len() as u64, "item", "itens") };
+    let quem = if let [um] = c { aspas(um) } else { quantos(c.len() as u64, tr("{0} item"), tr("{0} itens")) };
     match o {
-        Obra::Copiar(p) => (COPIAR, format!("Copiando {quem} para {}", casco::nome_de(p).map_or_else(|| aspas(p), |n| format!("“{n}”")))),
-        Obra::Mover(p) => (PASTA, format!("Movendo {quem} para {}", casco::nome_de(p).map_or_else(|| aspas(p), |n| format!("“{n}”")))),
-        Obra::Lixeira => (LIXO_CHEIO, format!("Movendo {quem} para a Lixeira")),
-        Obra::Apagar => (LIXO_VAZIO, format!("Apagando {quem}")),
-        Obra::Renomear(_) => (LAPIS, format!("Renomeando {quem}")),
-        Obra::Esvaziar => (LIXO_CHEIO, "Esvaziando a Lixeira".into()),
-        Obra::DeVez(n) => (LIXO_VAZIO, format!("Apagando {}", if let [um] = &n[..] { aspas(um) } else { quantos(n.len() as u64, "item", "itens") })),
-        Obra::Desfazer(f) => (DESFAZER, format!("Desfazendo {}", f.como.nome())),
+        Obra::Copiar(p) => (COPIAR, trf("Copiando {0} para {1}", &[&quem, &a_pasta(p)])),
+        Obra::Mover(p) => (PASTA, trf("Movendo {0} para {1}", &[&quem, &a_pasta(p)])),
+        Obra::Lixeira => (LIXO_CHEIO, trf("Movendo {0} para a Lixeira", &[&quem])),
+        Obra::Apagar => (LIXO_VAZIO, trf("Apagando {0}", &[&quem])),
+        Obra::Renomear(_) => (LAPIS, trf("Renomeando {0}", &[&quem])),
+        Obra::Esvaziar => (LIXO_CHEIO, tr("Esvaziando a Lixeira").into()),
+        Obra::DeVez(n) => (LIXO_VAZIO, trf("Apagando {0}", &[&if let [um] = &n[..] { aspas(um) } else { quantos(n.len() as u64, tr("{0} item"), tr("{0} itens")) }])),
+        Obra::Desfazer(f) => (DESFAZER, trf("Desfazendo {0}", &[f.como.nome()])),
     }
 }
 
@@ -113,9 +116,9 @@ impl Conversa {
             Pergunta::Existe { la, chega, .. } => {
                 let m = [la, chega].map(|c| std::fs::symlink_metadata(c).ok());
                 let t = [0, 1].map(|n| m[n].as_ref().map_or(0, |m| m.last_write_time()));
-                for (n, nome) in ["Já está aqui", "Chegando"].into_iter().enumerate() {
+                for (n, nome) in [tr("Já está aqui"), tr("Chegando")].into_iter().enumerate() {
                     let c = [la, chega][n];
-                    let tamanho = m[n].as_ref().map_or(String::new(), |m| if m.is_dir() { "Pasta".into() } else { curto(m.len()) });
+                    let tamanho = m[n].as_ref().map_or(String::new(), |m| if m.is_dir() { tr("Pasta").into() } else { curto(m.len()) });
                     let nuvem = m[n].as_ref().is_some_and(|m| m.file_attributes() & 0x441000 != 0);
                     let fig = if nuvem { None } else { casco::miniatura(c, 96) }.and_then(|(w, h, p)| d.imagem(w, h, &p));
                     lados.push(Lado2 { nome, tamanho, quando: data(t[n]).unwrap_or_default(), novo: t[n] > t[1 - n], fig });
@@ -124,7 +127,7 @@ impl Conversa {
             Pergunta::ApagarDeVez { quais } if quais[0] == LIXEIRA => {
                 let mut i = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
                 let _ = unsafe { SHQueryRecycleBinW(None, &mut i) };
-                conta = format!("{}, {}. ", quantos(i.i64NumItems as u64, "item", "itens"), curto(i.i64Size as u64));
+                conta = trf("{0}, {1}. Não dá para desfazer.", &[&quantos(i.i64NumItems as u64, tr("{0} item"), tr("{0} itens")), &curto(i.i64Size as u64)]);
             }
             _ => {}
         }
@@ -134,18 +137,18 @@ impl Conversa {
     fn falas(&self, apaga: bool) -> (String, String, Vec<(&'static str, Resposta)>) {
         use Resposta::*;
         match &self.p {
-            Pergunta::Existe { la, pastas: true, .. } => (format!("Já existe uma pasta {} aqui", aspas(la)), "Juntar põe tudo numa só e pergunta antes de substituir algum arquivo.".into(), vec![("Pular", Pular), ("Manter as duas", Dois), ("Juntar", Trocar)]),
-            Pergunta::Existe { la, troca: true, .. } => (format!("Já existe {} aqui", aspas(la)), "Substituir apaga de vez o que já está aqui.".into(), vec![("Pular", Pular), ("Substituir", Trocar), ("Manter os dois", Dois)]),
-            Pergunta::Existe { la, .. } => (format!("Já existe {} aqui", aspas(la)), "Um é pasta e o outro é arquivo: só dá para manter os dois.".into(), vec![("Pular", Pular), ("Manter os dois", Dois)]),
-            Pergunta::ApagarDeVez { quais } => (if quais[0] == LIXEIRA { "Esvaziar a Lixeira?".into() } else if let [um] = &quais[..] { format!("Apagar {} de vez?", aspas(um)) } else { format!("Apagar {} itens de vez?", quais.len()) }, format!("{}Não vai para a Lixeira e não dá para desfazer.", self.conta).replace(if quais[0] == LIXEIRA { "Não vai para a Lixeira e não" } else { "\0" }, "Não"), vec![("Cancelar", Cancelar), (if quais[0] == LIXEIRA { "Esvaziar" } else { "Apagar" }, Sim)]),
-            Pergunta::TirarDaLixeira { quais } => (if let [um] = &quais[..] { format!("Apagar {} de vez?", aspas(um)) } else { format!("Apagar {} itens de vez?", quais.len()) }, "Sai da Lixeira e não dá para desfazer.".into(), vec![("Cancelar", Cancelar), ("Apagar de vez", Sim)]),
-            Pergunta::SemLixeira { qual } => (format!("{} não cabe na Lixeira", aspas(qual)), "Se continuar, ele é apagado de vez, sem volta.".into(), vec![("Cancelar", Cancelar), ("Apagar de vez", Sim), ("Pular este", Pular)]),
-            Pergunta::Falhas(f) => { let mut b = vec![("Fechar", Cancelar)]; if apaga || f.iter().any(|f| f.de_novo()) { b.push(("Tentar de novo", Sim)); } (format!("Não deu certo com {}", quantos(f.len() as u64, "item", "itens")), String::new(), b) }
+            Pergunta::Existe { la, pastas: true, .. } => (trf("Já existe uma pasta {0} aqui", &[&aspas(la)]), tr("Juntar põe tudo numa só e pergunta antes de substituir algum arquivo.").into(), vec![(tr("Pular"), Pular), (tr("Manter as duas"), Dois), (tr("Juntar"), Trocar)]),
+            Pergunta::Existe { la, troca: true, .. } => (trf("Já existe {0} aqui", &[&aspas(la)]), tr("Substituir apaga de vez o que já está aqui.").into(), vec![(tr("Pular"), Pular), (tr("Substituir"), Trocar), (tr("Manter os dois"), Dois)]),
+            Pergunta::Existe { la, .. } => (trf("Já existe {0} aqui", &[&aspas(la)]), tr("Um é pasta e o outro é arquivo: só dá para manter os dois.").into(), vec![(tr("Pular"), Pular), (tr("Manter os dois"), Dois)]),
+            Pergunta::ApagarDeVez { quais } => (if quais[0] == LIXEIRA { tr("Esvaziar a Lixeira?").into() } else if let [um] = &quais[..] { trf("Apagar {0} de vez?", &[&aspas(um)]) } else { trf("Apagar {0} itens de vez?", &[&quais.len().to_string()]) }, if quais[0] == LIXEIRA { self.conta.clone() } else { tr("Não vai para a Lixeira e não dá para desfazer.").into() }, vec![(tr("Cancelar"), Cancelar), (if quais[0] == LIXEIRA { tr("Esvaziar") } else { tr("Apagar") }, Sim)]),
+            Pergunta::TirarDaLixeira { quais } => (if let [um] = &quais[..] { trf("Apagar {0} de vez?", &[&aspas(um)]) } else { trf("Apagar {0} itens de vez?", &[&quais.len().to_string()]) }, tr("Sai da Lixeira e não dá para desfazer.").into(), vec![(tr("Cancelar"), Cancelar), (tr("Apagar de vez"), Sim)]),
+            Pergunta::SemLixeira { qual } => (trf("{0} não cabe na Lixeira", &[&aspas(qual)]), tr("Se continuar, ele é apagado de vez, sem volta.").into(), vec![(tr("Cancelar"), Cancelar), (tr("Apagar de vez"), Sim), (tr("Pular este"), Pular)]),
+            Pergunta::Falhas(f) => { let mut b = vec![(tr("Fechar"), Cancelar)]; if apaga || f.iter().any(|f| f.de_novo()) { b.push((tr("Tentar de novo"), Sim)); } (trf("Não deu certo com {0}", &[&quantos(f.len() as u64, tr("{0} item"), tr("{0} itens"))]), String::new(), b) }
         }
     }
     fn perigo(&self, r: Resposta) -> bool { matches!((&self.p, r), (Pergunta::ApagarDeVez { .. } | Pergunta::TirarDaLixeira { .. } | Pergunta::SemLixeira { .. }, Resposta::Sim)) }
 }
-fn tempo(s: f32) -> String { if s < 8.0 { "falta pouco".into() } else if s < 55.0 { format!("faltam uns {} segundos", ((s / 5.0).ceil() * 5.0) as u32) } else if s < 5400.0 { let m = (s / 60.0).round().max(1.0) as u32; format!("falta{} {m} minuto{}", if m == 1 { "" } else { "m uns" }, if m == 1 { "" } else { "s" }) } else { format!("faltam umas {} horas", (s / 3600.0).round().max(2.0) as u32) } }
+fn tempo(s: f32) -> String { if s < 8.0 { tr("falta pouco").into() } else if s < 55.0 { trf("faltam uns {0} segundos", &[&(((s / 5.0).ceil() * 5.0) as u32).to_string()]) } else if s < 5400.0 { let m = (s / 60.0).round().max(1.0) as u32; trf(if m == 1 { "falta {0} minuto" } else { "faltam uns {0} minutos" }, &[&m.to_string()]) } else { trf("faltam umas {0} horas", &[&((s / 3600.0).round().max(2.0) as u32).to_string()]) } }
 
 /// Mede e, se `pinta`, desenha. Devolve onde se pode tocar e a altura.
 fn montar(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
@@ -184,9 +187,9 @@ fn montar(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
                     if let Some(b) = &l.fig { let s = unsafe { b.GetSize() }; let k = (q.w / s.width).min(q.h / s.height); d.por(b, area(q.x + (q.w - s.width * k) / 2.0, q.y + (q.h - s.height * k) / 2.0, s.width * k, s.height * k), 1.0); }
                     let (bx, bw) = (a.x + 64.0, a.w - 72.0);
                     d.texto(l.nome, area(bx, a.y + 9.0, bw, 18.0), 12.5, true, Lado::Esq, t.texto);
-                    d.texto(&if l.novo { format!("{} · mais novo", l.tamanho) } else { l.tamanho.clone() }, area(bx, a.y + 27.0, bw, 17.0), 11.5, false, Lado::Esq, if l.novo { t.destaque } else { t.fraco });
+                    d.texto(&if l.novo { trf("{0} · mais novo", &[&l.tamanho]) } else { l.tamanho.clone() }, area(bx, a.y + 27.0, bw, 17.0), 11.5, false, Lado::Esq, if l.novo { t.destaque } else { t.fraco });
                     // O dia em uma linha e a hora na outra.
-                    let (dia, hora) = l.quando.split_once(", ").unwrap_or((&l.quando, ""));
+                    let (dia, hora) = l.quando.rsplit_once(", ").unwrap_or((&l.quando, ""));
                     d.texto(dia, area(bx, a.y + 43.0, bw, 16.0), 11.0, false, Lado::Esq, t.fraco);
                     d.texto(hora, area(bx, a.y + 58.0, bw, 16.0), 11.0, false, Lado::Esq, t.fraco);
                 }
@@ -204,7 +207,7 @@ fn montar(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
                     d.texto(&nome(&f.de), area(x + 12.0, ly + 5.0, w - 24.0, 17.0), 12.5, false, Lado::Esq, t.texto);
                     d.texto(&f.motivo, area(x + 12.0, ly + 21.0, w - 24.0, 16.0), 11.5, false, Lado::Esq, t.fraco);
                 }
-                if f.len() > n { d.texto(&format!("e mais {}", f.len() - n), area(x + 12.0, y + n as f32 * 42.0, w - 24.0, 24.0), 11.5, false, Lado::Esq, t.fraco); }
+                if f.len() > n { d.texto(&trf("e mais {0}", &[&(f.len() - n).to_string()]), area(x + 12.0, y + n as f32 * 42.0, w - 24.0, 24.0), 11.5, false, Lado::Esq, t.fraco); }
             }
             y += h + 14.0;
         }
@@ -215,7 +218,7 @@ fn montar(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
                 d.cheio(p, 10.0, if c.todos { t.destaque } else { tinta(if v.claro { 0x30000000 } else { 0x40FFFFFF }) });
                 if em(Toque::Todos) { d.contorno(p, 10.0, t.fraco, 1.0); }
                 d.bola(p.x + if c.todos { 26.0 } else { 10.0 }, p.y + 10.0, 8.0, BRANCO);
-                d.texto("Fazer o mesmo com os próximos", area(a.x + 46.0, a.y, a.w - 46.0, a.h), 12.5, false, Lado::Esq, t.texto);
+                d.texto(tr("Fazer o mesmo com os próximos"), area(a.x + 46.0, a.y, a.w - 46.0, a.h), 12.5, false, Lado::Esq, t.texto);
             }
             r.push((a, Toque::Todos));
             y += 40.0;
@@ -226,21 +229,21 @@ fn montar(v: &Vista, alto: f32, pinta: bool) -> (Vec<(Area, Toque)>, f32) {
         return (r, y + 32.0 + BORDA + HALO);
     }
     let e = v.elo.lock().unwrap();
-    if pinta { d.texto(if e.cancelado { "Cancelando…" } else if e.nome.is_empty() { "Preparando…" } else { &e.nome }, area(tx, ty + 1.0, tw, 17.0), 12.0, false, Lado::Esq, t.fraco); }
+    if pinta { d.texto(if e.cancelado { tr("Cancelando…") } else if e.nome.is_empty() { tr("Preparando…") } else { &e.nome }, area(tx, ty + 1.0, tw, 17.0), 12.0, false, Lado::Esq, t.fraco); }
     y = (ty + 18.0).max(y + 40.0) + 16.0;
     let f = if e.pontos.1 > 0 { (e.pontos.0 as f32 / e.pontos.1 as f32).clamp(0.0, 1.0) } else { 0.0 };
     if pinta {
         d.cheio(area(x, y, w, 6.0), 3.0, tinta(if v.claro { 0x20000000 } else { 0x28FFFFFF }));
         if f > 0.0 { d.cheio(area(x, y, (w * f).max(6.0), 6.0), 3.0, if e.pausado { t.fraco } else { t.destaque }); }
         let mut p = vec![];
-        if e.bytes.1 > 0 && !v.apaga { p.push(format!("{} de {}", curto(e.bytes.0.min(e.bytes.1)), curto(e.bytes.1))); }
-        if e.itens.1 > 1 { p.push(format!("{} de {} itens", e.itens.0.min(e.itens.1), e.itens.1)); }
-        if e.pausado { p.push("pausado".into()); } else if let Some(s) = e.desde.map(|d| d.elapsed().as_secs_f32()).filter(|s| *s > 2.0 && f > 0.02) { p.push(tempo(s * (1.0 - f) / f)); }
+        if e.bytes.1 > 0 && !v.apaga { p.push(trf("{0} de {1}", &[&curto(e.bytes.0.min(e.bytes.1)), &curto(e.bytes.1)])); }
+        if e.itens.1 > 1 { p.push(trf("{0} de {1} itens", &[&e.itens.0.min(e.itens.1).to_string(), &e.itens.1.to_string()])); }
+        if e.pausado { p.push(tr("pausado").into()); } else if let Some(s) = e.desde.map(|d| d.elapsed().as_secs_f32()).filter(|s| *s > 2.0 && f > 0.02) { p.push(tempo(s * (1.0 - f) / f)); }
         d.texto(&p.join(" · "), area(x, y + 12.0, w, 18.0), 12.0, false, Lado::Esq, t.fraco);
     }
     y += 42.0;
     let mut dir = x + w;
-    if !e.cancelado { botao(&mut r, &mut dir, y, "Cancelar", None, Toque::Fechar); botao(&mut r, &mut dir, y, if e.pausado { "Continuar" } else { "Pausar" }, None, Toque::Pausar); }
+    if !e.cancelado { botao(&mut r, &mut dir, y, tr("Cancelar"), None, Toque::Fechar); botao(&mut r, &mut dir, y, if e.pausado { tr("Continuar") } else { tr("Pausar") }, None, Toque::Pausar); }
     (r, y + 32.0 + BORDA + HALO)
 }
 
@@ -340,7 +343,7 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
 
 /// Para as fotos: o andamento e cada pergunta.
 pub fn fotos(destino: &str, a: &str, b: &str) -> windows::core::Result<()> {
-    let falhas = Falha::de_mentira(&[(a, "Está aberto em outro programa"), (b, "Sem permissão")]);
+    let falhas = Falha::de_mentira(&[(a, tr("Está aberto em outro programa")), (b, tr("Sem permissão"))]);
     let casos: Vec<(Obra, Option<Pergunta>)> = vec![(Obra::Copiar(r"C:\Windows".into()), None),
         (Obra::Copiar(String::new()), Some(Pergunta::Existe { la: a.into(), chega: b.into(), pastas: false, troca: true, outros: true })),
         (Obra::Mover(String::new()), Some(Pergunta::Existe { la: r"C:\Windows".into(), chega: r"C:\Users".into(), pastas: true, troca: true, outros: false })),
