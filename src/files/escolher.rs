@@ -1,4 +1,5 @@
 //! A janela no papel de "Abrir", "Salvar como" ou "Selecionar pasta": o rodape vira nome, tipo e botoes.
+use crate::idioma::tr;
 use super::acoes::{self, Acao};
 use super::campo::{Campo, Fez};
 use super::icones;
@@ -71,11 +72,11 @@ impl Escolha {
         let mut v = vec![];
         let mut dir = a.x + a.w - 14.0;
         let mut por = |texto: &str, cheia: Option<Tinta>, qual: A, dir: &mut f32| { let l = (d.medida(texto, 12.5, false) + 30.0).min(200.0); let r = area(*dir - l, y, l, 30.0); pilula(d, t, r, texto, cheia, sobre == Some(qual), true); v.push((r, qual, "")); *dir -= l + 8.0; };
-        por(if !self.ok.is_empty() { &self.ok } else { match self.que { Que::Abrir => "Abrir", Que::Salvar => "Salvar", Que::Pasta => "Selecionar pasta" } }, Some(t.destaque), A::Ok, &mut dir);
-        por("Cancelar", None, A::Cancelar, &mut dir);
+        por(if !self.ok.is_empty() { &self.ok } else { match self.que { Que::Abrir => tr("Abrir"), Que::Salvar => tr("Salvar"), Que::Pasta => tr("Selecionar pasta") } }, Some(t.destaque), A::Ok, &mut dir);
+        por(tr("Cancelar"), None, A::Cancelar, &mut dir);
         if let Some(f) = self.filtros.get(self.indice) { por(f.0.split(" (").next().unwrap_or(&f.0), None, A::Tipos, &mut dir); }
         let mut x = a.x + 14.0;
-        if self.do_windows.is_some() { let r = area(x, y, 30.0, 30.0); ferramenta(d, t, r, icones::JANELA, 17.0, false, sobre == Some(A::DoWindows)); v.push((r, A::DoWindows, "Usar a janela do Windows desta vez")); x += 38.0; }
+        if self.do_windows.is_some() { let r = area(x, y, 30.0, 30.0); ferramenta(d, t, r, icones::JANELA, 17.0, false, sobre == Some(A::DoWindows)); v.push((r, A::DoWindows, tr("Usar a janela do Windows desta vez"))); x += 38.0; }
         self.caixa = area(x, y, (dir - x).max(60.0), 30.0);
         d.cheio(self.caixa, 9.0, t.sobre);
         if self.no_nome { d.contorno(self.caixa, 9.0, t.destaque, 1.5); }

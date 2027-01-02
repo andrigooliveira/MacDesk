@@ -1,4 +1,5 @@
 //! O que cada escolha faz, e os menus. Roda sempre com o estado das janelas livre: um menu ou um dialogo pode mudar tudo no meio.
+use crate::idioma::{tr, trf};
 use super::escolher::Escolha;
 use super::figuras::{self, Qual};
 use super::janela::{self, Janela, Trabalho, com};
@@ -128,7 +129,7 @@ fn visitar(j: Jan, t: &str) {
     if p.is_dir() || zip::partir(&t).is_some() { com(j, |n| n.ir(&t, None)); }
     else if p.is_file() { fazer(j, Acao::Mostrar(super::guia::acertar(&t))); }
     else if t.contains("://") || t.starts_with("shell:") || t.starts_with("ms-") { casco::abrir(&t); }
-    else { bipe(); avisar(j, "Não há nada nesse caminho."); }
+    else { bipe(); avisar(j, tr("Não há nada nesse caminho.")); }
 }
 pub fn abrir_variaveis(t: &str) -> String { let (e, mut b) = (largo(t), vec![0u16; 32768]); let n = unsafe { windows::Win32::System::Environment::ExpandEnvironmentStringsW(PCWSTR(e.as_ptr()), Some(&mut b)) }; if n == 0 { t.into() } else { crate::ajustes::de_largo(&b) } }
 /// Um verbo do Windows neste caminho, fora da linha das janelas.
@@ -150,7 +151,7 @@ fn terminal(c: &str) {
 
 fn nova_pasta(j: Jan) {
     let Some(p) = onde_criar(j) else { bipe(); return };
-    let c = livre_com_numero(&format!("{}\\Nova pasta", p.trim_end_matches('\\')));
+    let c = livre_com_numero(&format!("{}\\{}", p.trim_end_matches('\\'), tr("Nova pasta")));
     match std::fs::create_dir(&c) { Ok(()) => { com(j, |n| { n.guia().escolher(&c, true); n.guia().ler(true); }); } Err(e) => { avisar(j, &pasta::motivo(&e)); } }
 }
 /// "Nova pasta", "Nova pasta 2", "Nova pasta 3"...
@@ -176,8 +177,8 @@ fn colar(j: Jan) {
             if let Some(v) = casco::caminhos_de(d) { andamento::comecar(if *corta { Obra::Mover(p) } else { Obra::Copiar(p) }, v, *corta); if *corta { janela::em_todas(|n| for g in &mut n.guias { g.lista.cortados.clear(); }); } return; }
         }
         // Uma imagem ou um texto copiado vira arquivo.
-        let feito = if let Some(b) = imagem_copiada() { let c = livre_com_numero(&format!("{base}\\Imagem colada.png")); b.gravar(&c).map(|_| c) }
-            else if let Some(t) = super::campo::ler_copiado() { let c = livre_com_numero(&format!("{base}\\Texto colado.txt")); std::fs::write(&c, t).map(|_| c) }
+        let feito = if let Some(b) = imagem_copiada() { let c = livre_com_numero(&format!("{base}\\{}.png", tr("Imagem colada"))); b.gravar(&c).map(|_| c) }
+            else if let Some(t) = super::campo::ler_copiado() { let c = livre_com_numero(&format!("{base}\\{}.txt", tr("Texto colado"))); std::fs::write(&c, t).map(|_| c) }
             // O que nao tem lugar no disco, como um anexo de mensagem, passa pelo Windows.
             else if let Ok((d, corta)) = copiados { if casco::entregar(&d, &p, corta).is_err() { bipe(); } return; } else { bipe(); return };
         match feito { Ok(c) => { com(j, |n| { n.guia().escolher(&c, false); n.guia().ler(true); }); } Err(e) => avisar(j, &pasta::motivo(&e)) }
@@ -258,14 +259,14 @@ fn trabalhar<T: Send + 'static>(j: Jan, texto: String, f: impl FnOnce(&AtomicBoo
         }));
     });
 }
-fn falha(e: &std::io::Error) -> String { match e.kind() { std::io::ErrorKind::PermissionDenied => "O Windows não deixou gravar aqui.".into(), std::io::ErrorKind::StorageFull => "Não há espaço no disco.".into(), _ => e.to_string() } }
+fn falha(e: &std::io::Error) -> String { match e.kind() { std::io::ErrorKind::PermissionDenied => tr("O Windows não deixou gravar aqui.").into(), std::io::ErrorKind::StorageFull => tr("Não há espaço no disco.").into(), _ => e.to_string() } }
 /// Extrai cada zip inteiro. Sem pasta escolhida, fica ao lado dele.
 fn extrair_zips(j: Jan, v: Vec<String>, para: Option<String>) {
     let Some(z) = v.first().cloned() else { return };
     let (resto, um) = (v[1..].to_vec(), v.len() == 1);
     let Some(p) = para.clone().or_else(|| pasta::acima(&z)) else { return };
     let destino = p.clone();
-    trabalhar(j, format!("Extraindo {}…", crate::obra::nome(&z)), move |parar, andou| zip::extrair_tudo(&z, &p, parar, andou), move |j, c| {
+    trabalhar(j, trf("Extraindo {0}…", &[&crate::obra::nome(&z)]), move |parar, andou| zip::extrair_tudo(&z, &p, parar, andou), move |j, c| {
         com(j, |n| if n.aqui().no_zip { if um { n.ir(&destino, Some(c)); } } else if super::guia::mesma(&n.aqui().caminho, &destino) { n.guia().escolher(&c, false); n.guia().ler(true); });
         if !resto.is_empty() { extrair_zips(j, resto, para); }
     });
@@ -292,12 +293,12 @@ pub fn puxar(v: &[String], parar: &AtomicBool, andou: &mut dyn FnMut(f64)) -> Io
     zip::extrair(&z, &v.iter().map(|c| c[z.len() + 1..].to_string()).collect::<Vec<_>>(), &nova_passageira()?, parar, andou)
 }
 /// Tira estes itens do zip para uma pasta passageira.
-pub fn tirar(j: Jan, v: Vec<String>, fim: impl FnOnce(Jan, Vec<String>) + Send + 'static) { trabalhar(j, "Extraindo…".into(), move |p, a| puxar(&v, p, a), fim); }
+pub fn tirar(j: Jan, v: Vec<String>, fim: impl FnOnce(Jan, Vec<String>) + Send + 'static) { trabalhar(j, tr("Extraindo…").into(), move |p, a| puxar(&v, p, a), fim); }
 /// Extrai estes itens nesta pasta. Se ja houver um com o mesmo nome, a nossa janela pergunta.
 pub fn tirar_para(j: Jan, v: Vec<String>, para: String) { tirar(j, v, move |_, v| unsafe { andamento::comecar(Obra::Mover(para), v, false); }); }
 fn escolher_pasta(j: Jan, f: impl FnOnce(String) + 'static) {
     let Some(c) = com(j, |n| { let c = &n.aqui().caminho; zip::partir(c).and_then(|z| pasta::acima(&z.0)).unwrap_or(c.clone()) }) else { return };
-    super::escolher::abrir(j, &c, Escolha::de_pasta("Extrair para", "Extrair aqui"), move |v| if let Some(c) = v.into_iter().next() { f(c); });
+    super::escolher::abrir(j, &c, Escolha::de_pasta(tr("Extrair para"), tr("Extrair aqui")), move |v| if let Some(c) = v.into_iter().next() { f(c); });
 }
 fn compactar(j: Jan) {
     let Some((v, p, t)) = com(j, |n| (n.aqui().lista.escolhidos().cloned().collect::<Vec<_>>(), n.aqui().caminho.clone(), n.aqui().titulo.clone())) else { return };
@@ -305,7 +306,7 @@ fn compactar(j: Jan) {
     let nome = if let [i] = &v[..] { if i.pasta { i.nome.clone() } else { Path::new(&i.nome).file_stem().map_or(i.nome.clone(), |n| n.to_string_lossy().into()) } } else { t.replace(':', "") };
     let para = zip::vago(&format!("{}\\{nome}.zip", p.trim_end_matches('\\')));
     let c = para.clone();
-    trabalhar(j, format!("Compactando {nome}.zip…"), move |parar, andou| apertar::zipar(&v.iter().map(|i| i.caminho.clone()).collect::<Vec<_>>(), &para, parar, andou), move |j, _| { com(j, |n| { n.guia().escolher(&c, false); n.guia().ler(true); }); });
+    trabalhar(j, trf("Compactando {0}…", &[&format!("{nome}.zip")]), move |parar, andou| apertar::zipar(&v.iter().map(|i| i.caminho.clone()).collect::<Vec<_>>(), &para, parar, andou), move |j, _| { com(j, |n| { n.guia().escolher(&c, false); n.guia().ler(true); }); });
 }
 
 // ---- Arrastar para fora ----
@@ -318,7 +319,7 @@ pub fn arrastar(j: Jan) {
     let c: Vec<String> = v.iter().map(|i| i.caminho.clone()).collect();
     let arquivos = if zip {
         // Quem recebe espera os arquivos na hora: um pedaco muito grande prenderia a janela.
-        if v.iter().map(|i| i.tamanho).sum::<u64>() > 512 << 20 { avisar(j, "É muita coisa para arrastar de dentro de um zip. Use Extrair para…"); return; }
+        if v.iter().map(|i| i.tamanho).sum::<u64>() > 512 << 20 { avisar(j, tr("É muita coisa para arrastar de dentro de um zip. Use Extrair para…")); return; }
         match puxar(&c, &AtomicBool::new(false), &mut |_| {}) { Ok(v) => v, Err(e) => { avisar(j, &falha(&e)); return; } }
     } else { c.clone() };
     let Ok(d) = casco::dados(&arquivos) else { return };
@@ -348,12 +349,12 @@ pub fn arrastar(j: Jan) {
 #[derive(Default)]
 struct Montar { v: Vec<menu::Item>, a: Vec<Acao> }
 impl Montar {
-    fn fazer(&mut self, icone: &'static str, texto: &str, ponta: &str, marcado: bool, a: Acao) -> menu::Item { self.a.push(a); menu::Item { ponta: ponta.into(), ..menu::item(icone, texto, marcado, Fazer::Escolha(self.a.len() - 1)) } }
-    fn mais(&mut self, icone: &'static str, texto: &str, ponta: &str, a: Acao) { let i = self.fazer(icone, texto, ponta, false, a); self.v.push(i); }
-    fn se(&mut self, vale: bool, icone: &'static str, texto: &str, ponta: &str, a: Acao) { let mut i = self.fazer(icone, texto, ponta, false, a); i.inativo = !vale; self.v.push(i); }
+    fn fazer(&mut self, icone: &'static str, texto: &'static str, ponta: &'static str, marcado: bool, a: Acao) -> menu::Item { self.a.push(a); menu::Item { ponta: tr(ponta).into(), ..menu::item(icone, tr(texto), marcado, Fazer::Escolha(self.a.len() - 1)) } }
+    fn mais(&mut self, icone: &'static str, texto: &'static str, ponta: &'static str, a: Acao) { let i = self.fazer(icone, texto, ponta, false, a); self.v.push(i); }
+    fn se(&mut self, vale: bool, icone: &'static str, texto: &'static str, ponta: &'static str, a: Acao) { let mut i = self.fazer(icone, texto, ponta, false, a); i.inativo = !vale; self.v.push(i); }
     fn risco(&mut self) { self.v.push(risco()); }
-    fn titulo(&mut self, t: &str) { let mut i = menu::item("", t, false, Fazer::Nada); i.inativo = true; self.v.push(i); }
-    fn grupo(&mut self, icone: &'static str, texto: &str, v: Vec<menu::Item>) { self.v.push(pai(icone, texto, Rc::new(move || v.clone()))); }
+    fn titulo(&mut self, t: &'static str) { let mut i = menu::item("", tr(t), false, Fazer::Nada); i.inativo = true; self.v.push(i); }
+    fn grupo(&mut self, icone: &'static str, texto: &'static str, v: Vec<menu::Item>) { self.v.push(pai(icone, tr(texto), Rc::new(move || v.clone()))); }
     fn vistas(&mut self) -> Vec<menu::Item> {
         let (m, px) = (ajustes::modo(), ajustes::num("IconSize") as f32);
         const T: [(f32, &str); 4] = [(200.0, "Ícones extragrandes"), (128.0, "Ícones grandes"), (84.0, "Ícones médios"), (48.0, "Ícones pequenos")];
@@ -433,14 +434,14 @@ pub fn menu_da_lista(j: Jan, item: bool) {
         _ => {}
     }
 }
-fn mais_opcoes(m: &mut Montar, v: Vec<menu::Item>) { let v = limpar(v); if !v.is_empty() { m.v.push(pai(icones::JANELA, "Mais opções", Rc::new(move || em_paginas(v.clone(), 18)))); } }
+fn mais_opcoes(m: &mut Montar, v: Vec<menu::Item>) { let v = limpar(v); if !v.is_empty() { m.v.push(pai(icones::JANELA, tr("Mais opções"), Rc::new(move || em_paginas(v.clone(), 18)))); } }
 fn do_item(v: &[Item], i: &Item, c: &str, no_zip: bool, busca: bool, anda: bool, n: Option<&Rc<Nativo>>) -> Montar {
     let (mut m, um, real) = (Montar::default(), v.len() == 1, c != COMPUTADOR && !no_zip);
     let f = n.map(separar).unwrap_or_default();
     m.mais(icones::ABRIR, "Abrir", "Enter", if um { Acao::Item(i.clone()) } else { Acao::Abrir });
     if i.pasta && anda && !no_zip { m.mais(icones::GUIA_NOVA, "Abrir em nova guia", "", Acao::NovaGuia(i.caminho.clone())); }
     if !i.pasta { m.mais(icones::OLHO, "Espiar", "Espaço", Acao::Espiar); }
-    if !i.pasta && anda { match f.abrir_com { Some(a) => m.v.push(pai(icones::VISTAS, "Abrir com", a)), None => m.mais(icones::VISTAS, "Abrir com…", "", Acao::AbrirCom) } }
+    if !i.pasta && anda { match f.abrir_com { Some(a) => m.v.push(pai(icones::VISTAS, tr("Abrir com"), a)), None => m.mais(icones::VISTAS, "Abrir com…", "", Acao::AbrirCom) } }
     if busca { m.mais(icones::MOSTRAR, "Mostrar na pasta", "", Acao::Mostrar(i.caminho.clone())); }
     if !no_zip && v.iter().all(|i| i.pasta) { m.fixar(v.iter().map(|i| i.caminho.clone()).collect()); }
     m.risco();
@@ -454,7 +455,7 @@ fn do_item(v: &[Item], i: &Item, c: &str, no_zip: bool, busca: bool, anda: bool,
     if no_zip { m.mais(icones::EXTRAIR, "Extrair para…", "", Acao::ExtrairPara); } else if v.iter().all(|i| !i.pasta && i.ext() == "zip") { m.mais(icones::EXTRAIR, "Extrair aqui", "", Acao::ExtrairAqui); m.mais(icones::EXTRAIR, "Extrair para…", "", Acao::ExtrairPara); }
     m.se(real, icones::ZIPAR, "Compactar", "", Acao::Compactar);
     m.v.extend(f.atalho);
-    m.v.extend(f.enviar.map(|a| pai(crate::janela::ENVIAR, "Enviar para", a)));
+    m.v.extend(f.enviar.map(|a| pai(crate::janela::ENVIAR, tr("Enviar para"), a)));
     m.se(real && um, icones::LAPIS, "Renomear", "F2", Acao::Renomear);
     m.se(real, icones::LIXO, "Mover para a Lixeira", "Del", Acao::Apagar(false));
     m.risco();
@@ -467,9 +468,9 @@ fn do_fundo(c: &str, no_zip: bool, n: Option<&Rc<Nativo>>) -> Montar {
     let f = n.map(separar).unwrap_or_default();
     if no_zip { m.mais(icones::EXTRAIR, "Extrair tudo", "", Acao::ExtrairTudo(false)); m.mais(icones::EXTRAIR, "Extrair tudo para…", "", Acao::ExtrairTudo(true)); m.risco(); }
     m.se(real, icones::PASTA, "Nova pasta", "Ctrl+Shift+N", Acao::NovaPasta);
-    m.v.extend(f.novo.filter(|_| real).map(|a| pai(icones::DOCUMENTO, "Novo arquivo", a)));
+    m.v.extend(f.novo.filter(|_| real).map(|a| pai(icones::DOCUMENTO, tr("Novo arquivo"), a)));
     m.se(real, icones::COPIAR, "Colar", "Ctrl+V", Acao::Colar);
-    if let Some(n) = andamento::a_desfazer() { m.mais(icones::DESFAZER, &format!("Desfazer {n}"), "Ctrl+Z", Acao::Desfazer); }
+    if let Some(n) = andamento::a_desfazer() { let mut i = m.fazer(icones::DESFAZER, "", "Ctrl+Z", false, Acao::Desfazer); i.texto = trf("Desfazer {0}", &[tr(n)]); m.v.push(i); }
     m.risco();
     let v = m.vistas(); m.grupo(icones::VISTAS, "Ver como", v);
     let v = m.ordens(disco); m.grupo(icones::ORDEM, "Ordenar por", v);

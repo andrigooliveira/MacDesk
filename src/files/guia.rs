@@ -1,4 +1,5 @@
 //! Uma pasta aberta: o caminho, por onde se passou e a lista. Ler, procurar e vigiar acontecem fora da linha da janela.
+use crate::idioma::tr;
 use super::lista::Lista;
 use super::pasta::{self, COMPUTADOR, Item};
 use super::{ajustes, figuras, zip};
@@ -26,7 +27,7 @@ pub fn esquecer_vistas() { VISTAS.set(Vistas::default()); }
 
 /// Como uma pasta se chama para a pessoa.
 pub fn titulo(c: &str) -> String {
-    if c == COMPUTADOR { return "Este computador".into(); }
+    if c == COMPUTADOR { return tr("Este computador").into(); }
     let t = c.trim_end_matches('\\');
     let n = t.rsplit('\\').next().unwrap_or(t);
     if t.len() <= 2 { t.into() } else if zip::partir(c).is_some() { n.into() } else { crate::casco::nome_de(c).unwrap_or_else(|| n.into()) }

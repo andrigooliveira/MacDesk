@@ -1,4 +1,5 @@
 //! Os Ajustes do MacFiles, na janela de `central.rs`. Tudo vale na hora; o que mexe nas janelas vai para a linha delas.
+use crate::idioma::tr;
 use super::acoes::{self, JUNTAS};
 use super::campo::{Campo, Fez};
 use super::lista::Modo;
@@ -26,10 +27,10 @@ enum Parte { Titulo(&'static str), Nota(&'static str), Grupo(Vec<(String, C)>) }
 
 fn pagina(aba: usize, inicio: bool) -> Vec<Parte> {
     use Parte::*;
-    let s = |t: &str| t.to_string();
-    let chave = |t: &str, c: &'static str| (t.to_string(), C::Chave(ajustes::sim(c), Ac::Chave(c)));
-    let secao = |c: &'static str| (c.to_string(), C::Chave(!ajustes::recolhida(c), Ac::Secao(c)));
-    let tecla = |t: &str, k: &'static str| (t.to_string(), C::Texto(k));
+    let s = |t: &'static str| tr(t).to_string();
+    let chave = |t: &'static str, c: &'static str| (tr(t).to_string(), C::Chave(ajustes::sim(c), Ac::Chave(c)));
+    let secao = |c: &'static str| (tr(c).to_string(), C::Chave(!ajustes::recolhida(c), Ac::Secao(c)));
+    let tecla = |t: &'static str, k: &'static str| (tr(t).to_string(), C::Texto(k));
     match aba {
         0 => vec![
             Grupo(vec![(s("Iniciar com o Windows"), C::Chave(inicio, Ac::Inicio))]),
@@ -69,7 +70,7 @@ fn la(f: impl FnOnce() + Send + 'static) { let g = move || { f(); central::mudou
 pub fn abrir() { central::abrir(App::Files, None); }
 pub fn nova() -> impl central::Pagina { if !super::aberto() { ajustes::abrir(); } Opcoes::nova() }
 impl central::Pagina for Opcoes {
-    fn secoes(&self) -> Vec<Secao> { ABAS.iter().map(|a| central::secao(a.0, a.1)).collect() }
+    fn secoes(&self) -> Vec<Secao> { ABAS.iter().map(|a| central::secao(tr(a.0), a.1)).collect() }
     fn aba(&self) -> usize { self.aba }
     fn rolar_para(&mut self, y: f32) { self.rolou = y.clamp(0.0, self.sobra); }
     fn ir(&mut self, _: Jan, n: usize) { self.guardar_nomes(); (self.aba, self.rolou) = (n, 0.0); }
@@ -105,11 +106,11 @@ impl Opcoes {
             C::Nada => {}
             C::Programas => { let q = area(dir - 260.0, meio - 14.0, 260.0, 28.0); d.cheio(q, 8.0, t.sobre); if self.escreve { d.contorno(q, 8.0, t.destaque, 1.5); } let e = self.escreve; self.nomes.pintar(d, t, area(q.x + 9.0, q.y, q.w - 18.0, q.h), 12.5, e, true, false); v.push((q, Ac::Programas, "")); }
             C::Chave(sim, a) => { let q = area(dir - 38.0, meio - 11.0, 38.0, 22.0); chave(d, t, q, sim); v.push((q.folga(4.0), a, "")); }
-            C::Escolha(q, n, qual) => { let em = if let Some(Ac::Escolha(k, i)) = s { (k == q).then_some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &n, Some(qual), em).into_iter().enumerate() { v.push((a, Ac::Escolha(q, i), "")); } }
+            C::Escolha(q, n, qual) => { let n: Vec<&str> = n.into_iter().map(tr).collect(); let em = if let Some(Ac::Escolha(k, i)) = s { (k == q).then_some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &n, Some(qual), em).into_iter().enumerate() { v.push((a, Ac::Escolha(q, i), "")); } }
             C::Trilho => { let x = ajustes::num("IconSize") as f32; d.texto(&format!("{x:.0} px"), area(dir - 52.0, meio - 14.0, 52.0, 28.0), 12.0, false, Lado::Dir, t.fraco); let q = area(dir - 244.0, meio - 12.0, 186.0, 24.0); trilho(d, t, q, (x - 48.0) / 172.0); v.push((q, Ac::Tamanho, "")); }
-            C::Cores => { let a = ajustes::txt("Accent"); for (n, (c, nome)) in CORES.iter().enumerate() { let q = area(dir - (CORES.len() - n) as f32 * 30.0, meio - 12.0, 24.0, 24.0); if *c == a { elipse(d, q, None, Some((t.destaque, 2.0))); } elipse(d, q.folga(-4.0), Some(tinta(crate::snap::ajustes::cor(c))), Some((t.trilho, 1.0))); v.push((q, Ac::Cor(n), nome)); } }
-            C::Texto(n) => d.texto(n, area(dir - 240.0, meio - 14.0, 240.0, 28.0), 13.0, false, Lado::Dir, t.fraco),
-            C::Botao(n, a) => { let l = d.medida(n, 12.5, false).ceil() + 26.0; let q = area(dir - l, meio - 14.0, l, 28.0); d.cheio(q, 8.0, if s == Some(a) { t.aberto } else { t.sobre }); d.texto(n, q, 12.5, false, Lado::Meio, t.texto); v.push((q, a, "")); }
+            C::Cores => { let a = ajustes::txt("Accent"); for (n, (c, nome)) in CORES.iter().enumerate() { let q = area(dir - (CORES.len() - n) as f32 * 30.0, meio - 12.0, 24.0, 24.0); if *c == a { elipse(d, q, None, Some((t.destaque, 2.0))); } elipse(d, q.folga(-4.0), Some(tinta(crate::snap::ajustes::cor(c))), Some((t.trilho, 1.0))); v.push((q, Ac::Cor(n), tr(nome))); } }
+            C::Texto(n) => d.texto(tr(n), area(dir - 240.0, meio - 14.0, 240.0, 28.0), 13.0, false, Lado::Dir, t.fraco),
+            C::Botao(n, a) => { let n = tr(n); let l = d.medida(n, 12.5, false).ceil() + 26.0; let q = area(dir - l, meio - 14.0, l, 28.0); d.cheio(q, 8.0, if s == Some(a) { t.aberto } else { t.sobre }); d.texto(n, q, 12.5, false, Lado::Meio, t.texto); v.push((q, a, "")); }
         }
     }
 }
@@ -123,8 +124,8 @@ impl Peca for Opcoes {
         let (x, dir) = central::margens(w);
         let mut y = TOPO - self.rolou;
         d.cortar(area(x - 4.0, TOPO, dir - x + 8.0, h - TOPO), || for p in pagina(self.aba, self.inicio) { match p {
-            Parte::Titulo(s) => central::titulo(d, &t, s, x, &mut y),
-            Parte::Nota(s) => central::nota(d, &t, s, x, dir, &mut y),
+            Parte::Titulo(s) => central::titulo(d, &t, tr(s), x, &mut y),
+            Parte::Nota(s) => central::nota(d, &t, tr(s), x, dir, &mut y),
             Parte::Grupo(g) => {
                 let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0);
                 central::cartao(d, &t, a);
@@ -137,7 +138,7 @@ impl Peca for Opcoes {
         // O que rolou para fora nao recebe o clique.
         v.retain(|b| b.0.y + b.0.h > TOPO);
         central::rolagem(d, &t, w, h, self.rolou, self.sobra);
-        central::nome_da_pagina(d, &t, ABAS[self.aba].0);
+        central::nome_da_pagina(d, &t, tr(ABAS[self.aba].0));
         self.bot.v = v;
     }
     fn evento(&mut self, j: Jan, e: E) -> bool {

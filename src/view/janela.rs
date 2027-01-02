@@ -1,4 +1,5 @@
 //! A janela do MacView: o que esta aberto, o mouse, o teclado e o menu. Cada janela tem a sua linha de execucao.
+use crate::idioma::{tr, trf};
 use super::ajustes::Ajustes;
 use super::arquivos::{self, Chegou, Leitor, Quer, nome, video};
 use super::desenho::TOPO;
@@ -171,7 +172,7 @@ impl Estado {
         let mut p = vec![];
         if let (Some(i), Some(c)) = (self.atual, self.caminho()) {
             use std::os::windows::fs::MetadataExt;
-            if self.arquivos.len() > 1 { p.push(format!("{} de {}", i + 1, self.arquivos.len())); }
+            if self.arquivos.len() > 1 { p.push(trf("{0} de {1}", &[&(i + 1).to_string(), &self.arquivos.len().to_string()])); }
             if self.filme.is_some() { p.push(relogio(self.dura)); }
             if self.filme.is_some() || (self.na_tela.as_ref() == Some(c) && self.erro.is_none()) { p.push(format!("{} × {} px", self.vista.w, self.vista.h)); }
             if let Ok(m) = std::fs::metadata(c) { p.push(crate::info::curto(m.len())); p.extend(crate::info::data_curta(m.last_write_time())); }
@@ -212,7 +213,7 @@ impl Estado {
     fn falhou(&mut self, codigo: i32) {
         self.fechar_filme();
         let existe = self.caminho().is_some_and(|c| std::path::Path::new(c).exists());
-        self.erro = Some(if !existe { "O arquivo não existe mais.".into() } else { format!("O Windows não tem o codec deste vídeo, ou o arquivo está danificado.{}", if codigo != 0 { format!(" ({codigo:#010X})") } else { String::new() }) });
+        self.erro = Some(if !existe { tr("O arquivo não existe mais.").into() } else { format!("{}{}", tr("O Windows não tem o codec deste vídeo, ou o arquivo está danificado."), if codigo != 0 { format!(" ({codigo:#010X})") } else { String::new() }) });
         self.contar();
     }
     /// O tocador e o aviso de que o video abriu chegam em qualquer ordem.
@@ -240,7 +241,7 @@ impl Estado {
     fn volume(&mut self, v: i32, avisa: bool) {
         (self.aj.volume, self.mudo) = (v.clamp(0, 100) as u32, false);
         self.som();
-        if avisa { self.aj.guardar(); self.avisar(format!("Volume {}%", self.aj.volume)); }
+        if avisa { self.aj.guardar(); self.avisar(trf("Volume {0}%", &[&self.aj.volume.to_string()])); }
     }
     fn som(&self) { if let Some(t) = &self.tocador { t.volume(filme::ganho(self.aj.volume), self.mudo); } self.redesenhar(); }
 
@@ -427,10 +428,10 @@ unsafe fn cumprir(h: HWND) {
                     if let Some(e) = da(h) { e.fechar_filme(); }
                     let j = crate::andamento::comecar(crate::obra::Obra::Lixeira, vec![c.clone()], false);
                     if j != 0 { crate::andamento::esperar(j); }
-                    if let Some(e) = da(h) { if std::path::Path::new(&c).exists() { e.avisar("O arquivo continua aqui"); if video(&c) { e.mostrar(); } } else { e.tirar(&c); } }
+                    if let Some(e) = da(h) { if std::path::Path::new(&c).exists() { e.avisar(tr("O arquivo continua aqui")); if video(&c) { e.mostrar(); } } else { e.tirar(&c); } }
                 }
                 Depois::Menu => menu_dela(h),
-                Depois::Padrao => { let ok = super::padrao::escolher(); if let Some(e) = da(h).filter(|_| !ok) { e.avisar("Não deu para registrar o MacView"); } }
+                Depois::Padrao => { let ok = super::padrao::escolher(); if let Some(e) = da(h).filter(|_| !ok) { e.avisar(tr("Não deu para registrar o MacView")); } }
                 Depois::Cheia => tela_inteira(h),
                 Depois::Minimizar => { let _ = ShowWindow(h, SW_MINIMIZE); }
                 Depois::Maximizar => { let _ = ShowWindow(h, if IsZoomed(h).as_bool() { SW_RESTORE } else { SW_MAXIMIZE }); }
@@ -468,7 +469,7 @@ unsafe fn perguntar_arquivo(h: HWND, atual: Option<String>) -> Option<String> {
         let junta = |v: &[&str]| largo(&v.iter().map(|e| format!("*.{e}")).collect::<Vec<_>>().join(";"));
         let (f, v) = (junta(&arquivos::FOTOS), junta(&arquivos::VIDEOS));
         let tudo = largo(&format!("{};{}", crate::ajustes::de_largo(&f), crate::ajustes::de_largo(&v)));
-        let _ = d.SetFileTypes(&[(w!("Imagens e vídeos"), PCWSTR(tudo.as_ptr())), (w!("Imagens"), PCWSTR(f.as_ptr())), (w!("Vídeos"), PCWSTR(v.as_ptr())), (w!("Todos os arquivos"), w!("*.*"))].map(|(n, s)| COMDLG_FILTERSPEC { pszName: n, pszSpec: s }));
+        let nomes = [tr("Imagens e vídeos"), tr("Imagens"), tr("Vídeos"), tr("Todos os arquivos")].map(largo); let _ = d.SetFileTypes(&[(&nomes[0], PCWSTR(tudo.as_ptr())), (&nomes[1], PCWSTR(f.as_ptr())), (&nomes[2], PCWSTR(v.as_ptr())), (&nomes[3], w!("*.*"))].map(|(n, s)| COMDLG_FILTERSPEC { pszName: PCWSTR(n.as_ptr()), pszSpec: s }));
         if let Some(p) = atual.as_ref().and_then(|c| std::path::Path::new(c).parent()).and_then(|p| crate::casco::item(&p.display().to_string()).ok()) { let _ = d.SetFolder(&p); }
         d.Show(Some(h)).ok()?;
         let n = d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
@@ -512,11 +513,11 @@ fn copiar(h: isize, c: &str, foto: Option<arquivos::Foto>) -> bool {
 }
 fn itens(e: &Estado) -> Vec<Item> {
     let (tem, foto, aj) = (e.atual.is_some(), e.na_tela.is_some() && e.erro.is_none(), e.aj);
-    let i = |icone, texto: &str, ponta: &str, n: usize, vale: bool| Item { ponta: ponta.into(), inativo: !vale, ..item(icone, texto, false, Fazer::Escolha(n)) };
+    let i = |icone, texto: &'static str, ponta: &'static str, n: usize, vale: bool| Item { ponta: tr(ponta).into(), inativo: !vale, ..item(icone, tr(texto), false, Fazer::Escolha(n)) };
     vec![i(ic::FOTO, "Abrir arquivo…", "Ctrl+O", 1, true), i(ic::ABRIR, "Abrir com outro aplicativo…", "", 2, tem), risco(),
         i(ic::COPIAR, "Copiar", "Ctrl+C", 3, foto), i(ic::PASTA, "Mostrar na pasta", "", 4, tem), i(ic::INFO, "Propriedades", "Alt+Enter", 5, tem), i(ic::LIXO, "Excluir", "Del", 6, tem), risco(),
         i(ic::CHEIA, if e.cheia { "Sair da tela inteira" } else { "Tela inteira" }, "F11", 7, true), i(ic::FILME, if aj.fita { "Esconder miniaturas" } else { "Mostrar miniaturas" }, "T", 8, true),
-        pai(ic::LUA, "Aparência", Rc::new(move || ["Igual ao Windows", "Clara", "Escura"].iter().enumerate().map(|(n, t)| item("", *t, aj.tema == n as u32, Fazer::Escolha(20 + n))).collect())), risco(),
+        pai(ic::LUA, tr("Aparência"), Rc::new(move || ["Igual ao Windows", "Clara", "Escura"].iter().enumerate().map(|(n, t)| item("", tr(t), aj.tema == n as u32, Fazer::Escolha(20 + n))).collect())), risco(),
         i(ic::CERTO, "Definir como aplicativo padrão…", "", 9, true), i(ic::TECLADO, "Atalhos do teclado", "F1", 10, true)]
 }
 unsafe fn menu_dela(h: HWND) {
@@ -569,7 +570,7 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
                 if e.aj.fita != antes.fita { e.acertar(); e.pedir_minis(); }
                 e.som();
             }
-            COPIOU => e.avisar(match (w.0, l.0) { (0, _) => "Não foi possível copiar", (_, 1) => "Vídeo copiado", _ => "Copiado" }),
+            COPIOU => e.avisar(match (w.0, l.0) { (0, _) => tr("Não foi possível copiar"), (_, 1) => tr("Vídeo copiado"), _ => tr("Copiado") }),
             WM_TIMER => if e.placa.is_none() { e.desmarcar(ANIMA); e.refazer(); } else { e.relogio(w.0) },
             WM_SIZE => {
                 e.maxima = w.0 == SIZE_MAXIMIZED as usize;
@@ -579,7 +580,7 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
             WM_GETMINMAXINFO => { let i = &mut *(l.0 as *mut MINMAXINFO); let k = GetDpiForWindow(h) as f32 / 96.0; i.ptMinTrackSize = POINT { x: (640.0 * k) as i32, y: (400.0 * k) as i32 }; }
             WM_SETTINGCHANGE => { e.vestir(); return None; }
             WM_ACTIVATE => {
-                if w.0 & 0xFFFF != 0 && e.esperando && super::padrao::e_o_padrao() { (e.esperando, e.pergunta) = (false, false); e.avisar("Pronto! Agora as fotos abrem aqui"); }
+                if w.0 & 0xFFFF != 0 && e.esperando && super::padrao::e_o_padrao() { (e.esperando, e.pergunta) = (false, false); e.avisar(tr("Pronto! Agora as fotos abrem aqui")); }
                 return None;
             }
             WM_DROPFILES => {

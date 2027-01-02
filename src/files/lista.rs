@@ -1,5 +1,6 @@
 //! A lista de arquivos: so o que esta na tela e desenhado, entao dez arquivos ou cem mil custam o mesmo.
 //! Nao conhece janela nenhuma: recebe pontos e teclas e responde o que mudou.
+use crate::idioma::{tr, trf};
 use super::pasta::{Item, Por, data, tamanho, tipo};
 use crate::tela::*;
 use std::collections::HashSet;
@@ -231,7 +232,7 @@ impl Lista {
         });
         if !self.plana() { return; }
         let (n, q, p, _) = self.larguras();
-        let titulo = |s: &str, por: Por, x: f32, l: f32| if l > 0.0 { let e = self.por == por; d.texto(&format!("{s}{}", if !e { "" } else if self.desce { "  ↓" } else { "  ↑" }), area(x, 0.0, l - 10.0, CABECA), 11.5, e, Lado::Esq, if e { t.texto } else { t.fraco }); };
+        let titulo = |s: &'static str, por: Por, x: f32, l: f32| if l > 0.0 { let e = self.por == por; d.texto(&format!("{}{}", tr(s), if !e { "" } else if self.desce { "  ↓" } else { "  ↑" }), area(x, 0.0, l - 10.0, CABECA), 11.5, e, Lado::Esq, if e { t.texto } else { t.fraco }); };
         titulo("Nome", Por::Nome, 20.0, n);
         titulo(if self.onde { "Local" } else if self.computador { "Uso" } else { "Modificado" }, Por::Data, 54.0 + n, q);
         if !self.onde { titulo(if self.computador { "Disponível" } else { "Tipo" }, Por::Tipo, 54.0 + n + q, p); }
@@ -284,7 +285,7 @@ impl Lista {
         let miudo = |s: &str, x: f32, y: f32, l: f32| if l > 0.0 { d.texto(s, area(x, y, l, 17.0), 11.5, false, Lado::Esq, fraco); };
         let (bx, bl) = (c.x + c.w - beira, beira - 14.0);
         if e.disco() {
-            if beira > 0.0 { uso(d, t, e, area(bx, c.y + 15.0, bl, 5.0), barra); miudo(&livres(e), bx, c.y + 25.0, bl); miudo("Disco", tx, y + 19.0, l); } else { uso(d, t, e, area(tx, y + 24.0, l, 5.0), barra); miudo(&livres(e), tx, y + 33.0, l); }
+            if beira > 0.0 { uso(d, t, e, area(bx, c.y + 15.0, bl, 5.0), barra); miudo(&livres(e), bx, c.y + 25.0, bl); miudo(tr("Disco"), tx, y + 19.0, l); } else { uso(d, t, e, area(tx, y + 24.0, l, 5.0), barra); miudo(&livres(e), tx, y + 33.0, l); }
             return;
         }
         let tam = if e.pasta { String::new() } else { tamanho(e.tamanho) };
@@ -293,8 +294,8 @@ impl Lista {
     }
 }
 fn retangulo(a: (f32, f32), b: (f32, f32)) -> Area { area(a.0.min(b.0), a.1.min(b.1), (a.0 - b.0).abs(), (a.1 - b.1).abs()) }
-pub fn o_que_e(e: &Item) -> String { if e.disco() { "Disco".into() } else if e.pasta { "Pasta".into() } else { tipo(&e.ext()) } }
-pub fn livres(e: &Item) -> String { format!("{} livres de {}", tamanho(e.livre), tamanho(e.tamanho)) }
+pub fn o_que_e(e: &Item) -> String { if e.disco() { tr("Disco").into() } else if e.pasta { tr("Pasta").into() } else { tipo(&e.ext()) } }
+pub fn livres(e: &Item) -> String { trf("{0} livres de {1}", &[&tamanho(e.livre), &tamanho(e.tamanho)]) }
 /// Quanto o disco esta cheio; vermelho quando falta espaco.
 pub fn uso(d: &Tela, t: &Tema, e: &Item, a: Area, cor: Tinta) { if e.tamanho == 0 || a.w < 10.0 { return; } let u = e.cheio() as f32; d.cheio(a, a.h / 2.0, t.trilho); d.cheio(area(a.x, a.y, (a.w * u).max(a.h), a.h), a.h / 2.0, if u > 0.9 { tinta(0xFFFF453A) } else { cor }); }
 

@@ -1,4 +1,5 @@
 //! A janela do MacFiles: barra lateral, guias, caminho, busca, a lista e o rodape. O que cada escolha faz esta em `acoes`.
+use crate::idioma::{tr, trf};
 use super::acoes::{self, Acao};
 use super::campo::{Campo, Fez};
 use super::figuras::{self, Qual};
@@ -124,7 +125,7 @@ impl Janela {
         let p = &mut self.peso;
         if v.is_empty() || v.iter().all(|i| !i.pasta || i.disco()) {
             p.parar.store(true, SeqCst);
-            *p = Peso { texto: if v.is_empty() { String::new() } else if v.iter().all(|i| i.disco()) { format!("{} livres de {}", tamanho(v.iter().map(|i| i.livre).sum()), tamanho(v.iter().map(|i| i.tamanho).sum())) } else { tamanho(v.iter().map(|i| i.tamanho).sum()) }, ..Default::default() };
+            *p = Peso { texto: if v.is_empty() { String::new() } else if v.iter().all(|i| i.disco()) { trf("{0} livres de {1}", &[&tamanho(v.iter().map(|i| i.livre).sum()), &tamanho(v.iter().map(|i| i.tamanho).sum())]) } else { tamanho(v.iter().map(|i| i.tamanho).sum()) }, ..Default::default() };
             return;
         }
         let de: Vec<String> = v.iter().map(|i| i.caminho.clone()).collect();
@@ -145,9 +146,9 @@ impl Janela {
     }
     fn contagem(&self) -> String {
         let (l, g) = (&self.aqui().lista, self.aqui());
-        let mil = |n: usize| { let s = n.to_string(); s.bytes().enumerate().flat_map(|(i, b)| ((s.len() - i).is_multiple_of(3) && i > 0).then_some('.').into_iter().chain([b as char])).collect::<String>() };
-        let mut t = match l.quantos() { 0 if l.itens.len() == 1 => "1 item".into(), 0 => format!("{} itens", mil(l.itens.len())), n => format!("{} de {} selecionados{}{}", mil(n), mil(l.itens.len()), if self.peso.texto.is_empty() { "" } else { " · " }, self.peso.texto) };
-        if !g.busca.is_empty() && g.ocupada { t += " · procurando…"; }
+        fn mil(n: usize) -> String { if n < 1000 { n.to_string() } else { trf("{0}.{1}", &[&mil(n / 1000), &format!("{:03}", n % 1000)]) } }
+        let mut t = match l.quantos() { 0 if l.itens.len() == 1 => tr("1 item").into(), 0 => trf("{0} itens", &[&mil(l.itens.len())]), n => format!("{}{}{}", trf("{0} de {1} selecionados", &[&mil(n), &mil(l.itens.len())]), if self.peso.texto.is_empty() { "" } else { " · " }, self.peso.texto) };
+        if !g.busca.is_empty() && g.ocupada { t += " · "; t += tr("procurando…"); }
         t
     }
 
@@ -166,7 +167,7 @@ impl Janela {
         if self.onde == Onde::Nome { self.onde = Onde::Lista; }
         let n = self.nome.texto().trim().trim_end_matches('.').to_string();
         if !vale || n.is_empty() || n == i.nome { return; }
-        if n.contains(['<', '>', ':', '"', '|', '?', '*', '/', '\\']) { crate::janela::bipe(); self.aviso = Some("Um nome não pode ter  \\ / : * ? \" < > |".into()); self.j.tempo(SUMIR, 5000); return; }
+        if n.contains(['<', '>', ':', '"', '|', '?', '*', '/', '\\']) { crate::janela::bipe(); self.aviso = Some(trf("Um nome não pode ter  {0}", &["\\ / : * ? \" < > |"])); self.j.tempo(SUMIR, 5000); return; }
         let para = format!("{}\\{n}", pasta::acima(&i.caminho).unwrap_or_default().trim_end_matches('\\'));
         self.guia().escolher(&para, false);
         adiar(move || unsafe { crate::andamento::comecar(crate::obra::Obra::Renomear(n), vec![i.caminho], false); });
@@ -299,7 +300,7 @@ impl Janela {
         let l = &self.guias[self.atual].lista;
         d.em(LADO, TOPO, 1.0, || l.pintar(d, &t, viva, &mut |d, i, a| figura(d, &t, imagens, i, a, if i.oculto() || l.cortados.contains(&i.caminho) { 0.45 } else { 1.0 })));
         let g = &self.guias[self.atual];
-        let vazio = if !g.problema.is_empty() { g.problema.as_str() } else if !g.lista.itens.is_empty() || g.ocupada { "" } else if !g.busca.is_empty() { "Nada encontrado" } else { "Pasta vazia" };
+        let vazio = if !g.problema.is_empty() { g.problema.as_str() } else if !g.lista.itens.is_empty() || g.ocupada { "" } else if !g.busca.is_empty() { tr("Nada encontrado") } else { tr("Pasta vazia") };
         if !vazio.is_empty() { d.texto(vazio, area(LADO, TOPO, lw, lh), 13.0, false, Lado::Meio, t.fraco); }
         if let Sob::Pasta(_) = self.sob { d.contorno(area(LADO + 3.0, TOPO + 1.0, lw - 6.0, lh - 4.0), 8.0, t.destaque, 2.0); }
         // A barra de rolagem.
@@ -315,8 +316,8 @@ impl Janela {
         else {
             let a = area(w - 38.0, y + 3.0, 30.0, 26.0);
             ferramenta(d, &t, a, icones::AJUSTE, 16.0, false, self.b.sobre == Some(B::Ajustes));
-            self.b.v.push((a, B::Ajustes, "Ajustes  Ctrl+,"));
-            if modo == Modo::Icones && lw > 420.0 { let a = area(w - 162.0, y, 116.0, PE); d.em(a.x, a.y, 1.0, || {}); trilho_miudo(d, &t, a, (self.guias[self.atual].lista.icone - 48.0) / 172.0); self.b.v.push((a, B::Zoom, "Tamanho dos ícones")); }
+            self.b.v.push((a, B::Ajustes, tr("Ajustes  Ctrl+,")));
+            if modo == Modo::Icones && lw > 420.0 { let a = area(w - 162.0, y, 116.0, PE); d.em(a.x, a.y, 1.0, || {}); trilho_miudo(d, &t, a, (self.guias[self.atual].lista.icone - 48.0) / 172.0); self.b.v.push((a, B::Zoom, tr("Tamanho dos ícones"))); }
             d.texto(&conta, area(LADO + 16.0, y, lw - 190.0, PE), 12.0, false, Lado::Esq, t.fraco);
         }
         self.desenhar_cartao(d, &t, w, y);
@@ -339,10 +340,10 @@ impl Janela {
                 let y = 14.0 - l.rolou + match pego { Some(p) => { let n = l.fixados.len() as f32; x.y + (p.y - p.de).clamp(-(p.n as f32) * 28.0 - 6.0, (n - 1.0 - p.n as f32) * 28.0 + 6.0) } None => *l.ys.get(&x.chave).unwrap_or(&x.y) };
                 if y > h || y + x.h < 0.0 { continue; }
                 match x.que {
-                    Que::Aviso => d.texto("Nenhum favorito", area(19.0, y, LADO - 30.0, x.h), 11.5, false, Lado::Esq, t.fraco),
+                    Que::Aviso => d.texto(tr("Nenhum favorito"), area(19.0, y, LADO - 30.0, x.h), 11.5, false, Lado::Esq, t.fraco),
                     Que::Cabeca(n) => {
                         let fechada = ajustes::recolhida(SECOES[n]);
-                        d.texto(SECOES[n], area(19.0, y, LADO - 50.0, x.h), 11.0, true, Lado::Esq, t.fraco);
+                        d.texto(tr(SECOES[n]), area(19.0, y, LADO - 50.0, x.h), 11.0, true, Lado::Esq, t.fraco);
                         if fechada || sobre == Some(B::Secao(n)) { d.simbolo(if fechada { "\u{E76C}" } else { "\u{E70D}" }, area(LADO - 32.0, y, 16.0, x.h), 8.0, t.fraco); }
                         botoes.push((area(10.0, y - 4.0, LADO - 20.0, x.h + 6.0), B::Secao(n), ""));
                     }
@@ -387,18 +388,18 @@ impl Janela {
             let fecha = aqui || l > 110.0;
             d.texto(&g.titulo, area(x + 32.0, 8.0, l - if fecha { 60.0 } else { 40.0 }, 32.0), 12.0, aqui, Lado::Esq, t.texto);
             self.b.v.push((a, B::Guia(g.id), ""));
-            if fecha { let f = area(x + l - 26.0, 14.0, 20.0, 20.0); if self.b.sobre == Some(B::FecharGuia(g.id)) { d.cheio(f, 10.0, t.sobre); } d.simbolo("\u{E8BB}", f, 8.0, t.fraco); self.b.v.push((f, B::FecharGuia(g.id), "Fechar guia  Ctrl+W")); }
+            if fecha { let f = area(x + l - 26.0, 14.0, 20.0, 20.0); if self.b.sobre == Some(B::FecharGuia(g.id)) { d.cheio(f, 10.0, t.sobre); } d.simbolo("\u{E8BB}", f, 8.0, t.fraco); self.b.v.push((f, B::FecharGuia(g.id), tr("Fechar guia  Ctrl+W"))); }
             x += l + 4.0;
         }
         let a = area(x + 2.0, 10.0, 28.0, 28.0);
         if self.b.sobre == Some(B::Mais) { d.cheio(a, 14.0, t.sobre); }
         d.simbolo("\u{E710}", a, 11.0, t.texto);
-        self.b.v.push((a, B::Mais, "Nova guia  Ctrl+T"));
+        self.b.v.push((a, B::Mais, tr("Nova guia  Ctrl+T")));
     }
     fn desenhar_barra(&mut self, d: &Tela, t: &Tema, w: f32) {
         let y = GUIAS + 8.0;
         let (sobre, vai, volta, no_zip) = (self.b.sobre, self.aqui().vai(), self.aqui().volta(), self.aqui().no_zip && self.escolha.is_none());
-        let mut bot = |s: &str, x: f32, tam: f32, b: B, vale: bool, dica: &'static str| { let a = area(x, y, 34.0, 32.0); if vale && sobre == Some(b) { d.cheio(a, 9.0, t.sobre); } d.simbolo(s, a, tam, if vale { t.texto } else { Tinta { a: t.fraco.a * 0.5, ..t.fraco } }); if vale { self.b.v.push((a, b, dica)); } };
+        let mut bot = |s: &str, x: f32, tam: f32, b: B, vale: bool, dica: &'static str| { let a = area(x, y, 34.0, 32.0); if vale && sobre == Some(b) { d.cheio(a, 9.0, t.sobre); } d.simbolo(s, a, tam, if vale { t.texto } else { Tinta { a: t.fraco.a * 0.5, ..t.fraco } }); if vale { self.b.v.push((a, b, tr(dica))); } };
         bot("\u{E76B}", LADO + 8.0, 12.0, B::Voltar, volta, "Voltar  Alt+←");
         bot("\u{E76C}", LADO + 42.0, 12.0, B::Avancar, vai, "Avançar  Alt+→");
         let mut dir = w - 10.0;
@@ -407,7 +408,7 @@ impl Janela {
         dir -= lb + 4.0;
         let cara = match self.guias[self.atual].lista.modo { Modo::Icones => "\u{F0E2}", Modo::Compacta => "\u{E71D}", Modo::Lado => "\u{ECA5}", Modo::Conteudo => "\u{E8A1}", Modo::Detalhes => "\u{E8FD}" };
         for (s, b, dica) in [(cara, B::Vista, "Visualização"), ("\u{E8CB}", B::Ordem, "Ordenar e agrupar"), ("\u{E8F4}", B::Pasta, "Nova pasta  Ctrl+Shift+N")] { dir -= 34.0; bot(s, dir, 14.0, b, true, dica); }
-        if no_zip { let a = area(dir - 104.0, y + 1.0, 100.0, 30.0); pilula(d, t, a, "Extrair tudo", Some(t.destaque), sobre == Some(B::Extrair), true); self.b.v.push((a, B::Extrair, "")); dir -= 108.0; }
+        if no_zip { let n = tr("Extrair tudo"); let l = (d.medida(n, 13.0, false).ceil() + 20.0).max(100.0); let a = area(dir - l - 4.0, y + 1.0, l, 30.0); pilula(d, t, a, n, Some(t.destaque), sobre == Some(B::Extrair), true); self.b.v.push((a, B::Extrair, "")); dir -= l + 8.0; }
         // A busca.
         d.cheio(busca, 9.0, t.sobre);
         d.colorido(icones::BUSCA, area(busca.x + 9.0, busca.y + 8.5, 15.0, 15.0));
@@ -415,9 +416,9 @@ impl Janela {
         let com = !self.busca.vazio();
         let a = area(busca.x + 31.0, busca.y, busca.w - 40.0 - if com { 18.0 } else { 0.0 }, 32.0);
         self.b.v.push((busca, B::Busca, ""));
-        if !com { d.texto("Buscar", a, 12.5, false, Lado::Esq, t.fraco); }
+        if !com { d.texto(tr("Buscar"), a, 12.5, false, Lado::Esq, t.fraco); }
         self.busca.pintar(d, t, a, 12.5, viva && self.onde == Onde::Busca, aceso, false);
-        if com { let f = area(busca.x + busca.w - 25.0, busca.y + 6.0, 20.0, 20.0); if sobre == Some(B::Limpar) { d.cheio(f, 10.0, t.sobre); } d.simbolo("\u{E8BB}", f, 8.0, t.fraco); self.b.v.push((f, B::Limpar, "Limpar")); }
+        if com { let f = area(busca.x + busca.w - 25.0, busca.y + 6.0, 20.0, 20.0); if sobre == Some(B::Limpar) { d.cheio(f, 10.0, t.sobre); } d.simbolo("\u{E8BB}", f, 8.0, t.fraco); self.b.v.push((f, B::Limpar, tr("Limpar"))); }
         // O caminho.
         let c = area(LADO + 82.0, y, (dir - LADO - 88.0).max(40.0), 32.0);
         d.cheio(c, 9.0, t.sobre);
@@ -470,7 +471,7 @@ impl Janela {
         let r = area(a.x + 16.0, a.y + 42.0, a.w - 32.0, 6.0);
         d.cheio(r, 3.0, t.trilho); d.cheio(area(r.x, r.y, (r.w * k.parte).max(6.0), 6.0), 3.0, t.destaque);
         let p = area(a.x + a.w - 96.0, a.y + 8.0, 82.0, 26.0);
-        pilula(d, t, p, "Cancelar", None, self.b.sobre == Some(B::Parar), true);
+        pilula(d, t, p, tr("Cancelar"), None, self.b.sobre == Some(B::Parar), true);
         self.b.v.push((p, B::Parar, ""));
     }
 

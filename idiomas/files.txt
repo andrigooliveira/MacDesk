@@ -1,3 +1,305 @@
 # Português | English | Español | Français | 简体中文 | 日本語 | Русский
 # A coluna do português é a que está no código. {0} e {1} são trocados por um nome ou número.
 
+# MacFiles: menus
+Ícones extragrandes | Extra large icons | Iconos muy grandes | Très grandes icônes | 超大图标 | 特大アイコン | Огромные значки
+Ícones grandes | Large icons | Iconos grandes | Grandes icônes | 大图标 | 大アイコン | Крупные значки
+Ícones médios | Medium icons | Iconos medianos | Icônes moyennes | 中等图标 | 中アイコン | Обычные значки
+Ícones pequenos | Small icons | Iconos pequeños | Petites icônes | 小图标 | 小アイコン | Мелкие значки
+Detalhes | Details | Detalles | Détails | 详细信息 | 詳細 | Таблица
+Compacta | Compact | Compacta | Compact | 紧凑 | コンパクト | Компактно
+Lado a lado | Tiles | Mosaicos | Mosaïques | 平铺 | 並べて表示 | Плитка
+Conteúdo | Content | Contenido | Contenu | 内容 | コンテンツ | Содержимое
+Nome | Name | Nombre | Nom | 名称 | 名前 | Имя
+Uso | Usage | Uso | Utilisation | 已用空间 | 使用率 | Занято
+Data | Date | Fecha | Date | 日期 | 日付 | Дата
+Disponível | Available | Disponible | Disponible | 可用空间 | 空き領域 | Свободно
+Tipo | Type | Tipo | Type | 类型 | 種類 | Тип
+Tamanho | Size | Tamaño | Taille | 大小 | サイズ | Размер
+Crescente | Ascending | Ascendente | Croissant | 递增 | 昇順 | По возрастанию
+Decrescente | Descending | Descendente | Décroissant | 递减 | 降順 | По убыванию
+Desafixar da barra lateral | Unpin from sidebar | Desanclar de la barra lateral | Détacher de la barre latérale | 从侧边栏取消固定 | サイドバーからピン留めを外す | Открепить от боковой панели
+Fixar na barra lateral | Pin to sidebar | Anclar a la barra lateral | Épingler à la barre latérale | 固定到侧边栏 | サイドバーにピン留めする | Закрепить на боковой панели
+Nenhum | None | Ninguno | Aucun | 无 | なし | Нет
+Ordenar por | Sort by | Ordenar por | Trier par | 排序方式 | 並べ替え | Сортировать по
+Agrupar esta pasta por | Group this folder by | Agrupar esta carpeta por | Regrouper ce dossier par | 此文件夹的分组依据 | このフォルダーのグループ化 | Группировать эту папку по
+Agrupar por | Group by | Agrupar por | Regrouper par | 分组依据 | グループ化 | Группировать по
+Nova guia | New tab | Nueva pestaña | Nouvel onglet | 新建标签页 | 新しいタブ | Новая вкладка
+Duplicar guia | Duplicate tab | Duplicar pestaña | Dupliquer l’onglet | 复制标签页 | タブを複製する | Дублировать вкладку
+Fechar guia | Close tab | Cerrar pestaña | Fermer l’onglet | 关闭标签页 | タブを閉じる | Закрыть вкладку
+Fechar as outras guias | Close other tabs | Cerrar las otras pestañas | Fermer les autres onglets | 关闭其他标签页 | 他のタブを閉じる | Закрыть другие вкладки
+Abrir | Open | Abrir | Ouvrir | 打开 | 開く | Открыть
+Abrir em nova guia | Open in new tab | Abrir en una nueva pestaña | Ouvrir dans un nouvel onglet | 在新标签页中打开 | 新しいタブで開く | Открыть в новой вкладке
+Mostrar na pasta | Show in folder | Mostrar en la carpeta | Afficher dans le dossier | 在文件夹中显示 | フォルダーで表示 | Показать в папке
+Mover para cima | Move up | Subir | Déplacer vers le haut | 上移 | 上へ移動 | Переместить вверх
+Mover para baixo | Move down | Bajar | Déplacer vers le bas | 下移 | 下へ移動 | Переместить вниз
+Mais opções | More options | Más opciones | Plus d’options | 更多选项 | その他のオプション | Ещё
+Espiar | Preview | Vista previa | Aperçu rapide | 快速查看 | プレビュー | Быстрый просмотр
+Espaço | Space | Espacio | Espace | 空格 | スペース | Пробел
+Abrir com | Open with | Abrir con | Ouvrir avec | 打开方式 | プログラムから開く | Открыть с помощью
+Abrir com… | Open with… | Abrir con… | Ouvrir avec… | 打开方式… | プログラムから開く… | Открыть с помощью…
+Recortar | Cut | Cortar | Couper | 剪切 | 切り取り | Вырезать
+Copiar | Copy | Copiar | Copier | 复制 | コピー | Копировать
+Copiar caminho | Copy as path | Copiar como ruta de acceso | Copier le chemin | 复制文件地址 | パスのコピー | Копировать как путь
+Duplicar | Duplicate | Duplicar | Dupliquer | 创建副本 | 複製 | Дублировать
+Extrair para… | Extract to… | Extraer en… | Extraire vers… | 解压缩到… | 展開先を選択… | Извлечь в…
+Extrair aqui | Extract here | Extraer aquí | Extraire ici | 解压缩到此处 | ここに展開 | Извлечь сюда
+Compactar | Compress | Comprimir | Compresser | 压缩 | 圧縮 | Сжать
+Enviar para | Send to | Enviar a | Envoyer vers | 发送到 | 送る | Отправить
+Renomear | Rename | Cambiar nombre | Renommer | 重命名 | 名前の変更 | Переименовать
+Mover para a Lixeira | Move to Recycle Bin | Mover a la Papelera de reciclaje | Déplacer vers la Corbeille | 移到回收站 | ごみ箱に移動 | Переместить в корзину
+Del | Del | Supr | Suppr | Del | Del | Del
+Alt+Enter | Alt+Enter | Alt+Intro | Alt+Entrée | Alt+Enter | Alt+Enter | Alt+Enter
+Propriedades | Properties | Propiedades | Propriétés | 属性 | プロパティ | Свойства
+Extrair tudo | Extract all | Extraer todo | Extraire tout | 全部解压缩 | すべて展開 | Извлечь все
+Extrair tudo para… | Extract all to… | Extraer todo en… | Extraire tout vers… | 全部解压缩到… | すべて展開… | Извлечь все в…
+Nova pasta | New folder | Nueva carpeta | Nouveau dossier | 新建文件夹 | 新しいフォルダー | Новая папка
+Novo arquivo | New file | Nuevo archivo | Nouveau fichier | 新建文件 | 新しいファイル | Создать файл
+Colar | Paste | Pegar | Coller | 粘贴 | 貼り付け | Вставить
+Desfazer {0} | Undo {0} | Deshacer {0} | Annuler : {0} | 撤销{0} | {0}を元に戻す | Отменить: {0}
+copiar | copy | copiar | copier | 复制 | コピー | копирование
+mover | move | mover | déplacer | 移动 | 移動 | перемещение
+apagar | delete | eliminar | supprimer | 删除 | 削除 | удаление
+renomear | rename | cambiar nombre | renommer | 重命名 | 名前の変更 | переименование
+Ver como | View as | Ver como | Mode d’affichage | 查看方式 | 表示方法 | Показывать как
+Esconder arquivos ocultos | Hide hidden files | No mostrar archivos ocultos | Masquer les fichiers cachés | 不显示隐藏的文件 | 隠しファイルを非表示 | Скрыть скрытые файлы
+Mostrar arquivos ocultos | Show hidden files | Mostrar archivos ocultos | Afficher les fichiers cachés | 显示隐藏的文件 | 隠しファイルを表示 | Показать скрытые файлы
+Atualizar | Refresh | Actualizar | Actualiser | 刷新 | 最新の情報に更新 | Обновить
+Abrir no Terminal | Open in Terminal | Abrir en Terminal | Ouvrir dans le Terminal | 在终端中打开 | ターミナルで開く | Открыть в Терминале
+Abrir no Explorer do Windows | Open in File Explorer | Abrir en el Explorador de archivos | Ouvrir dans l’Explorateur de fichiers | 在 Windows 文件资源管理器中打开 | エクスプローラーで開く | Открыть в Проводнике Windows
+
+# MacFiles: janela
+Favoritos | Favorites | Favoritos | Favoris | 收藏夹 | お気に入り | Избранное
+Galeria | Gallery | Galería | Galerie | 库 | ギャラリー | Галерея
+Fixados | Pinned | Anclado | Épinglés | 已固定 | ピン留め | Закрепленные
+Recentes | Recent | Recientes | Récents | 最近使用 | 最近使用した項目 | Недавние
+Nuvem | Cloud | Nube | Cloud | 云端 | クラウド | Облако
+Locais | Locations | Ubicaciones | Emplacements | 位置 | 場所 | Места
+Área de Trabalho | Desktop | Escritorio | Bureau | 桌面 | デスクトップ | Рабочий стол
+Downloads | Downloads | Descargas | Téléchargements | 下载 | ダウンロード | Загрузки
+Documentos | Documents | Documentos | Documents | 文档 | ドキュメント | Документы
+Imagens | Pictures | Imágenes | Images | 图片 | 画像 | Изображения
+Vídeos | Videos | Vídeos | Vidéos | 视频 | 動画 | Видео
+Música | Music | Música | Musique | 音乐 | ミュージック | Музыка
+Este computador | This PC | Este equipo | Ce PC | 此电脑 | PC | Этот компьютер
+Nenhum favorito | No favorites | Sin favoritos | Aucun favori | 无收藏 | お気に入りなし | Нет избранного
+{0} livres de {1} | {0} free of {1} | {0} disponibles de {1} | {0} libres sur {1} | {0} 可用，共 {1} | 空き領域 {0}/{1} | Свободно {0} из {1}
+1 item | 1 item | 1 elemento | 1 élément | 1 个项目 | 1個の項目 | 1 элемент
+{0} itens | {0} items | {0} elementos | {0} éléments | {0} 个项目 | {0}個の項目 | Элементов: {0}
+{0} de {1} selecionados | {0} of {1} selected | {0} de {1} seleccionados | Sélection : {0} sur {1} | 已选择 {0} 项，共 {1} 项 | {1}個中{0}個を選択 | Выбрано: {0} из {1}
+procurando… | searching… | buscando… | recherche en cours… | 正在搜索… | 検索中… | идет поиск…
+Nada encontrado | Nothing found | No se encontró nada | Aucun résultat | 未找到任何项目 | 見つかりませんでした | Ничего не найдено
+Pasta vazia | This folder is empty | Esta carpeta está vacía | Dossier vide | 此文件夹为空 | このフォルダーは空です | Папка пуста
+Ajustes  Ctrl+, | Settings  Ctrl+, | Configuración  Ctrl+, | Paramètres  Ctrl+, | 设置  Ctrl+, | 設定  Ctrl+, | Настройки  Ctrl+,
+Tamanho dos ícones | Icon size | Tamaño de los iconos | Taille des icônes | 图标大小 | アイコンのサイズ | Размер значков
+Fechar guia  Ctrl+W | Close tab  Ctrl+W | Cerrar pestaña  Ctrl+W | Fermer l’onglet  Ctrl+W | 关闭标签页  Ctrl+W | タブを閉じる  Ctrl+W | Закрыть вкладку  Ctrl+W
+Nova guia  Ctrl+T | New tab  Ctrl+T | Nueva pestaña  Ctrl+T | Nouvel onglet  Ctrl+T | 新建标签页  Ctrl+T | 新しいタブ  Ctrl+T | Новая вкладка  Ctrl+T
+Voltar  Alt+← | Back  Alt+← | Atrás  Alt+← | Précédent  Alt+← | 返回  Alt+← | 戻る  Alt+← | Назад  Alt+←
+Avançar  Alt+→ | Forward  Alt+→ | Adelante  Alt+→ | Suivant  Alt+→ | 前进  Alt+→ | 進む  Alt+→ | Вперед  Alt+→
+Visualização | View | Vista | Affichage | 查看 | 表示 | Вид
+Ordenar e agrupar | Sort and group | Ordenar y agrupar | Trier et regrouper | 排序和分组 | 並べ替えとグループ化 | Сортировка и группировка
+Nova pasta  Ctrl+Shift+N | New folder  Ctrl+Shift+N | Nueva carpeta  Ctrl+Shift+N | Nouveau dossier  Ctrl+Shift+N | 新建文件夹  Ctrl+Shift+N | 新しいフォルダー  Ctrl+Shift+N | Новая папка  Ctrl+Shift+N
+Buscar | Search | Buscar | Rechercher | 搜索 | 検索 | Поиск
+Limpar | Clear | Borrar | Effacer | 清除 | クリア | Очистить
+Cancelar | Cancel | Cancelar | Annuler | 取消 | キャンセル | Отмена
+Local | Location | Ubicación | Emplacement | 位置 | 場所 | Расположение
+Modificado | Date modified | Fecha de modificación | Modifié le | 修改日期 | 更新日時 | Дата изменения
+Disco | Drive | Unidad | Disque | 磁盘 | ドライブ | Диск
+Pasta | File folder | Carpeta de archivos | Dossier | 文件夹 | ファイル フォルダー | Папка
+Disco removível | Removable Disk | Disco extraíble | Disque amovible | 可移动磁盘 | リムーバブル ディスク | Съемный диск
+Disco local | Local Disk | Disco local | Disque local | 本地磁盘 | ローカル ディスク | Локальный диск
+
+# MacFiles: grupos, datas e tamanhos
+Pastas | Folders | Carpetas | Dossiers | 文件夹 | フォルダー | Папки
+Enormes, de 1 GB ou mais | Huge, 1 GB or more | Enormes, de 1 GB o más | Énormes, 1 Go ou plus | 巨大（1 GB 及以上） | 巨大 (1 GB以上) | Гигантские, от 1 ГБ
+Muito grandes, de 128 MB a 1 GB | Very large, 128 MB to 1 GB | Muy grandes, de 128 MB a 1 GB | Très grands, de 128 Mo à 1 Go | 特大（128 MB - 1 GB） | 特大 (128 MB～1 GB) | Огромные, от 128 МБ до 1 ГБ
+Grandes, de 16 a 128 MB | Large, 16 to 128 MB | Grandes, de 16 a 128 MB | Grands, de 16 à 128 Mo | 大（16 - 128 MB） | 大 (16～128 MB) | Большие, от 16 до 128 МБ
+Médios, de 1 a 16 MB | Medium, 1 to 16 MB | Medianos, de 1 a 16 MB | Moyens, de 1 à 16 Mo | 中（1 - 16 MB） | 中 (1～16 MB) | Средние, от 1 до 16 МБ
+Pequenos, de 16 KB a 1 MB | Small, 16 KB to 1 MB | Pequeños, de 16 KB a 1 MB | Petits, de 16 Ko à 1 Mo | 小（16 KB - 1 MB） | 小 (16 KB～1 MB) | Маленькие, от 16 КБ до 1 МБ
+Minúsculos, até 16 KB | Tiny, up to 16 KB | Diminutos, hasta 16 KB | Minuscules, jusqu’à 16 Ko | 微小（不超过 16 KB） | 極小 (16 KB以下) | Крошечные, до 16 КБ
+Vazios | Empty | Vacíos | Vides | 空 | 空 (0 KB) | Пустые
+No futuro | In the future | En el futuro | À venir | 未来 | 今後の日付 | В будущем
+Hoje | Today | Hoy | Aujourd’hui | 今天 | 今日 | Сегодня
+Ontem | Yesterday | Ayer | Hier | 昨天 | 昨日 | Вчера
+Nesta semana | Earlier this week | A principios de esta semana | Plus tôt cette semaine | 本周早些时候 | 今週に入って (昨日は含めない) | Ранее на этой неделе
+Semana passada | Last week | La semana pasada | La semaine dernière | 上周 | 先週 | На прошлой неделе
+Neste mês | Earlier this month | A principios de este mes | Plus tôt ce mois-ci | 本月早些时候 | 今月に入って (先週は含めない) | Ранее в этом месяце
+Mês passado | Last month | El mes pasado | Le mois dernier | 上月 | 先月 | В прошлом месяце
+Neste ano | Earlier this year | A principios de este año | Plus tôt cette année | 今年早些时候 | 今年に入って (先月は含めない) | Ранее в этом году
+Há mais tempo | A long time ago | Hace mucho tiempo | Il y a longtemps | 很久以前 | かなり前 | Давно
+Hoje, {0} | Today, {0} | Hoy, {0} | Aujourd’hui, {0} | 今天 {0} | 今日 {0} | Сегодня, {0}
+Ontem, {0} | Yesterday, {0} | Ayer, {0} | Hier, {0} | 昨天 {0} | 昨日 {0} | Вчера, {0}
+
+# A ordem da data: {0} dia, {1} mês, {2} ano, {3} hora
+{0}/{1}/{2} {3} | {1}/{0}/{2} {3} | {0}/{1}/{2} {3} | {0}/{1}/{2} {3} | {2}/{1}/{0} {3} | {2}/{1}/{0} {3} | {0}.{1}.{2} {3}
+
+# O separador dos milhares e o das casas decimais
+{0}.{1} | {0},{1} | {0}.{1} | {0} {1} | {0},{1} | {0},{1} | {0} {1}
+{0},{1} | {0}.{1} | {0},{1} | {0},{1} | {0}.{1} | {0}.{1} | {0},{1}
+bytes | bytes | bytes | octets | 字节 | バイト | байт
+KB | KB | KB | Ko | KB | KB | КБ
+MB | MB | MB | Mo | MB | MB | МБ
+GB | GB | GB | Go | GB | GB | ГБ
+TB | TB | TB | To | TB | TB | ТБ
+
+# MacFiles: nomes dos arquivos que ele cria
+Imagem colada | Pasted image | Imagen pegada | Image collée | 粘贴的图片 | 貼り付けた画像 | Вставленное изображение
+Texto colado | Pasted text | Texto pegado | Texte collé | 粘贴的文本 | 貼り付けたテキスト | Вставленный текст
+
+# MacFiles: andamento, avisos e erros
+Extraindo {0}… | Extracting {0}… | Extrayendo {0}… | Extraction de {0}… | 正在解压缩 {0}… | {0}を展開中… | Извлечение: {0}…
+Extraindo… | Extracting… | Extrayendo… | Extraction… | 正在解压缩… | 展開中… | Извлечение…
+Compactando {0}… | Compressing {0}… | Comprimiendo {0}… | Compression de {0}… | 正在压缩 {0}… | {0} を圧縮中… | Сжатие {0}…
+Extrair para | Extract to | Extraer en | Extraire vers | 解压缩到 | 展開先 | Извлечь в
+Não há nada nesse caminho. | There’s nothing at that path. | No hay nada en esa ruta. | Il n’y a rien à cet emplacement. | 该路径下没有任何内容。 | そのパスには何もありません。 | По этому пути ничего нет.
+O Windows não deixou gravar aqui. | Windows didn’t allow saving here. | Windows no permitió guardar aquí. | Windows n’a pas autorisé l’enregistrement ici. | Windows 不允许在此处保存。 | Windows により、ここへの保存が許可されませんでした。 | Windows не разрешила сохранить здесь.
+Não há espaço no disco. | There isn’t enough disk space. | No hay espacio en el disco. | Il n’y a pas assez d’espace sur le disque. | 磁盘空间不足。 | ディスクの空き領域が足りません。 | На диске недостаточно места.
+É muita coisa para arrastar de dentro de um zip. Use Extrair para… | That’s too much to drag out of a zip. Use Extract to… | Es demasiado para arrastrarlo desde un zip. Usa Extraer en… | C’est trop à faire glisser depuis un zip. Utilisez Extraire vers… | 内容过多，无法从 zip 中拖出。请使用“解压缩到…” | zip からドラッグするには大きすぎます。「展開先を選択…」を使ってください。 | Слишком много для перетаскивания из zip. Используйте «Извлечь в…»
+Um nome não pode ter  {0} | A name can’t contain  {0} | Un nombre no puede contener  {0} | Un nom ne peut pas contenir  {0} | 名称不能包含  {0} | 名前に使えない文字:  {0} | Имя не может содержать  {0}
+O Windows não deixa abrir esta pasta. | Windows won’t allow this folder to be opened. | Windows no permite abrir esta carpeta. | Windows ne permet pas d’ouvrir ce dossier. | Windows 不允许打开此文件夹。 | Windowsによって、このフォルダーへのアクセスが拒否されました。 | Windows не разрешает открыть эту папку.
+Esta pasta não existe mais. | This folder no longer exists. | Esta carpeta ya no existe. | Ce dossier n’existe plus. | 此文件夹已不存在。 | このフォルダーはもう存在しません。 | Этой папки больше нет.
+Não deu para abrir esta pasta. | Couldn’t open this folder. | No se pudo abrir esta carpeta. | Impossible d’ouvrir ce dossier. | 无法打开此文件夹。 | このフォルダーを開けませんでした。 | Не удалось открыть эту папку.
+O Windows não sabe tocar este arquivo. | Windows can’t play this file. | Windows no puede reproducir este archivo. | Windows ne peut pas lire ce fichier. | Windows 无法播放此文件。 | Windows ではこのファイルを再生できません。 | Windows не может воспроизвести этот файл.
+Um dos caminhos é longo demais para um zip. | One of the paths is too long for a zip. | Una de las rutas es demasiado larga para un zip. | L’un des chemins est trop long pour un zip. | 其中一个路径过长，无法放入 zip。 | zip に入れるには長すぎるパスがあります。 | Один из путей слишком длинный для zip.
+Este zip está danificado ou incompleto. | This zip is damaged or incomplete. | Este zip está dañado o incompleto. | Ce fichier zip est endommagé ou incomplet. | 此 ZIP 文件已损坏或不完整。 | このzipは破損しているか、不完全です。 | Этот ZIP-файл поврежден или неполный.
+Este item não está mais no zip. | This item is no longer in the zip. | Este elemento ya no está en el zip. | Cet élément n’est plus dans le fichier zip. | 此项目已不在 ZIP 文件中。 | この項目はもうzip内にありません。 | Этого элемента больше нет в ZIP-файле.
+Este zip tem senha, e o MacFiles ainda não abre zips com senha. Use “Abrir com…” para escolher outro programa. | This zip is password-protected, and MacFiles can’t open those yet. Use “Open with…” to choose another program. | Este zip tiene contraseña y MacFiles todavía no abre archivos zip con contraseña. Usa “Abrir con…” para elegir otro programa. | Ce fichier zip est protégé par un mot de passe, et MacFiles ne prend pas encore en charge ce type de fichier. Utilisez « Ouvrir avec… » pour choisir un autre programme. | 此 ZIP 文件有密码，MacFiles 暂不支持打开加密的 ZIP 文件。请使用“打开方式…”选择其他程序。 | このzipはパスワードで保護されています。MacFilesはパスワード付きzipにまだ対応していません。「プログラムから開く…」で別のアプリを選んでください。 | Этот ZIP-файл защищен паролем, а MacFiles пока не открывает такие файлы. Выберите другую программу через «Открыть с помощью…».
+Este zip usa uma compressão que o MacFiles não conhece. Use “Abrir com…” para escolher outro programa. | This zip uses a compression method MacFiles doesn’t know. Use “Open with…” to choose another program. | Este zip usa una compresión que MacFiles no conoce. Usa “Abrir con…” para elegir otro programa. | Ce zip utilise une compression que MacFiles ne connaît pas. Utilisez « Ouvrir avec… » pour choisir un autre programme. | 此 zip 使用了 MacFiles 不支持的压缩方式。请用“打开方式…”选择其他程序。 | この zip は MacFiles が対応していない圧縮方式を使っています。「プログラムから開く…」で別のプログラムを選んでください。 | В этом zip используется сжатие, неизвестное MacFiles. Выберите другую программу через «Открыть с помощью…».
+o arquivo é grande demais | the file is too large | el archivo es demasiado grande | le fichier est trop volumineux | 文件过大 | ファイルが大きすぎます | файл слишком большой
+
+# MacFiles: janelas de Abrir e Salvar
+Escolher | Choose | Elegir | Choisir | 选择 | 選択 | Выбрать
+Salvar | Save | Guardar | Enregistrer | 保存 | 保存 | Сохранить
+Selecionar pasta | Select folder | Seleccionar carpeta | Sélectionner un dossier | 选择文件夹 | フォルダーの選択 | Выбрать папку
+Usar a janela do Windows desta vez | Use the Windows dialog this time | Usar la ventana de Windows esta vez | Utiliser la fenêtre de Windows cette fois-ci | 这次使用 Windows 自带窗口 | 今回はWindowsの画面を使う | На этот раз использовать окно Windows
+
+# MacFiles: Ajustes
+Geral | General | General | Général | 常规 | 全般 | Основные
+Barra lateral | Sidebar | Barra lateral | Barre latérale | 侧边栏 | サイドバー | Боковая панель
+No lugar do Explorer | Replace File Explorer | En vez del Explorador | Remplacer l’Explorateur | 替代文件资源管理器 | エクスプローラーの置き換え | Вместо Проводника
+Atalhos | Shortcuts | Atajos | Raccourcis | 快捷键 | ショートカット | Сочетания клавиш
+Sobre | About | Acerca de | À propos | 关于 | バージョン情報 | О программе
+Azul | Blue | Azul | Bleu | 蓝色 | ブルー | Синий
+Roxo | Purple | Morado | Violet | 紫色 | パープル | Фиолетовый
+Rosa | Pink | Rosa | Rose | 粉色 | ピンク | Розовый
+Vermelho | Red | Rojo | Rouge | 红色 | レッド | Красный
+Laranja | Orange | Naranja | Orange | 橙色 | オレンジ | Оранжевый
+Verde | Green | Verde | Vert | 绿色 | グリーン | Зеленый
+Grafite | Graphite | Grafito | Graphite | 石墨色 | グラファイト | Графитовый
+Ícones | Icons | Iconos | Icônes | 图标 | アイコン | Значки
+Automático | Auto | Auto | Auto | 自动 | 自動 | Авто
+Claro | Light | Claro | Clair | 浅色 | ライト | Светлая
+Escuro | Dark | Oscuro | Sombre | 深色 | ダーク | Темная
+Iniciar com o Windows | Start with Windows | Iniciar con Windows | Démarrer avec Windows | 随 Windows 启动 | Windowsの起動時に開始 | Запускать вместе с Windows
+Aparência | Appearance | Apariencia | Apparence | 外观 | 外観 | Оформление
+Tema | Theme | Tema | Thème | 主题 | テーマ | Тема
+Cor de destaque | Accent color | Color de énfasis | Couleur d’accentuation | 主题色 | アクセント カラー | Цвет акцента
+Encerrar o MacFiles | Quit MacFiles | Salir de MacFiles | Quitter MacFiles | 退出 MacFiles | MacFilesを終了 | Завершить работу MacFiles
+Encerrar | Quit | Salir | Quitter | 退出 | 終了 | Завершить
+Mostrar como | Show as | Mostrar como | Mode d’affichage | 显示方式 | 表示方法 | Показывать как
+Ordem | Sorting | Orden | Tri | 排序 | 並べ替え | Сортировка
+Sentido | Direction | Sentido | Sens | 顺序 | 順序 | Порядок
+Animar os arquivos ao mover | Animate files when they move | Animar los archivos al moverse | Animer les fichiers lors des déplacements | 移动文件时显示动画 | ファイルの移動をアニメーションで表示 | Анимировать перемещение файлов
+Nenhuma pasta fixada | No pinned folders | Ninguna carpeta anclada | Aucun dossier épinglé | 没有固定的文件夹 | ピン留めしたフォルダーなし | Нет закреплённых папок
+Desafixar | Unpin | Desanclar | Détacher | 取消固定 | ピン留めを外す | Открепить
+Pastas fixadas | Pinned folders | Carpetas ancladas | Dossiers épinglés | 固定的文件夹 | ピン留めしたフォルダー | Закрепленные папки
+Abrir pastas e discos no MacFiles | Open folders and drives in MacFiles | Abrir carpetas y unidades en MacFiles | Ouvrir les dossiers et les disques dans MacFiles | 用 MacFiles 打开文件夹和磁盘 | フォルダーとドライブをMacFilesで開く | Открывать папки и диски в MacFiles
+Trocar as janelas do Explorer | Replace File Explorer windows | Reemplazar las ventanas del Explorador | Remplacer les fenêtres de l’Explorateur | 替换文件资源管理器窗口 | エクスプローラーのウィンドウを置き換える | Заменять окна Проводника
+Trocar as janelas de Abrir e Salvar | Replace Open and Save dialogs | Reemplazar las ventanas de Abrir y Guardar | Remplacer les fenêtres Ouvrir et Enregistrer | 替换“打开”和“保存”窗口 | 「開く」「保存」の画面を置き換える | Заменять окна открытия и сохранения
+Abrir pastas e discos muda o registro do seu usuário, e volta ao que era ao desligar. | Opening folders and drives changes the registry for your user account, and it’s restored when you turn this off. | Abrir carpetas y discos cambia el registro de tu usuario, y todo vuelve a como estaba al desactivarlo. | L’ouverture des dossiers et des disques modifie le registre de votre compte, qui est rétabli quand vous la désactivez. | 打开文件夹和磁盘的选项会更改你用户的注册表，关闭后会恢复原状。 | フォルダーとドライブを開く設定はユーザーのレジストリを変更し、オフにすると元に戻ります。 | Открытие папок и дисков меняет реестр вашей учётной записи; при отключении всё возвращается как было.
+Programas que ficam com a janela do Windows | Programs that keep the Windows dialog | Programas que conservan la ventana de Windows | Programmes qui gardent la fenêtre de Windows | 继续使用 Windows 自带窗口的程序 | Windowsの画面を使い続けるアプリ | Программы, в которых остается окно Windows
+Nomes, separados por vírgula | Names, separated by commas | Nombres separados por comas | Noms, séparés par des virgules | 程序名称，用逗号分隔 | アプリ名をカンマ区切りで入力 | Имена через запятую
+Guias | Tabs | Pestañas | Onglets | 标签页 | タブ | Вкладки
+Reabrir a última fechada | Reopen last closed tab | Volver a abrir la última cerrada | Rouvrir le dernier onglet fermé | 重新打开上次关闭的标签页 | 最後に閉じたタブを開く | Открыть последнюю закрытую
+Nova janela | New window | Nueva ventana | Nouvelle fenêtre | 新建窗口 | 新しいウィンドウ | Новое окно
+Ver | View | Vista | Affichage | 查看 | 表示 | Вид
+Espiar o arquivo | Preview the file | Vista previa del archivo | Aperçu rapide du fichier | 快速查看文件 | ファイルをプレビュー | Быстрый просмотр файла
+Mudar o tamanho, até virar detalhes | Change the size, down to details | Cambiar el tamaño, hasta pasar a detalles | Changer la taille, jusqu’à passer en Détails | 调整大小，直至切换为详细信息 | サイズを変更 (最小の先は詳細表示) | Изменить размер, вплоть до таблицы
+Ctrl+roda do mouse | Ctrl+mouse wheel | Ctrl+rueda del ratón | Ctrl+molette | Ctrl+鼠标滚轮 | Ctrl+マウスホイール | Ctrl+колесо мыши
+Trocar a visualização | Change the view | Cambiar la vista | Changer d’affichage | 切换查看方式 | 表示方法を切り替え | Сменить вид
+Ctrl+1 a Ctrl+5 | Ctrl+1 to Ctrl+5 | Ctrl+1 a Ctrl+5 | Ctrl+1 à Ctrl+5 | Ctrl+1 至 Ctrl+5 | Ctrl+1～Ctrl+5 | Ctrl+1 – Ctrl+5
+Digitar um caminho | Type a path | Escribir una ruta de acceso | Saisir un chemin | 输入路径 | パスを入力 | Ввести путь
+Ajustes | Settings | Configuración | Paramètres | 设置 | 設定 | Настройки
+Arquivos | Files | Archivos | Fichiers | 文件 | ファイル | Файлы
+Versão | Version | Versión | Version | 版本 | バージョン | Версия
+Pasta dos ajustes | Settings folder | Carpeta de configuración | Dossier des paramètres | 设置文件夹 | 設定フォルダー | Папка настроек
+
+# MacView: janela
+Anterior  ← | Previous  ← | Anterior  ← | Précédent  ← | 上一个  ← | 前へ  ← | Назад  ←
+Próximo  → | Next  → | Siguiente  → | Suivant  → | 下一个  → | 次へ  → | Далее  →
+Reduzir  - | Zoom out  - | Reducir  - | Zoom arrière  - | 缩小  - | 縮小  - | Уменьшить  -
+Ampliar  + | Zoom in  + | Ampliar  + | Zoom avant  + | 放大  + | 拡大  + | Увеличить  +
+Ajustar à janela ou tamanho real | Fit to window or actual size | Ajustar a la ventana o tamaño real | Ajuster à la fenêtre ou taille réelle | 适应窗口或实际大小 | ウィンドウに合わせる/実際のサイズ | По размеру окна или реальный размер
+Ajustar à janela  Ctrl+0 | Fit to window  Ctrl+0 | Ajustar a la ventana  Ctrl+0 | Ajuster à la fenêtre  Ctrl+0 | 适应窗口  Ctrl+0 | ウィンドウに合わせる  Ctrl+0 | По размеру окна  Ctrl+0
+Girar para a esquerda  Ctrl+, | Rotate left  Ctrl+, | Girar a la izquierda  Ctrl+, | Pivoter à gauche  Ctrl+, | 向左旋转  Ctrl+, | 左に回転  Ctrl+, | Повернуть влево  Ctrl+,
+Girar para a direita  Ctrl+. | Rotate right  Ctrl+. | Girar a la derecha  Ctrl+. | Pivoter à droite  Ctrl+. | 向右旋转  Ctrl+. | 右に回転  Ctrl+. | Повернуть вправо  Ctrl+.
+Sair da tela inteira  Esc | Exit full screen  Esc | Salir de pantalla completa  Esc | Quitter le plein écran  Esc | 退出全屏  Esc | 全画面表示を終了  Esc | Выйти из полного экрана  Esc
+Tela inteira  F11 | Full screen  F11 | Pantalla completa  F11 | Plein écran  F11 | 全屏  F11 | 全画面表示  F11 | Полный экран  F11
+Copiar  Ctrl+C | Copy  Ctrl+C | Copiar  Ctrl+C | Copier  Ctrl+C | 复制  Ctrl+C | コピー  Ctrl+C | Копировать  Ctrl+C
+Propriedades  Alt+Enter | Properties  Alt+Enter | Propiedades  Alt+Intro | Propriétés  Alt+Entrée | 属性  Alt+Enter | プロパティ  Alt+Enter | Свойства  Alt+Enter
+Excluir  Del | Delete  Del | Eliminar  Supr | Supprimer  Suppr | 删除  Del | 削除  Del | Удалить  Del
+Pausar  Espaço | Pause  Space | Pausar  Espacio | Pause  Espace | 暂停  空格 | 一時停止  スペース | Пауза  Пробел
+Reproduzir  Espaço | Play  Space | Reproducir  Espacio | Lire  Espace | 播放  空格 | 再生  スペース | Воспроизвести  Пробел
+Ativar o som  M | Unmute  M | Activar el sonido  M | Rétablir le son  M | 取消静音  M | ミュート解除  M | Включить звук  M
+Tirar o som  M | Mute  M | Silenciar  M | Couper le son  M | 静音  M | ミュート  M | Выключить звук  M
+Nada aberto ainda | Nothing open yet | Aún no hay nada abierto | Rien d’ouvert pour l’instant | 尚未打开任何内容 | まだ何も開いていません | Пока ничего не открыто
+Arraste uma foto, um vídeo ou uma pasta para cá. | Drag a photo, a video or a folder here. | Arrastra aquí una foto, un vídeo o una carpeta. | Faites glisser ici une photo, une vidéo ou un dossier. | 将照片、视频或文件夹拖到这里。 | 写真、動画、フォルダーをここにドラッグしてください。 | Перетащите сюда фото, видео или папку.
+Abrir arquivo | Open file | Abrir archivo | Ouvrir un fichier | 打开文件 | ファイルを開く | Открыть файл
+Não foi possível abrir este arquivo | This file couldn’t be opened | No se pudo abrir este archivo | Impossible d’ouvrir ce fichier | 无法打开此文件 | このファイルを開けませんでした | Не удалось открыть этот файл
+Abrir fotos sempre no MacView? | Always open photos in MacView? | ¿Abrir siempre las fotos en MacView? | Toujours ouvrir les photos dans MacView ? | 始终用 MacView 打开照片？ | 写真を常に MacView で開きますか？ | Всегда открывать фото в MacView?
+Definir como padrão | Set as default | Predeterminar | Définir par défaut | 设为默认 | 既定に設定 | По умолчанию
+Não perguntar de novo | Don’t ask again | No volver a preguntar | Ne plus demander | 不再询问 | 今後表示しない | Больше не спрашивать
+Excluir arquivo? | Delete file? | ¿Eliminar el archivo? | Supprimer le fichier ? | 删除文件？ | ファイルを削除しますか？ | Удалить файл?
+“{0}” vai para a Lixeira. | “{0}” will go to the Recycle Bin. | “{0}” irá a la Papelera de reciclaje. | « {0} » ira dans la Corbeille. | “{0}”将移到回收站。 | 「{0}」をごみ箱に移動します。 | «{0}» будет перемещён в Корзину.
+Excluir | Delete | Eliminar | Supprimer | 删除 | 削除 | Удалить
+Atalhos do teclado | Keyboard shortcuts | Atajos de teclado | Raccourcis clavier | 键盘快捷键 | キーボードショートカット | Сочетания клавиш
+Fechar | Close | Cerrar | Fermer | 关闭 | 閉じる | Закрыть
+{0} de {1} | {0} of {1} | {0} de {1} | {0} sur {1} | {0} / {1} | {0} / {1} | {0} из {1}
+Volume {0}% | Volume {0}% | Volumen {0}% | Volume {0} % | 音量 {0}% | 音量 {0}% | Громкость {0}%
+Não foi possível copiar | Couldn’t copy | No se pudo copiar | Impossible de copier | 无法复制 | コピーできませんでした | Не удалось скопировать
+Vídeo copiado | Video copied | Vídeo copiado | Vidéo copiée | 已复制视频 | 動画をコピーしました | Видео скопировано
+Copiado | Copied | Copiado | Copié | 已复制 | コピーしました | Скопировано
+Pronto! Agora as fotos abrem aqui | Done! Photos now open here | ¡Listo! Ahora las fotos se abren aquí | C’est fait ! Les photos s’ouvrent maintenant ici | 完成！照片现在会在这里打开 | 完了しました。写真はここで開きます | Готово! Теперь фото открываются здесь
+O arquivo continua aqui | The file is still here | El archivo sigue aquí | Le fichier est toujours là | 文件仍在这里 | ファイルはまだここにあります | Файл остался на месте
+Não deu para registrar o MacView | Couldn’t register MacView | No se pudo registrar MacView | Impossible d’enregistrer MacView | 无法注册 MacView | MacView を登録できませんでした | Не удалось зарегистрировать MacView
+
+# MacView: erros
+O arquivo não existe mais. | The file no longer exists. | El archivo ya no existe. | Le fichier n’existe plus. | 该文件已不存在。 | ファイルはもう存在しません。 | Файл больше не существует.
+O Windows não sabe ler este tipo de foto, ou o arquivo está danificado. | Windows can’t read this type of photo, or the file is damaged. | Windows no puede leer este tipo de foto o el archivo está dañado. | Windows ne sait pas lire ce type de photo, ou le fichier est endommagé. | Windows 无法读取此类照片，或文件已损坏。 | Windows がこの種類の写真を読み取れないか、ファイルが破損しています。 | Windows не может прочитать этот тип фото, или файл повреждён.
+O arquivo está danificado ou incompleto. | The file is damaged or incomplete. | El archivo está dañado o incompleto. | Le fichier est endommagé ou incomplet. | 文件已损坏或不完整。 | ファイルが破損しているか不完全です。 | Файл повреждён или неполон.
+O Windows não tem o codec deste vídeo, ou o arquivo está danificado. | Windows doesn’t have the codec for this video, or the file is damaged. | Windows no tiene el códec de este vídeo o el archivo está dañado. | Windows n’a pas le codec de cette vidéo, ou le fichier est endommagé. | Windows 缺少此视频的编解码器，或文件已损坏。 | この動画のコーデックが Windows にないか、ファイルが破損しています。 | В Windows нет кодека для этого видео, или файл повреждён.
+
+# MacView: menu e janela de abrir
+Abrir arquivo… | Open file… | Abrir archivo… | Ouvrir un fichier… | 打开文件… | ファイルを開く… | Открыть файл…
+Abrir com outro aplicativo… | Open with another app… | Abrir con otra aplicación… | Ouvrir avec une autre application… | 用其他应用打开… | 別のアプリで開く… | Открыть в другом приложении…
+Sair da tela inteira | Exit full screen | Salir de pantalla completa | Quitter le plein écran | 退出全屏 | 全画面表示を終了 | Выйти из полного экрана
+Tela inteira | Full screen | Pantalla completa | Plein écran | 全屏 | 全画面表示 | Полный экран
+Esconder miniaturas | Hide thumbnails | Ocultar miniaturas | Masquer les miniatures | 隐藏缩略图 | サムネイルを隠す | Скрыть миниатюры
+Mostrar miniaturas | Show thumbnails | Mostrar miniaturas | Afficher les miniatures | 显示缩略图 | サムネイルを表示 | Показать миниатюры
+Igual ao Windows | Same as Windows | Igual que Windows | Comme Windows | 跟随 Windows | Windows に合わせる | Как в Windows
+Clara | Light | Clara | Clair | 浅色 | ライト | Светлое
+Escura | Dark | Oscura | Sombre | 深色 | ダーク | Тёмное
+Definir como aplicativo padrão… | Set as default app… | Establecer como aplicación predeterminada… | Définir comme application par défaut… | 设为默认应用… | 既定のアプリに設定… | Сделать приложением по умолчанию…
+Imagens e vídeos | Pictures and videos | Imágenes y vídeos | Images et vidéos | 图片和视频 | 画像と動画 | Изображения и видео
+Todos os arquivos | All files | Todos los archivos | Tous les fichiers | 所有文件 | すべてのファイル | Все файлы
+
+# MacView: lista de atalhos
+Arquivo anterior ou próximo | Previous or next file | Archivo anterior o siguiente | Fichier précédent ou suivant | 上一个或下一个文件 | 前/次のファイル | Предыдущий или следующий файл
+Primeiro ou último arquivo | First or last file | Primer o último archivo | Premier ou dernier fichier | 第一个或最后一个文件 | 最初/最後のファイル | Первый или последний файл
+Roda do mouse | Mouse wheel | Rueda del ratón | Molette | 鼠标滚轮 | マウスホイール | Колесо мыши
+Zoom no ponto do cursor | Zoom at the pointer | Zoom donde está el cursor | Zoom sous le pointeur | 以指针为中心缩放 | カーソル位置で拡大/縮小 | Масштаб в точке курсора
+Duplo clique | Double-click | Doble clic | Double-clic | 双击 | ダブルクリック | Двойной щелчок
+Tamanho real; no vídeo, tela inteira | Actual size; for videos, full screen | Tamaño real; en vídeos, pantalla completa | Taille réelle ; vidéo en plein écran | 实际大小；视频则全屏 | 実際のサイズ（動画は全画面表示） | Реальный размер; видео — полный экран
+Ampliar ou reduzir | Zoom in or out | Ampliar o reducir | Zoom avant ou arrière | 放大或缩小 | 拡大/縮小 | Увеличить или уменьшить
+Girar para a esquerda ou direita | Rotate left or right | Girar a la izquierda o a la derecha | Pivoter à gauche ou à droite | 向左或向右旋转 | 左/右に回転 | Повернуть влево или вправо
+Reproduzir ou pausar o vídeo | Play or pause the video | Reproducir o pausar el vídeo | Lire ou mettre en pause la vidéo | 播放或暂停视频 | 動画を再生/一時停止 | Воспроизвести видео или пауза
+Voltar ou avançar 5 segundos | Back or forward 5 seconds | Retroceder o avanzar 5 segundos | Reculer ou avancer de 5 secondes | 后退或前进 5 秒 | 5 秒戻る/進む | Назад или вперёд на 5 секунд
+Volume e mudo | Volume and mute | Volumen y silencio | Volume et muet | 音量和静音 | 音量とミュート | Громкость и звук
+Mostrar ou esconder as miniaturas | Show or hide thumbnails | Mostrar u ocultar miniaturas | Afficher ou masquer les miniatures | 显示或隐藏缩略图 | サムネイルの表示/非表示 | Показать или скрыть миниатюры
+
+# MacView: Ajustes
+Automática | Auto | Automática | Automatique | 自动 | 自動 | Авто
+Volume dos vídeos | Video volume | Volumen de los vídeos | Volume des vidéos | 视频音量 | 動画の音量 | Громкость видео
+Abrir fotos e vídeos com o MacView | Open photos and videos with MacView | Abrir fotos y vídeos con MacView | Ouvrir les photos et vidéos avec MacView | 用 MacView 打开照片和视频 | 写真と動画を MacView で開く | Открывать фото и видео в MacView
+Ligado | On | Activado | Activé | 已开启 | オン | Включено
+Definir… | Set… | Definir… | Définir… | 设置… | 設定… | Назначить…

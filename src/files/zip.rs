@@ -1,4 +1,5 @@
 //! Um zip visto como pasta: "C:\fotos.zip\ferias". So leitura: o que sai e sempre uma copia.
+use crate::idioma::tr;
 use super::inflar::{inflar, soma};
 use super::pasta::Item;
 use std::collections::HashMap;
@@ -17,8 +18,8 @@ use windows::Win32::System::Time::*;
 struct Dentro { caminho: String, pasta: bool, tamanho: u64, quando: u64, onde: u64, apertado: u64, jeito: u16, senha: bool, crc: u32 }
 struct Lista { quando: u64, tamanho: u64, pastas: HashMap<String, Vec<Dentro>> }
 static VISTOS: Mutex<Vec<(String, Arc<Lista>)>> = Mutex::new(vec![]);
-fn ruim() -> Error { Error::new(ErrorKind::InvalidData, "Este zip está danificado ou incompleto.") }
-fn sumiu() -> Error { Error::new(ErrorKind::NotFound, "Este item não está mais no zip.") }
+fn ruim() -> Error { Error::new(ErrorKind::InvalidData, tr("Este zip está danificado ou incompleto.")) }
+fn sumiu() -> Error { Error::new(ErrorKind::NotFound, tr("Este item não está mais no zip.")) }
 
 /// O arquivo zip e o caminho dentro dele. Uma pasta tambem pode se chamar "algo.zip".
 pub fn partir(c: &str) -> Option<(String, String)> {
@@ -127,7 +128,7 @@ pub fn extrair(z: &str, quais: &[String], para: &str, parar: &AtomicBool, andou:
     let mut f = File::open(z)?;
     for (d, em) in arquivos {
         if parar.load(Relaxed) { return Err(cancelado()); }
-        if d.senha { return Err(Error::new(ErrorKind::InvalidData, "Este zip tem senha, e o MacFiles ainda não abre zips com senha. Use “Abrir com…” para escolher outro programa.")); }
+        if d.senha { return Err(Error::new(ErrorKind::InvalidData, tr("Este zip tem senha, e o MacFiles ainda não abre zips com senha. Use “Abrir com…” para escolher outro programa."))); }
         let c = pedaco(&mut f, d.onde, 30)?;
         if c[..4] != *b"PK\x03\x04" { return Err(ruim()); }
         f.seek(SeekFrom::Start(d.onde + 30 + n16(&c, 26)? as u64 + n16(&c, 28)? as u64))?;
@@ -147,7 +148,7 @@ pub fn extrair(z: &str, quais: &[String], para: &str, parar: &AtomicBool, andou:
                 Ok(())
             };
             let mut de = (&mut f).take(d.apertado);
-            match d.jeito { 0 => { let mut b = vec![0; 1 << 17]; loop { let k = de.read(&mut b)?; if k == 0 { break; } sair(&b[..k])?; } } 8 => inflar(&mut de, &mut sair)?, _ => return Err(Error::new(ErrorKind::InvalidData, "Este zip usa uma compressão que o MacFiles não conhece. Use “Abrir com…” para escolher outro programa.")) }
+            match d.jeito { 0 => { let mut b = vec![0; 1 << 17]; loop { let k = de.read(&mut b)?; if k == 0 { break; } sair(&b[..k])?; } } 8 => inflar(&mut de, &mut sair)?, _ => return Err(Error::new(ErrorKind::InvalidData, tr("Este zip usa uma compressão que o MacFiles não conhece. Use “Abrir com…” para escolher outro programa."))) }
             if n != d.tamanho || crc != d.crc { return Err(ruim()); }
             s.flush()?;
         }
@@ -171,7 +172,7 @@ pub fn na_memoria(z: &str, serve: &dyn Fn(&str) -> bool, maximo: u64) -> Result<
         f.seek(SeekFrom::Start(d.onde + 30 + n16(&c, 26)? as u64 + n16(&c, 28)? as u64))?;
         let mut s = vec![];
         // O tamanho escrito no arquivo pode mentir: conta o que sai de verdade.
-        let mut sair = |b: &[u8]| -> Result<()> { total += b.len() as u64; if total > maximo { return Err(Error::new(ErrorKind::InvalidData, "o arquivo é grande demais")); } s.extend_from_slice(b); Ok(()) };
+        let mut sair = |b: &[u8]| -> Result<()> { total += b.len() as u64; if total > maximo { return Err(Error::new(ErrorKind::InvalidData, tr("o arquivo é grande demais"))); } s.extend_from_slice(b); Ok(()) };
         let mut de = (&mut f).take(d.apertado);
         match d.jeito { 0 => { let mut b = vec![0; 1 << 16]; loop { let k = de.read(&mut b)?; if k == 0 { break; } sair(&b[..k])?; } } 8 => inflar(&mut de, &mut sair)?, _ => return Err(ruim()) }
         if soma(0, &s) != d.crc { return Err(ruim()); }

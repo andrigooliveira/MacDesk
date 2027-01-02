@@ -1,4 +1,5 @@
 //! Le, ordena, agrupa, busca e pesa pastas. Usa so o que o Windows ja devolve ao listar: nada abre os arquivos.
+use crate::idioma::{tr, trf};
 use super::zip;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -67,7 +68,7 @@ pub fn discos() -> Vec<Item> {
             GetVolumeInformationW(&h, Some(&mut nome), None, None, None, None).ok()?;
             GetDiskFreeSpaceExW(&h, None, Some(&mut total), Some(&mut livre)).ok()?;
             let nome = String::from_utf16_lossy(&nome[..nome.iter().position(|c| *c == 0)?]);
-            let nome = if !nome.is_empty() { nome } else if GetDriveTypeW(&h) == 2 { "Disco removível".into() } else { "Disco local".into() };
+            let nome = if !nome.is_empty() { nome } else if GetDriveTypeW(&h) == 2 { tr("Disco removível").into() } else { tr("Disco local").into() };
             Some(Item { nome: format!("{nome} ({})", &raiz[..2]), caminho: raiz, pasta: true, tamanho: total, livre, ..Default::default() })
         }
     })).collect::<Vec<_>>().into_iter().filter_map(|h| h.join().ok()?).collect())
@@ -110,12 +111,12 @@ fn agrupar(v: &mut [Item], junta: Junta, hoje: i64) {
             Junta::Nada => (0, String::new()),
             Junta::Data => da_data(dia_de(i.quando), hoje),
             Junta::Nome => { let c = i.nome.chars().next().map(sem_acento).unwrap_or('#'); if c.is_ascii_digit() { (0, "0 – 9".into()) } else if c.is_alphabetic() { (1, c.to_uppercase().collect()) } else { (-1, "#".into()) } }
-            _ if i.pasta => (-1, "Pastas".into()),
+            _ if i.pasta => (-1, tr("Pastas").into()),
             Junta::Tipo => (0, tipo(&i.ext())),
             Junta::Tamanho => {
                 const F: [(u64, &str); 7] = [(1 << 30, "Enormes, de 1 GB ou mais"), (128 << 20, "Muito grandes, de 128 MB a 1 GB"), (16 << 20, "Grandes, de 16 a 128 MB"), (1 << 20, "Médios, de 1 a 16 MB"), (16 << 10, "Pequenos, de 16 KB a 1 MB"), (1, "Minúsculos, até 16 KB"), (0, "Vazios")];
                 let n = F.iter().position(|f| i.tamanho >= f.0).unwrap_or(6);
-                (n as i32, F[n].1.into())
+                (n as i32, tr(F[n].1).into())
             }
         };
     }
@@ -150,20 +151,20 @@ fn da_data(dia: i64, hoje: i64) -> (i32, String) {
     let antes = if m == 1 { dias(a - 1, 12, 1) } else { dias(a, m - 1, 1) };
     let f = [(hoje + 1, "No futuro"), (hoje, "Hoje"), (hoje - 1, "Ontem"), (semana, "Nesta semana"), (semana - 7, "Semana passada"), (dias(a, m, 1), "Neste mês"), (antes, "Mês passado"), (dias(a, 1, 1), "Neste ano"), (i64::MIN, "Há mais tempo")];
     let n = f.iter().position(|f| dia >= f.0).unwrap_or(8);
-    (n as i32, f[n].1.into())
+    (n as i32, tr(f[n].1).into())
 }
 pub fn data(t: u64) -> String {
     let Some(s) = aqui(t) else { return String::new() };
     let (dia, hoje) = (dia_de(t), dia_de(agora()));
     let hora = format!("{:02}:{:02}", s.wHour, s.wMinute);
-    if dia == hoje { format!("Hoje, {hora}") } else if dia == hoje - 1 { format!("Ontem, {hora}") } else { format!("{:02}/{:02}/{} {hora}", s.wDay, s.wMonth, s.wYear) }
+    if dia == hoje { trf("Hoje, {0}", &[&hora]) } else if dia == hoje - 1 { trf("Ontem, {0}", &[&hora]) } else { trf("{0}/{1}/{2} {3}", &[&format!("{:02}", s.wDay), &format!("{:02}", s.wMonth), &s.wYear.to_string(), &hora]) }
 }
 pub fn tamanho(b: u64) -> String {
     let (mut n, mut u) = (b as f64, 0);
     while n >= 1000.0 && u < 4 { n /= 1024.0; u += 1; }
     let t = format!("{n:.*}", if u == 0 || n >= 100.0 { 0 } else if n >= 10.0 { 1 } else { 2 });
-    let t = if t.contains('.') { t.trim_end_matches('0').trim_end_matches('.').replace('.', ",") } else { t };
-    format!("{t} {}", ["bytes", "KB", "MB", "GB", "TB"][u])
+    let t = if t.contains('.') { let c = t.trim_end_matches('0').trim_end_matches('.'); c.split_once('.').map_or(c.to_string(), |(a, b)| trf("{0},{1}", &[a, b])) } else { t };
+    format!("{t} {}", tr(["bytes", "KB", "MB", "GB", "TB"][u]))
 }
 
 // ---- Buscar e pesar ----
@@ -209,7 +210,7 @@ pub fn pesar(itens: &[Item], parar: &AtomicBool, ate_agora: &mut dyn FnMut(u64))
     (!parar.load(Relaxed)).then_some(total)
 }
 /// Por que a pasta nao abriu, em palavras.
-pub fn motivo(e: &Error) -> String { match e.kind() { std::io::ErrorKind::PermissionDenied => "O Windows não deixa abrir esta pasta.".into(), std::io::ErrorKind::NotFound => "Esta pasta não existe mais.".into(), std::io::ErrorKind::InvalidData => e.to_string(), _ => "Não deu para abrir esta pasta.".into() } }
+pub fn motivo(e: &Error) -> String { match e.kind() { std::io::ErrorKind::PermissionDenied => tr("O Windows não deixa abrir esta pasta.").into(), std::io::ErrorKind::NotFound => tr("Esta pasta não existe mais.").into(), std::io::ErrorKind::InvalidData => e.to_string(), _ => tr("Não deu para abrir esta pasta.").into() } }
 
 #[cfg(test)]
 mod testes {

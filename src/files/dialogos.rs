@@ -1,5 +1,6 @@
 //! No lugar das janelas de Abrir e Salvar dos outros programas. Nada entra no programa: a janela do Windows continua la,
 //! transparente, e recebe de volta o caminho escolhido, como se a pessoa o tivesse digitado.
+use crate::idioma::tr;
 use super::alheias::*;
 use super::escolher::{Escolha, Que};
 use super::janela::{self, com};
@@ -118,11 +119,11 @@ fn comeco(t: &str) -> String {
     if p.is_absolute() && p.is_dir() { return t.into(); }
     let casa: Vec<_> = lugares::topo().into_iter().chain(lugares::galeria()).collect();
     let ultimo = t.rsplit('\\').next().unwrap_or("").to_lowercase();
-    if let Some(l) = casa.iter().find(|l| l.nome.to_lowercase() == ultimo) { return l.caminho.clone(); }
+    if let Some(l) = casa.iter().find(|l| l.nome.to_lowercase() == ultimo || crate::casco::nome_de(&l.caminho).is_some_and(|n| n.to_lowercase() == ultimo)) { return l.caminho.clone(); }
     let eu = std::env::var("USERPROFILE").unwrap_or_default();
     let dentro = Path::new(&eu).join(t);
     if !t.is_empty() && dentro.is_dir() { return dentro.display().to_string(); }
-    casa.iter().find(|l| l.nome == "Documentos").map_or(eu, |l| l.caminho.clone())
+    casa.iter().find(|l| l.icone == super::icones::DOCUMENTO).map_or(eu, |l| l.caminho.clone())
 }
 fn aceita_varios(d: isize) -> bool {
     unsafe {
@@ -153,7 +154,7 @@ fn tomar(d: isize, f: Option<Fatos>) {
     let Some(f) = f else { return mostrar(d) };
     let (tipos, nome) = (f.tipos, f.nome);
     let e = Escolha {
-        titulo: if f.titulo.is_empty() { "Escolher".into() } else { f.titulo }, que: f.que, ok: f.ok, filtros: f.filtros, indice: f.indice, inicial: f.texto,
+        titulo: if f.titulo.is_empty() { tr("Escolher").into() } else { f.titulo }, que: f.que, ok: f.ok, filtros: f.filtros, indice: f.indice, inicial: f.texto,
         filtrou: Some(Box::new(move |i| if tipos != 0 { crate::casa::linha("files", move || { mandar(tipos, CB_SETCURSEL, i, 0); unsafe { if let Ok(p) = GetParent(h(tipos)) { for c in [CBN_SELCHANGE, CBN_SELENDOK] { let _ = PostMessageW(Some(p), WM_COMMAND, WPARAM((c as usize) << 16 | (GetDlgCtrlID(h(tipos)) & 0xFFFF) as usize), LPARAM(tipos)); } } } }); })),
         do_windows: Some(Box::new(move || { mostrar(d); na_frente(d); })),
         desistiu: Some(Box::new(move || if viva(d) {

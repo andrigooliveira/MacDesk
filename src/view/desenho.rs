@@ -1,4 +1,5 @@
 //! O desenho da janela do MacView, e onde cada botao ficou.
+use crate::idioma::{tr, trf};
 use super::arquivos::{nome, video};
 use super::icones as ic;
 use super::janela::{Acao, Estado, Folha};
@@ -24,14 +25,14 @@ fn com_forca(d: &Tela, forca: f32, a: Area, f: impl FnOnce()) {
 }
 fn flutuante(d: &Tela, a: Area, raio: f32, t: &Tema) { d.sombra(a, raio); d.cheio(a, raio, t.menu); }
 pub fn dica(q: Acao, e: &Estado) -> Option<String> {
-    Some(match q {
+    Some(tr(match q {
         Acao::Anterior => "Anterior  ←", Acao::Proxima => "Próximo  →", Acao::Menos => "Reduzir  -", Acao::Mais => "Ampliar  +", Acao::Zoom => "Ajustar à janela ou tamanho real", Acao::Caber => "Ajustar à janela  Ctrl+0",
         Acao::Esq => "Girar para a esquerda  Ctrl+,", Acao::Dir => "Girar para a direita  Ctrl+.", Acao::Cheia => if e.cheia { "Sair da tela inteira  Esc" } else { "Tela inteira  F11" },
         Acao::Copiar => "Copiar  Ctrl+C", Acao::Pasta => "Mostrar na pasta", Acao::Propriedades => "Propriedades  Alt+Enter", Acao::Apagar => "Excluir  Del", Acao::Opcoes => "Mais opções",
         Acao::Tocar => if e.tocando { "Pausar  Espaço" } else { "Reproduzir  Espaço" }, Acao::Mudo => if e.mudo { "Ativar o som  M" } else { "Tirar o som  M" },
         Acao::Fita(i) => return e.arquivos.get(i).map(|c| nome(c)),
         _ => return None,
-    }.into())
+    }).into())
 }
 
 impl Estado {
@@ -70,14 +71,14 @@ impl Estado {
         if self.atual.is_none() {
             let y = l.y + l.h / 2.0 - 90.0;
             d.colorido(ic::FOTO, area(meio - 38.0, y, 76.0, 76.0));
-            d.texto("Nada aberto ainda", area(l.x, y + 90.0, l.w, 30.0), 21.0, true, Lado::Meio, t.texto);
-            d.texto("Arraste uma foto, um vídeo ou uma pasta para cá.", area(l.x, y + 121.0, l.w, 20.0), 13.0, false, Lado::Meio, t.fraco);
-            self.capsula(d, meio - 62.0, y + 160.0, 124.0, 31.0, "Abrir arquivo", Acao::Abrir, true);
+            d.texto(tr("Nada aberto ainda"), area(l.x, y + 90.0, l.w, 30.0), 21.0, true, Lado::Meio, t.texto);
+            d.texto(tr("Arraste uma foto, um vídeo ou uma pasta para cá."), area(l.x, y + 121.0, l.w, 20.0), 13.0, false, Lado::Meio, t.fraco);
+            let n = tr("Abrir arquivo"); let w = (d.medida(n, 13.0, true).ceil() + 32.0).max(124.0); self.capsula(d, meio - w / 2.0, y + 160.0, w, 31.0, n, Acao::Abrir, true);
         } else if let Some(e) = self.erro.clone() {
             let y = l.y + l.h / 2.0 - 62.0;
             let (texto, fraco) = if self.cheia { (tinta(0xFFFFFFFF), tinta(0xA0FFFFFF)) } else { (t.texto, t.fraco) };
             d.colorido(ic::ATENCAO, area(meio - 26.0, y, 52.0, 52.0));
-            d.texto("Não foi possível abrir este arquivo", area(l.x, y + 64.0, l.w, 24.0), 16.0, true, Lado::Meio, texto);
+            d.texto(tr("Não foi possível abrir este arquivo"), area(l.x, y + 64.0, l.w, 24.0), 16.0, true, Lado::Meio, texto);
             for (i, p) in d.quebrar(&e, 460.0, 13.0).iter().enumerate() { d.texto(p, area(l.x + 16.0, y + 91.0 + i as f32 * 18.0, l.w - 32.0, 18.0), 13.0, false, Lado::Meio, fraco); }
         }
         let f = self.controles.agora;
@@ -228,18 +229,18 @@ impl Estado {
     /// Onde o mouse cai no trilho, de 0 a 1.
     pub fn no_trilho(&self, q: Acao, x: f32) -> Option<f32> { self.alvos.iter().rev().find(|a| a.1 == q).map(|a| ((x - a.0.x - 7.0) / (a.0.w - 14.0)).clamp(0.0, 1.0)) }
     fn pedir_padrao(&mut self, d: &Tela, l: Area) {
-        let (t, frase) = (self.t, "Abrir fotos sempre no MacView?");
+        let (t, frase) = (self.t, tr("Abrir fotos sempre no MacView?"));
         let fw = d.medida(frase, 13.0, true).ceil();
-        let w = 14.0 + 30.0 + fw + 16.0 + 142.0 + 6.0 + 160.0 + 6.0 + 28.0 + 8.0;
+        let (sim, nao) = (tr("Definir como padrão"), tr("Não perguntar de novo")); let (sw, nw) = (d.medida(sim, 12.0, true).ceil() + 24.0, d.medida(nao, 12.0, false).ceil() + 24.0); let w = 14.0 + 30.0 + fw + 16.0 + sw + 6.0 + nw + 6.0 + 28.0 + 8.0;
         let c = area(l.x + (l.w - w) / 2.0, l.y + 12.0, w, 44.0);
         flutuante(d, c, 14.0, &t);
         self.alvos.push((c, Acao::Barra));
         d.colorido(ic::FOTO, area(c.x + 14.0, c.y + 12.0, 20.0, 20.0));
         d.texto(frase, area(c.x + 44.0, c.y, fw + 2.0, 43.0), 13.0, true, Lado::Esq, t.texto);
         let x = c.x + 60.0 + fw;
-        self.capsula(d, x, c.y + 10.0, 142.0, 24.0, "Definir como padrão", Acao::Padrao, true);
-        self.capsula(d, x + 148.0, c.y + 10.0, 160.0, 24.0, "Não perguntar de novo", Acao::NaoPergunte, false);
-        self.botao(d, area(x + 314.0, c.y + 8.0, 28.0, 28.0), Acao::Dispensar, true, Miolo::Simbolo("\u{E711}", 11.0));
+        self.capsula(d, x, c.y + 10.0, sw, 24.0, sim, Acao::Padrao, true);
+        self.capsula(d, x + sw + 6.0, c.y + 10.0, nw, 24.0, nao, Acao::NaoPergunte, false);
+        self.botao(d, area(x + sw + nw + 12.0, c.y + 8.0, 28.0, 28.0), Acao::Dispensar, true, Miolo::Simbolo("\u{E711}", 11.0));
     }
     fn folha_em(&mut self, d: &Tela) {
         let t = self.t;
@@ -248,8 +249,8 @@ impl Estado {
         d.cheio(tudo, 0.0, tinta(0x73000000));
         self.alvos.push((tudo, Acao::Nao));
         let (icone, titulo, linhas, sim, nao) = match &f {
-            Folha::Apagar(c) => (ic::LIXO, "Excluir arquivo?", d.quebrar(&format!("“{}” vai para a Lixeira.", nome(c)), 300.0, 13.0), "Excluir", true),
-            Folha::Atalhos => (ic::TECLADO, "Atalhos do teclado", vec![], "Fechar", false),
+            Folha::Apagar(c) => (ic::LIXO, tr("Excluir arquivo?"), d.quebrar(&trf("“{0}” vai para a Lixeira.", &[&nome(c)]), 300.0, 13.0), tr("Excluir"), true),
+            Folha::Atalhos => (ic::TECLADO, tr("Atalhos do teclado"), vec![], tr("Fechar"), false),
         };
         let teclas = if f == Folha::Atalhos { &ATALHOS[..] } else { &[] };
         let w = if teclas.is_empty() { 350.0 } else { 440.0 };
@@ -265,12 +266,12 @@ impl Estado {
         if !teclas.is_empty() { y = c.y + 116.0; }
         for (k, o_que) in teclas {
             let mut x = c.x + 24.0;
-            for k in k.split('|') { let q = area(x, y + 2.0, d.medida(k, 12.0, false).ceil() + 16.0, 22.0); d.cheio(q, 6.0, t.sobre); d.contorno(q, 6.0, t.borda, 1.0); d.texto(k, q, 12.0, false, Lado::Meio, t.texto); x += q.w + 6.0; }
-            d.texto(o_que, area(c.x + 158.0, y, w - 178.0, 26.0), 13.0, false, Lado::Esq, t.texto);
+            for k in k.split('|').map(tr) { let q = area(x, y + 2.0, d.medida(k, 12.0, false).ceil() + 16.0, 22.0); d.cheio(q, 6.0, t.sobre); d.contorno(q, 6.0, t.borda, 1.0); d.texto(k, q, 12.0, false, Lado::Meio, t.texto); x += q.w + 6.0; }
+            d.texto(tr(o_que), area(c.x + 158.0, y, w - 178.0, 26.0), 13.0, false, Lado::Esq, t.texto);
             y += 27.0;
         }
         let (y, larg) = (c.y + c.h - 52.0, if nao { (w - 56.0) / 2.0 } else { w - 48.0 });
-        if nao { self.capsula(d, c.x + 24.0, y, larg, 32.0, "Cancelar", Acao::Nao, false); }
+        if nao { self.capsula(d, c.x + 24.0, y, larg, 32.0, tr("Cancelar"), Acao::Nao, false); }
         self.capsula(d, c.x + w - 24.0 - larg, y, larg, 32.0, sim, Acao::Sim, true);
     }
 }
