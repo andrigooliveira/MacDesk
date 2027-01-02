@@ -1,4 +1,5 @@
 //! O que se faz com um processo, um item da inicializacao ou uma sessao.
+use crate::idioma::{tr, trf};
 use crate::task::comum::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::DataExchange::*;
@@ -12,18 +13,18 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{BOOL, Error, PCWSTR, w};
 
 pub const SEM_ACESSO: &str = "O Windows não deixou: abra o MacTask como administrador.";
-pub fn explicar(e: Error) -> String { if e.code() == E_ACCESSDENIED || e.code() == ERROR_ACCESS_DENIED.to_hresult() { SEM_ACESSO.into() } else { e.message().trim().to_string() } }
+pub fn explicar(e: Error) -> String { if e.code() == E_ACCESSDENIED || e.code() == ERROR_ACCESS_DENIED.to_hresult() { tr(SEM_ACESSO).into() } else { e.message().trim().to_string() } }
 
 struct H(HANDLE);
 impl Drop for H { fn drop(&mut self) { unsafe { let _ = CloseHandle(self.0); } } }
 /// Abre so se ainda for o mesmo processo: o numero pode ter passado para outro desde a ultima leitura.
 fn abrir((pid, criado): (u32, i64), direitos: PROCESS_ACCESS_RIGHTS) -> Result<H, String> {
     unsafe {
-        let h = H(OpenProcess(direitos | PROCESS_QUERY_LIMITED_INFORMATION, false, pid).map_err(|e| if e.code() == ERROR_INVALID_PARAMETER.to_hresult() { "Este processo já terminou.".into() } else { explicar(e) })?);
+        let h = H(OpenProcess(direitos | PROCESS_QUERY_LIMITED_INFORMATION, false, pid).map_err(|e| if e.code() == ERROR_INVALID_PARAMETER.to_hresult() { tr("Este processo já terminou.").into() } else { explicar(e) })?);
         let mut t = [FILETIME::default(); 4];
         let [a, b, c, d] = &mut t;
         GetProcessTimes(h.0, a, b, c, d).map_err(explicar)?;
-        if ((t[0].dwHighDateTime as i64) << 32 | t[0].dwLowDateTime as i64) != criado { return Err("Este processo já terminou.".into()); }
+        if ((t[0].dwHighDateTime as i64) << 32 | t[0].dwLowDateTime as i64) != criado { return Err(tr("Este processo já terminou.").into()); }
         Ok(h)
     }
 }
@@ -40,7 +41,7 @@ pub fn encerrar(ps: &[(u32, i64)]) -> Result<(), String> {
                 let saiu = unsafe { GetExitCodeProcess(h.0, &mut c) }.is_ok() && c != 259;
                 if !saiu { erro.get_or_insert(explicar(e)); }
             },
-            Err(e) if e.starts_with("Este processo") && ps.len() > 1 => {}
+            Err(e) if e == tr("Este processo já terminou.") && ps.len() > 1 => {}
             Err(e) => { erro.get_or_insert(e); }
         }
     }
@@ -57,9 +58,9 @@ pub fn liberar_ram(ps: &[(u32, i64)], admin: bool) -> String {
     if admin { for ordem in [3u32, 4] { unsafe { crate::task::processos::NtSetSystemInformation(80, &ordem, 4); } } }
     std::thread::sleep(std::time::Duration::from_millis(1200));
     let depois = em_uso();
-    if n == 0 { return SEM_ACESSO.into(); }
-    if depois + (20 << 20) >= antes { return "A RAM já estava enxuta: não havia o que liberar.".into(); }
-    format!("{} de RAM liberados: de {} para {} em uso.", tamanho(antes - depois), tamanho(antes), tamanho(depois))
+    if n == 0 { return tr(SEM_ACESSO).into(); }
+    if depois + (20 << 20) >= antes { return tr("A RAM já estava enxuta: não havia o que liberar.").into(); }
+    trf("{0} de RAM liberados: de {1} para {2} em uso.", &[&tamanho(antes - depois), &tamanho(antes), &tamanho(depois)])
 }
 /// O processo da janela que a pessoa estava usando antes de vir para ca.
 pub fn da_frente() -> u32 {
@@ -115,7 +116,7 @@ pub fn liberar_vram(alvos: &[(u32, i64)]) -> String {
     // O video que renasce ja volta ocupando um pouco: conta so depois disso.
     std::thread::sleep(std::time::Duration::from_secs(3));
     let depois = soma();
-    if depois + (5 << 20) >= antes { "Os programas já voltaram a usar a mesma VRAM.".into() } else { format!("{} de VRAM liberados: de {} para {} em uso.", tamanho(antes - depois), tamanho(antes), tamanho(depois)) }
+    if depois + (5 << 20) >= antes { tr("Os programas já voltaram a usar a mesma VRAM.").into() } else { trf("{0} de VRAM liberados: de {1} para {2} em uso.", &[&tamanho(antes - depois), &tamanho(antes), &tamanho(depois)]) }
 }
 
 pub const PRIORIDADES: [(&str, u32); 6] = [("Tempo real", 0x100), ("Alta", 0x80), ("Acima do normal", 0x8000), ("Normal", 0x20), ("Abaixo do normal", 0x4000), ("Baixa", 0x40)];
@@ -124,7 +125,7 @@ pub fn mudar_prioridade(p: (u32, i64), v: u32) -> Result<(), String> {
     let h = abrir(p, PROCESS_SET_INFORMATION)?;
     unsafe { SetPriorityClass(h.0, PROCESS_CREATION_FLAGS(v)).map_err(explicar)?; }
     // Sem o direito de tempo real, o Windows aceita calado e aplica "Alta".
-    if unsafe { GetPriorityClass(h.0) } != v { return Err("O Windows aplicou uma prioridade menor: esta precisa de administrador.".into()); }
+    if unsafe { GetPriorityClass(h.0) } != v { return Err(tr("O Windows aplicou uma prioridade menor: esta precisa de administrador.").into()); }
     Ok(())
 }
 /// (do processo, do sistema), um bit por nucleo.
@@ -162,7 +163,10 @@ pub fn pesquisar(t: &str) {
 #[link(name = "shell32", kind = "raw-dylib")]
 unsafe extern "system" { #[link_ordinal(61)] fn RunFileDlg(dono: HWND, icone: HICON, pasta: PCWSTR, titulo: PCWSTR, texto: PCWSTR, opcoes: u32); }
 /// A mesma caixa "Executar" do Windows.
-pub fn nova_tarefa(dono: HWND) { unsafe { RunFileDlg(dono, HICON::default(), PCWSTR::null(), w!("Executar nova tarefa"), w!("Digite o nome de um programa, pasta, documento ou site, e o Windows vai abri-lo."), 0); } }
+pub fn nova_tarefa(dono: HWND) {
+    let (titulo, texto) = (largo(tr("Executar nova tarefa")), largo(tr("Digite o nome de um programa, pasta, documento ou site, e o Windows vai abri-lo.")));
+    unsafe { RunFileDlg(dono, HICON::default(), PCWSTR::null(), PCWSTR(titulo.as_ptr()), PCWSTR(texto.as_ptr()), 0); }
+}
 
 pub fn copiar(dono: HWND, t: &str) {
     unsafe {

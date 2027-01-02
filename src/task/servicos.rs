@@ -1,4 +1,5 @@
 //! Os servicos do Windows.
+use crate::idioma::tr;
 use crate::task::comum::*;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -9,7 +10,7 @@ use windows::core::PCWSTR;
 #[derive(Clone, PartialEq)]
 pub struct Servico { pub nome: String, pub titulo: String, pub pid: u32, pub estado: u32, pub grupo: String }
 impl Servico {
-    pub fn como(&self) -> &'static str { match self.estado { 1 => "Parado", 2 => "Iniciando", 3 => "Parando", 4 => "Em execução", 5 => "Retomando", 6 => "Pausando", 7 => "Pausado", _ => "" } }
+    pub fn como(&self) -> &'static str { tr(match self.estado { 1 => "Parado", 2 => "Iniciando", 3 => "Parando", 4 => "Em execução", 5 => "Retomando", 6 => "Pausando", 7 => "Pausado", _ => "" }) }
 }
 
 struct Sc(SC_HANDLE);
@@ -76,7 +77,7 @@ pub fn mandar(nome: &str, o: Ordem) -> Result<(), String> {
                 if QueryServiceStatus(s.0, &mut e).is_ok() && e.dwCurrentState == alvo { return Ok(()); }
                 std::thread::sleep(Duration::from_millis(150));
             }
-            Err("O serviço demorou demais para responder.".to_string())
+            Err(tr("O serviço demorou demais para responder.").to_string())
         };
         if o != Ordem::Iniciar {
             let mut e = SERVICE_STATUS::default();

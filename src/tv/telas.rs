@@ -1,4 +1,5 @@
 //! As telas ligadas ao PC e a troca entre elas, pela mesma funcao que as Configuracoes do Windows usam.
+use crate::idioma::{tr, trf};
 use crate::ajustes::de_largo;
 use crate::tv::ajustes::{Ajustes, Cenario};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -33,7 +34,7 @@ fn consultar(quais: QUERY_DISPLAY_CONFIG_FLAGS) -> Result<Rotas, String> {
             p.truncate(n as usize); s.truncate(m as usize);
             return Ok((p, s));
         }
-        Err("As telas não param de mudar".into())
+        Err(tr("As telas não param de mudar").into())
     }
 }
 fn erro(n: i32) -> String { windows::core::Error::from(WIN32_ERROR(n as u32).to_hresult()).message() }
@@ -158,7 +159,7 @@ fn rotas(quais: &[Tela], arranjo: Option<&[Registro]>, todas: &[DISPLAYCONFIG_PA
     for (i, t) in quais.iter().enumerate() {
         let reg = arranjo.map(|a| &a[i]);
         let livres: Vec<_> = todas.iter().filter(|p| p.targetInfo.adapterId == t.placa && p.targetInfo.id == t.id && !r.iter().any(|q| q.sourceInfo.adapterId == p.sourceInfo.adapterId && q.sourceInfo.id == p.sourceInfo.id)).collect();
-        let mut p = **livres.iter().find(|p| p.flags & LIGADA != 0).or(livres.iter().find(|p| reg.is_some_and(|g| g.rota.sourceInfo.id == p.sourceInfo.id))).or(livres.first()).ok_or("A placa de vídeo não tem saída livre para todas as telas.")?;
+        let mut p = **livres.iter().find(|p| p.flags & LIGADA != 0).or(livres.iter().find(|p| reg.is_some_and(|g| g.rota.sourceInfo.id == p.sourceInfo.id))).or(livres.first()).ok_or(tr("A placa de vídeo não tem saída livre para todas as telas."))?;
         p.flags = LIGADA;
         p.sourceInfo.Anonymous.modeInfoIdx = SEM_MODO;
         p.targetInfo.Anonymous.modeInfoIdx = SEM_MODO;
@@ -177,6 +178,9 @@ fn rotas(quais: &[Tela], arranjo: Option<&[Registro]>, todas: &[DISPLAYCONFIG_PA
     Ok((r, m))
 }
 
+/// Varios nomes numa frase: "A e B".
+pub fn em_lista(nomes: impl Iterator<Item = String>) -> String { nomes.reduce(|a, b| trf("{0} e {1}", &[&a, &b])).unwrap_or_default() }
+
 /// `aplicar` falso so pergunta ao Windows se daria certo. `gravar` faz valer tambem depois de reiniciar.
 pub fn trocar(c: &Cenario, aj: &Ajustes, aplicar: bool, gravar: bool) -> Result<&'static str, String> {
     let aplicar = aplicar && !TESTE.load(SeqCst);
@@ -184,7 +188,7 @@ pub fn trocar(c: &Cenario, aj: &Ajustes, aplicar: bool, gravar: bool) -> Result<
     let telas = das_rotas(&todas);
     // Falta alguma? Vale com as que respondem: assim sempre da para voltar aos monitores.
     let quais: Vec<Tela> = telas.iter().filter(|t| c.telas.contains(&t.caminho)).cloned().collect();
-    if quais.is_empty() { return Err(if c.telas.is_empty() { "Este cenário não tem telas. Escolha ao menos uma.".into() } else { format!("{} não responde. Está ligada?", c.telas.iter().map(|t| aj.nome_da(t)).collect::<Vec<_>>().join(" e ")) }); }
+    if quais.is_empty() { return Err(if c.telas.is_empty() { tr("Este cenário não tem telas. Escolha ao menos uma.").into() } else { trf("{0} não responde. Está ligada?", &[&em_lista(c.telas.iter().map(|t| aj.nome_da(t)))]) }); }
     let nomes: Vec<String> = quais.iter().map(|t| t.caminho.clone()).collect();
     let (agir, gravar) = (if aplicar { SDC_APPLY } else { SDC_VALIDATE }, if gravar && aplicar { SDC_SAVE_TO_DATABASE } else { Default::default() });
     let mut ultimo = 0;
@@ -203,7 +207,7 @@ pub fn trocar(c: &Cenario, aj: &Ajustes, aplicar: bool, gravar: bool) -> Result<
         if n == 0 && (!aplicar || conferir(&quais)) { return Ok(nome); }
         if n != 0 { ultimo = n; }
     }
-    Err(if ultimo == 0 { "O Windows não deixou as telas como pedido.".into() } else { erro(ultimo) })
+    Err(if ultimo == 0 { tr("O Windows não deixou as telas como pedido.").into() } else { erro(ultimo) })
 }
 fn conferir(quais: &[Tela]) -> bool { telas().is_ok_and(|t| t.iter().all(|t| t.ativa == quais.iter().any(|q| q.caminho == t.caminho))) }
 
@@ -214,7 +218,7 @@ pub fn restaurar(antes: &[Registro]) -> Result<(), String> {
     let telas = das_rotas(&todas);
     let (mut quais, mut regs) = (vec![], vec![]);
     for r in antes { if let Some(t) = telas.iter().find(|t| t.caminho == r.caminho) { quais.push(t.clone()); regs.push(r.clone()); } }
-    if quais.is_empty() { return Err("As telas de antes não estão mais ligadas.".into()); }
+    if quais.is_empty() { return Err(tr("As telas de antes não estão mais ligadas.").into()); }
     let (r, m) = rotas(&quais, Some(&regs), &todas)?;
     let mut n = unsafe { SetDisplayConfig(Some(&r), Some(&m), SDC_APPLY | SDC_SAVE_TO_DATABASE | SDC_USE_SUPPLIED_DISPLAY_CONFIG | SDC_ALLOW_CHANGES) };
     // Ultimo recurso: ligar tudo, como em Win+P, Estender.

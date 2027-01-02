@@ -1,4 +1,5 @@
 //! Pequenas ajudas do Windows, os ajustes da pessoa e o jeito de escrever os numeros.
+use crate::idioma::tr;
 use std::path::PathBuf;
 use windows::Win32::Foundation::*;
 use windows::Win32::Security::*;
@@ -42,17 +43,20 @@ fn privilegio(nome: PCWSTR) {
 }
 
 // ---- Numeros ----
+/// O de milhar e o de decimal da lingua, tirados de um numero de exemplo.
+fn separadores() -> (char, char) { let mut s = tr("1.234,5").chars().filter(|c| !c.is_ascii_digit()); (s.next().unwrap_or('.'), s.next().unwrap_or(',')) }
 /// 1234.56 com uma casa vira "1.234,6".
 pub fn num(v: f64, casas: usize) -> String {
     let t = format!("{:.*}", casas, v.abs());
     let (i, f) = t.split_once('.').unwrap_or((&t, ""));
+    let (milhar, decimal) = separadores();
     let mut s = String::new();
-    for (k, c) in i.chars().enumerate() { if k > 0 && (i.len() - k) % 3 == 0 { s.push('.'); } s.push(c); }
-    if casas > 0 { s.push(','); s += f; }
+    for (k, c) in i.chars().enumerate() { if k > 0 && (i.len() - k) % 3 == 0 { s.push(milhar); } s.push(c); }
+    if casas > 0 { s.push(decimal); s += f; }
     if v < 0.0 && t.bytes().any(|b| (b'1'..=b'9').contains(&b)) { s.insert(0, '-'); }
     s
 }
-pub fn pct(v: f32) -> String { if v > 0.0 && v < 0.1 { "0,1%".into() } else { format!("{}%", num(v as f64, 1)) } }
+pub fn pct(v: f32) -> String { if v > 0.0 && v < 0.1 { format!("{}%", num(0.1, 1)) } else { format!("{}%", num(v as f64, 1)) } }
 pub fn mb(v: u64) -> String { format!("{} MB", num(v as f64 / 1048576.0, 1)) }
 pub fn tamanho(v: u64) -> String {
     let v = v as f64;
