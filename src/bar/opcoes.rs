@@ -4,6 +4,7 @@ use crate::casa::{self, Pedido};
 use crate::central::{self, App, LINHA, Secao, TOPO};
 use crate::files::campo::{Campo, Fez};
 use crate::files::escolher::Escolha;
+use crate::idioma::{tr, trf};
 use crate::json::J;
 use crate::snap::peca::*;
 use crate::tela::*;
@@ -56,15 +57,16 @@ enum Ac { Busca, Limpa, Chave(&'static str), Escolha(&'static str, usize), Cor(&
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Un { Nada, Px, Cento, Ms }
 enum C { Chave(&'static str), Liga(bool, F), Escolha(&'static str, &'static [(&'static str, &'static str)]), Veloz, Trilho(&'static str, f32, Un), Cor(&'static str), Tecla(&'static str), Botoes(Vec<(&'static str, F)>), Texto(&'static str) }
-struct L { texto: String, c: C }
+/// `texto`: ja na lingua de agora. `pt`: como esta no codigo; vazio quando o nome nao e nosso. O resto se traduz ao desenhar.
+struct L { texto: String, pt: &'static str, c: C }
 enum Parte { Titulo(&'static str), Nota(&'static str), Grupo(Vec<L>), Botao(&'static str, F) }
 
 fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
     use Parte::*; use Un::*;
-    let l = |t: &str, c: C| L { texto: t.into(), c };
-    let c = |t: &str, k: &'static str| L { texto: t.into(), c: C::Chave(k) };
-    let t = |x: &str, k: &'static str, passo: f32, u: Un| L { texto: x.into(), c: C::Trilho(k, passo, u) };
-    let modelo = |de: De| Grupo(vec![L { texto: "Aplicar".into(), c: C::Botoes(modelos(de).iter().enumerate().map(|(n, m)| (m.0, F::Modelo(de, n))).collect()) }]);
+    let l = |t: &'static str, c: C| L { texto: tr(t).into(), pt: t, c };
+    let c = |t: &'static str, k: &'static str| l(t, C::Chave(k));
+    let t = |x: &'static str, k: &'static str, passo: f32, u: Un| l(x, C::Trilho(k, passo, u));
+    let modelo = |de: De| Grupo(vec![l("Aplicar", C::Botoes(modelos(de).iter().enumerate().map(|(n, m)| (m.0, F::Modelo(de, n))).collect()))]);
     match aba {
         0 => {
             let mut v = vec![Grupo(vec![l("Iniciar com o Windows", C::Liga(s.comeca, F::Comeca)), l("Aparência", C::Escolha("Theme", &[("Automática", "Auto"), ("Clara", "Light"), ("Escura", "Dark")])), c("Sumir em jogos e vídeos em tela cheia", "HideInFullscreen")]),
@@ -101,7 +103,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
         ],
         5 => {
             let mut pastas = vec![l("Pastas na dock", C::Botoes(vec![("Adicionar Pasta…", F::Pasta)]))];
-            pastas.extend(s.pontas.iter().enumerate().map(|(n, p)| l(p, C::Botoes(vec![("Tirar", F::Tirar(n))]))));
+            pastas.extend(s.pontas.iter().enumerate().map(|(n, p)| L { texto: p.clone(), pt: "", c: C::Botoes(vec![("Tirar", F::Tirar(n))]) }));
             vec![
                 Titulo("Itens"), Grupo(vec![c("Botão Iniciar", "ShowStart"), c("Lixeira", "ShowTrash"), c("Apps abertos que não estão fixados", "ShowRunning"), c("Divisórias", "ShowDivider"), c("Nome ao passar o mouse", "ShowNames"), c("Número de avisos no ícone", "ShowBadges"), c("Dock também nos outros monitores", "DockEverywhere")]), Grupo(pastas),
                 Titulo("Prévia das janelas"), Grupo(vec![c("Mostrar ao parar o mouse em um app aberto", "WindowPreviews"), t("Espera para mostrar", "PreviewDelay", 50.0, Ms), c("Ampliar ao parar o mouse em uma tela", "WindowPeek"), t("Espera para ampliar", "PeekDelay", 50.0, Ms)]),
@@ -127,15 +129,15 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
             Titulo("Textos e ícones"), Grupo(vec![l("Cor", C::Cor("BarInk"))]),
         ],
         9 => vec![Grupo(vec![l("Usar no lugar da área de trabalho do Windows", C::Liga(s.area, F::Area)), c("Manter o Explorer do Windows fechado", "CloseExplorer"), c("Mostrar os avisos dos programas na tela", "ToastBanners")])],
-        11 => { let (t, b) = crate::atualizar::nos_ajustes(); vec![Grupo(vec![l("Versão", C::Texto(env!("CARGO_PKG_VERSION"))), l(&t, b.map_or(C::Texto(""), |b| C::Botoes(vec![(b, F::Versao)])))])] }
+        11 => { let (t, b) = crate::atualizar::nos_ajustes(); vec![Grupo(vec![l("Versão", C::Texto(env!("CARGO_PKG_VERSION"))), L { texto: t, pt: "", c: b.map_or(C::Texto(""), |b| C::Botoes(vec![(b, F::Versao)])) }])] }
         10 => {
-            let com = |n: &str, m: &'static str| l(n, C::Liga(s.liga(m), F::Liga(m)));
+            let com = |n: &'static str, m: &'static str| l(n, C::Liga(s.liga(m), F::Liga(m)));
             let abre = |n: &'static str| l(n, C::Botoes(vec![("Abrir", F::Abre(n))]));
-            vec![Grupo(vec![l("Iniciar com o Windows", C::Liga(s.junto, F::Junto)), l("Idioma", C::Botoes(vec![(crate::idioma::escolhida().map_or("O do Windows", |n| crate::idioma::LINGUAS[n].1), F::Idioma)]))]), Titulo("Abrir com o MacDesk"), Grupo(vec![com("MacBar", "bar"), com("MacFiles", "files"), com("MacSnap", "snap"), com("MacTV", "tv"), com("MacTask", "task")]),
+            vec![Grupo(vec![l("Iniciar com o Windows", C::Liga(s.junto, F::Junto)), l("Idioma", C::Botoes(vec![(crate::idioma::escolhida().map_or(tr("O do Windows"), |n| crate::idioma::LINGUAS[n].1), F::Idioma)]))]), Titulo("Abrir com o MacDesk"), Grupo(vec![com("MacBar", "bar"), com("MacFiles", "files"), com("MacSnap", "snap"), com("MacTV", "tv"), com("MacTask", "task")]),
                 Titulo("Janelas"), Grupo(vec![abre("MacFiles"), abre("MacSnap"), abre("MacTask"), abre("MacView")])]
         }
         _ => {
-            let k = |x: &str, t: &'static str| L { texto: x.into(), c: C::Texto(t) };
+            let k = |x: &'static str, t: &'static str| l(x, C::Texto(t));
             let mut mouse = vec![k("Mudar o volume, sobre o ícone dele", "Roda do mouse"), k("Mudar o mês do calendário", "Roda do mouse"), k("Ver o menu da barra ou da dock", "Botão direito")];
             if ajustes::sim("MiddleClickOpens") { mouse.push(k("Abrir outra janela do programa, na dock", "Botão do meio")); }
             vec![
@@ -151,7 +153,7 @@ fn pagina(aba: usize, s: &Sabe) -> Vec<Parte> {
         }
     }
 }
-/// As linhas que tem todas as palavras, no nome delas ou no do grupo e da secao.
+/// As linhas que tem todas as palavras, no nome delas ou no do grupo e da secao, em portugues ou na lingua de agora.
 fn achar(texto: &str, s: &Sabe, desk: bool) -> Vec<(usize, Vec<L>)> {
     let busca = nomes::simples(texto);
     let p: Vec<&str> = busca.split_whitespace().collect();
@@ -159,7 +161,7 @@ fn achar(texto: &str, s: &Sabe, desk: bool) -> Vec<(usize, Vec<L>)> {
         let (mut v, mut grupo) = (vec![], "");
         for parte in pagina(a, s) { match parte {
             Parte::Titulo(t) => grupo = t,
-            Parte::Grupo(g) => v.extend(g.into_iter().filter(|l| { let n = nomes::simples(&format!("{} {grupo} {}", l.texto, ABAS[a].0)); p.iter().all(|p| n.contains(p)) }).map(|mut l| { if ["Cor", "Altura", "Opacidade", "Estilo", "Quando", "Aplicar", "Posição"].contains(&l.texto.as_str()) && !grupo.is_empty() { l.texto = format!("{grupo}: {}", l.texto.to_lowercase()); } l })),
+            Parte::Grupo(g) => v.extend(g.into_iter().filter(|l| { let n = nomes::simples(&format!("{} {grupo} {} {} {} {}", l.pt, ABAS[a].0, l.texto, tr(grupo), tr(ABAS[a].0))); p.iter().all(|p| n.contains(p)) }).map(|mut l| { if ["Cor", "Altura", "Opacidade", "Estilo", "Quando", "Aplicar", "Posição"].contains(&l.pt) && !grupo.is_empty() { l.texto = trf("{0}: {1}", &[tr(grupo), &l.texto.to_lowercase()]); } l })),
             _ => {}
         } }
         (!v.is_empty()).then_some((a, v))
@@ -198,7 +200,7 @@ fn la(f: impl FnOnce() + Send + 'static) { if super::aberto() { super::entregar(
 pub fn abrir() { central::abrir(App::Bar, None); }
 pub fn nova(desk: bool) -> impl central::Pagina { if !super::aberto() { ajustes::abrir(); } RECADO.lock().unwrap().take(); Opcoes::nova(desk) }
 impl central::Pagina for Opcoes {
-    fn secoes(&self) -> Vec<Secao> { let v = if self.desk { &ABAS[DO_BAR..] } else { &ABAS[..DO_BAR] }; v.iter().map(|a| central::secao(a.0, desenhos::de(a.1))).collect() }
+    fn secoes(&self) -> Vec<Secao> { let v = if self.desk { &ABAS[DO_BAR..] } else { &ABAS[..DO_BAR] }; v.iter().map(|a| central::secao(tr(a.0), desenhos::de(a.1))).collect() }
     fn aba(&self) -> usize { if self.busca.vazio() { self.aba - self.base() } else { usize::MAX } }
     fn rolar_para(&mut self, y: f32) { self.rolou = y.clamp(0.0, self.sobra); }
     fn ir(&mut self, j: Jan, n: usize) { self.parar_de_ouvir(); (self.aba, self.rolou) = (self.base() + n, 0.0); self.busca.por(""); self.escrever(j, false); }
@@ -218,12 +220,11 @@ pub fn por_pasta(c: String) {
 }
 fn importar(c: String) {
     crate::casco::em_outra_linha(move || { let r = copia::ler(&c); central::entregar(Box::new(move || match r {
-        Err(e) => avisar(format!("Não deu para importar: {e}")),
+        Err(e) => avisar(trf("Não deu para importar: {0}", &[&e.to_string()])),
         Ok(p) => {
-            let mut t = "Trocar os ajustes, a dock e o iniciar pelos do arquivo?".to_string();
-            if p.faltam > 0 { t += &format!(" Programas que não estão aqui e ficam de fora: {}.", p.faltam); }
-            if !modal(|| unsafe { crate::menu::confirmar(desenhos::de("sliders"), &t, "Trocar", "Cancelar", 60) }) { return; }
-            match copia::aplicar(&p) { Ok(()) => { recarregar(); avisar("Pronto. Os de antes ficaram na pasta antes-de-importar.".into()); } Err(e) => avisar(format!("Não deu para importar: {e}")) }
+            let t = if p.faltam > 0 { trf("Trocar os ajustes, a dock e o iniciar pelos do arquivo? Programas que não estão aqui e ficam de fora: {0}.", &[&p.faltam.to_string()]) } else { tr("Trocar os ajustes, a dock e o iniciar pelos do arquivo?").to_string() };
+            if !modal(|| unsafe { crate::menu::confirmar(desenhos::de("sliders"), &t, tr("Trocar"), tr("Cancelar"), 60) }) { return; }
+            match copia::aplicar(&p) { Ok(()) => { recarregar(); avisar(tr("Pronto. Os de antes ficaram na pasta antes-de-importar.").into()); } Err(e) => avisar(trf("Não deu para importar: {0}", &[&e.to_string()])) }
         }
     })); });
 }
@@ -260,7 +261,7 @@ impl Opcoes {
             F::Idioma => adiar(|| {
                 let agora = crate::idioma::escolhida();
                 let um = |t: &str, n: usize, sim: bool| crate::menu::Item { marcado: sim, ..crate::menu::item("", t, false, crate::janela::Fazer::Escolha(n)) };
-                let v = std::iter::once(um("O do Windows", 0, agora.is_none())).chain(crate::idioma::LINGUAS.iter().enumerate().map(|(i, l)| um(l.1, i + 1, agora == Some(i)))).collect();
+                let v = std::iter::once(um(tr("O do Windows"), 0, agora.is_none())).chain(crate::idioma::LINGUAS.iter().enumerate().map(|(i, l)| um(l.1, i + 1, agora == Some(i)))).collect();
                 if let crate::janela::Fazer::Escolha(n) = modal(|| unsafe { crate::menu::escolher(v) }) { crate::idioma::escolher(n.checked_sub(1)); la(|| { dock::acertar(); topo::acertar(); }); reler(); }
             }),
             F::Junto => { crate::ajustes::escolher_inicio(!self.s.junto); self.s = Sabe::ler(); }
@@ -270,18 +271,18 @@ impl Opcoes {
             F::VerInicio => { ajustes::guardar(); la(|| if !iniciar::aberto() { iniciar::alternar(true); }); }
             F::Modelo(d, n) => { aplicar_modelo(d, n); self.valer(j, P_DOCK | P_BARRA); }
             F::Zerar(d) => {
-                let (a, b, t) = match d { De::Dock => (DOCK, DOCK_RESTO, "Voltar a dock ao padrão?"), De::Barra => (BARRA, BARRA_RESTO, "Voltar a barra ao padrão?"), De::Inicio => (INICIO, INICIO_RESTO, "Voltar o iniciar ao padrão?") };
-                adiar(move || if modal(|| unsafe { crate::menu::confirmar(desenhos::de("restart"), t, "Restaurar", "Cancelar", 60) }) { ajustes::zerar(a); ajustes::zerar(b); ajustes::guardar(); la(|| { dock::acertar(); topo::acertar(); }); reler(); });
+                let (a, b, t) = match d { De::Dock => (DOCK, DOCK_RESTO, tr("Voltar a dock ao padrão?")), De::Barra => (BARRA, BARRA_RESTO, tr("Voltar a barra ao padrão?")), De::Inicio => (INICIO, INICIO_RESTO, tr("Voltar o iniciar ao padrão?")) };
+                adiar(move || if modal(|| unsafe { crate::menu::confirmar(desenhos::de("restart"), t, tr("Restaurar"), tr("Cancelar"), 60) }) { ajustes::zerar(a); ajustes::zerar(b); ajustes::guardar(); la(|| { dock::acertar(); topo::acertar(); }); reler(); });
             }
             F::Vidro => { ajustes::zerar(VIDRO); self.valer(j, P_DOCK | P_BARRA); }
             F::Icones => la(|| trocar::abrir(None)),
-            F::Pasta => adiar(move || perguntar(j, || Escolha::de_pasta("Escolha uma pasta para a dock", "Adicionar"), por_pasta)),
+            F::Pasta => adiar(move || perguntar(j, || Escolha::de_pasta(tr("Escolha uma pasta para a dock"), tr("Adicionar")), por_pasta)),
             F::Tirar(n) => { let mut v = ajustes::pastas(); if n < v.len() { v.remove(n); ajustes::por_pastas(v); self.s = Sabe::ler(); self.valer(j, P_DOCK); } }
-            F::Importar => adiar(move || perguntar(j, || Escolha::de_arquivo("Importar ajustes", "Importar", "Ajustes do MacBar (*.macbar)", &["*.macbar"]), importar)),
-            F::Salvar => adiar(move || perguntar(j, || Escolha::para_salvar("Salvar ajustes", "MacBar.macbar", "Ajustes do MacBar (*.macbar)", &["*.macbar"]), |c| {
+            F::Importar => adiar(move || perguntar(j, || Escolha::de_arquivo(tr("Importar ajustes"), tr("Importar"), tr("Ajustes do MacBar (*.macbar)"), &["*.macbar"]), importar)),
+            F::Salvar => adiar(move || perguntar(j, || Escolha::para_salvar(tr("Salvar ajustes"), "MacBar.macbar", tr("Ajustes do MacBar (*.macbar)"), &["*.macbar"]), |c| {
                 let c = if c.to_lowercase().ends_with(".macbar") { c } else { c + ".macbar" };
                 ajustes::guardar();
-                avisar(match copia::salvar(&c) { Ok(()) => format!("Salvo em {c}"), Err(e) => format!("Não deu para salvar: {e}") });
+                avisar(match copia::salvar(&c) { Ok(()) => trf("Salvo em {0}", &[&c]), Err(e) => trf("Não deu para salvar: {0}", &[&e.to_string()]) });
             })),
             F::Programa => casa::pedir_pasta(&ajustes::pasta().display().to_string()),
         }
@@ -295,9 +296,9 @@ impl Opcoes {
         if m == 0 && k == VK_ESCAPE { self.recado = None; return self.parar_de_ouvir(); }
         let novo = if m == 0 && k == VK_BACK { "0,0".to_string() } else { format!("{m},{}", k.0) };
         if novo != "0,0" && novo != ajustes::txt(c) {
-            if !tecla::segura(&novo) { self.recado = Some((c, "Junte com Ctrl, Alt ou Win".into())); return; }
+            if !tecla::segura(&novo) { self.recado = Some((c, tr("Junte com Ctrl, Alt ou Win").into())); return; }
             let outra = if c == "SearchHotkey" { "MissionHotkey" } else { "SearchHotkey" };
-            if novo == ajustes::txt(outra) || !tecla::livre(&novo) { self.recado = Some((c, format!("{} já está em uso. Tente outro", tecla::nome(&novo)))); return; }
+            if novo == ajustes::txt(outra) || !tecla::livre(&novo) { self.recado = Some((c, trf("{0} já está em uso. Tente outro", &[&tecla::nome(&novo)]))); return; }
         }
         ajustes::mudar(c, J::Txt(novo)); self.valer(j, 0); self.recado = None; self.parar_de_ouvir();
     }
@@ -308,27 +309,27 @@ impl Opcoes {
         match c {
             C::Chave(c) => liga(v, ajustes::sim(c), Ac::Chave(c)),
             C::Liga(sim, f) => liga(v, sim, Ac::Faz(f)),
-            C::Escolha(c, o) => { let n: Vec<&str> = o.iter().map(|o| o.0).collect(); let q = ajustes::txt(c); let em = if let Some(Ac::Escolha(k, i)) = s { (k == c).then_some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &n, o.iter().position(|o| o.1 == q), em).into_iter().enumerate() { v.push((a, Ac::Escolha(c, i), "")); } }
-            C::Veloz => { let q = VELOZ.iter().position(|x| GENIOS.iter().all(|g| ajustes::num(g) == x.1)); let em = if let Some(Ac::Veloz(i)) = s { Some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &VELOZ.map(|x| x.0), q, em).into_iter().enumerate() { v.push((a, Ac::Veloz(i), "")); } }
+            C::Escolha(c, o) => { let n: Vec<&str> = o.iter().map(|o| tr(o.0)).collect(); let q = ajustes::txt(c); let em = if let Some(Ac::Escolha(k, i)) = s { (k == c).then_some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &n, o.iter().position(|o| o.1 == q), em).into_iter().enumerate() { v.push((a, Ac::Escolha(c, i), "")); } }
+            C::Veloz => { let q = VELOZ.iter().position(|x| GENIOS.iter().all(|g| ajustes::num(g) == x.1)); let em = if let Some(Ac::Veloz(i)) = s { Some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &VELOZ.map(|x| tr(x.0)), q, em).into_iter().enumerate() { v.push((a, Ac::Veloz(i), "")); } }
             C::Trilho(c, _, u) => {
                 let (x, (de, ate)) = (ajustes::num(c), ajustes::limites(c));
-                let n = match u { Un::Nada => format!("{x:.0}"), Un::Px => format!("{x:.0} px"), Un::Cento => format!("{:.0}%", x * 100.0), Un::Ms => format!("{x:.0} ms") };
+                let n = match u { Un::Nada => format!("{x:.0}"), Un::Px => format!("{x:.0} px"), Un::Cento => format!("{:.0}%", x * 100.0), Un::Ms => trf("{0} ms", &[&format!("{x:.0}")]) };
                 d.texto(&n, area(dir - 60.0, meio - 14.0, 60.0, 28.0), 12.0, false, Lado::Dir, t.fraco);
                 let q = area(dir - 264.0, meio - 12.0, 198.0, 24.0);
                 trilho(d, t, q, (x - de) / (ate - de)); v.push((q, Ac::Trilho(c), ""));
             }
             C::Cor(c) => {
                 let a = ajustes::txt(c);
-                for (n, (nome, cor)) in CORES.iter().enumerate().skip(1) { let q = area(dir - (CORES.len() - n) as f32 * 30.0, meio - 12.0, 24.0, 24.0); if a.eq_ignore_ascii_case(&valor_da_cor(c, n)) { elipse(d, q, None, Some((t.destaque, 2.0))); } elipse(d, q.folga(-4.0), Some(tinta(*cor)), Some((t.trilho, 1.0))); v.push((q, Ac::Cor(c, n), nome)); }
-                botao(v, dir - (CORES.len() - 1) as f32 * 30.0 - 8.0, "Auto", Ac::Cor(c, 0), !a.starts_with('#'));
+                for (n, (nome, cor)) in CORES.iter().enumerate().skip(1) { let q = area(dir - (CORES.len() - n) as f32 * 30.0, meio - 12.0, 24.0, 24.0); if a.eq_ignore_ascii_case(&valor_da_cor(c, n)) { elipse(d, q, None, Some((t.destaque, 2.0))); } elipse(d, q.folga(-4.0), Some(tinta(*cor)), Some((t.trilho, 1.0))); v.push((q, Ac::Cor(c, n), tr(nome))); }
+                botao(v, dir - (CORES.len() - 1) as f32 * 30.0 - 8.0, tr("Auto"), Ac::Cor(c, 0), !a.starts_with('#'));
             }
             C::Tecla(c) => {
                 let recado = self.recado.as_ref().filter(|r| r.0 == c).map(|r| r.1.clone());
-                let nome = Some(tecla::nome(&ajustes::txt(c))).filter(|n| !n.is_empty()).unwrap_or("Nenhum".into());
-                botao(v, dir, &recado.unwrap_or(if self.ouvindo == Some(c) { "Aperte o atalho…".into() } else { nome }), Ac::Tecla(c), self.ouvindo == Some(c));
+                let nome = Some(tecla::nome(&ajustes::txt(c))).filter(|n| !n.is_empty()).unwrap_or(tr("Nenhum").into());
+                botao(v, dir, &recado.unwrap_or(if self.ouvindo == Some(c) { tr("Aperte o atalho…").into() } else { nome }), Ac::Tecla(c), self.ouvindo == Some(c));
             }
-            C::Botoes(b) => { let mut x = dir; for (n, f) in b.into_iter().rev() { x = botao(v, x, n, Ac::Faz(f), false); } }
-            C::Texto(n) => d.texto(n, area(dir - 260.0, meio - 14.0, 260.0, 28.0), 13.0, false, Lado::Dir, t.fraco),
+            C::Botoes(b) => { let mut x = dir; for (n, f) in b.into_iter().rev() { x = botao(v, x, tr(n), Ac::Faz(f), false); } }
+            C::Texto(n) => d.texto(tr(n), area(dir - 260.0, meio - 14.0, 260.0, 28.0), 13.0, false, Lado::Dir, t.fraco),
         }
     }
     fn grupo(&mut self, d: &Tela, t: &Tema, g: Vec<L>, a: Area, v: &mut Vec<(Area, Ac, &'static str)>) {
@@ -355,15 +356,15 @@ impl Peca for Opcoes {
         d.cortar(area(x - 4.0, TOPO, dir - x + 8.0, h - TOPO), || {
             if buscando {
                 let v2 = achar(&texto, &self.s, self.desk);
-                if v2.is_empty() { d.texto("Nenhuma opção encontrada", area(x, TOPO, dir - x, 80.0), 13.0, false, Lado::Meio, t.fraco); }
-                for (n, g) in v2 { central::titulo(d, &t, ABAS[n].0, x, &mut y); let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0); self.grupo(d, &t, g, a, &mut v); y += a.h + 14.0; }
+                if v2.is_empty() { d.texto(tr("Nenhuma opção encontrada"), area(x, TOPO, dir - x, 80.0), 13.0, false, Lado::Meio, t.fraco); }
+                for (n, g) in v2 { central::titulo(d, &t, tr(ABAS[n].0), x, &mut y); let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0); self.grupo(d, &t, g, a, &mut v); y += a.h + 14.0; }
                 return;
             }
             for p in pagina(self.aba, &self.s) { match p {
-                Parte::Titulo(s) => central::titulo(d, &t, s, x, &mut y),
-                Parte::Nota(s) => central::nota(d, &t, s, x, dir, &mut y),
+                Parte::Titulo(s) => central::titulo(d, &t, tr(s), x, &mut y),
+                Parte::Nota(s) => central::nota(d, &t, tr(s), x, dir, &mut y),
                 Parte::Grupo(g) => { let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0); self.grupo(d, &t, g, a, &mut v); y += a.h + 14.0; }
-                Parte::Botao(n, f) => { let l = d.medida(n, 13.0, false).ceil() + 32.0; let q = area(x, y, l, 30.0); pilula(d, &t, q, n, None, self.bot.sobre == Some(Ac::Faz(f)), true); v.push((q, Ac::Faz(f), "")); y += 44.0; }
+                Parte::Botao(n, f) => { let n = tr(n); let l = d.medida(n, 13.0, false).ceil() + 32.0; let q = area(x, y, l, 30.0); pilula(d, &t, q, n, None, self.bot.sobre == Some(Ac::Faz(f)), true); v.push((q, Ac::Faz(f), "")); y += 44.0; }
             } }
         });
         self.sobra = (y + self.rolou - h + 6.0).max(0.0);
@@ -371,7 +372,7 @@ impl Peca for Opcoes {
         // O que rolou para fora nao recebe o clique.
         v.retain(|b| b.0.y + b.0.h > TOPO);
         central::rolagem(d, &t, w, h, self.rolou, self.sobra);
-        central::nome_da_pagina(d, &t, if buscando { "Resultados" } else { ABAS[self.aba].0 });
+        central::nome_da_pagina(d, &t, if buscando { tr("Resultados") } else { tr(ABAS[self.aba].0) });
         // So aparece com o Ctrl+F.
         if self.escreve || buscando {
             let q = area(dir - 250.0, 20.0, 220.0, 30.0);
@@ -380,7 +381,7 @@ impl Peca for Opcoes {
             d.simbolo("\u{E721}", area(q.x + 6.0, q.y, 22.0, q.h), 12.0, t.fraco);
             self.busca.pintar(d, &t, area(q.x + 32.0, q.y, q.w - 58.0, q.h), 12.5, self.escreve, self.aceso, false);
             v.push((q, Ac::Busca, ""));
-            if !self.busca.vazio() { let b = area(q.x + q.w - 26.0, q.y + 3.0, 24.0, 24.0); d.simbolo("\u{E8BB}", b, 8.0, if self.bot.sobre == Some(Ac::Limpa) { t.texto } else { t.fraco }); v.push((b, Ac::Limpa, "Limpar")); }
+            if !self.busca.vazio() { let b = area(q.x + q.w - 26.0, q.y + 3.0, 24.0, 24.0); d.simbolo("\u{E8BB}", b, 8.0, if self.bot.sobre == Some(Ac::Limpa) { t.texto } else { t.fraco }); v.push((b, Ac::Limpa, tr("Limpar"))); }
         }
         if let Some(a) = &self.aviso { let l = (d.medida(a, 12.5, false).ceil() + 32.0).min(dir - x); let q = area(x + (dir - x - l) / 2.0, h - 48.0, l, 34.0); d.cheio(q, 10.0, t.menu); d.contorno(q, 10.0, t.borda, 1.0); d.texto(a, area(q.x + 14.0, q.y, q.w - 28.0, q.h), 12.5, false, Lado::Meio, t.texto); }
         self.bot.v = v;
