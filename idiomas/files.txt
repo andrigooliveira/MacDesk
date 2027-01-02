@@ -64,7 +64,7 @@ renomear | rename | cambiar nombre | renommer | 重命名 | 名前の変更 | п
 Ver como | View as | Ver como | Mode d’affichage | 查看方式 | 表示方法 | Показывать как
 Esconder arquivos ocultos | Hide hidden files | No mostrar archivos ocultos | Masquer les fichiers cachés | 不显示隐藏的文件 | 隠しファイルを非表示 | Скрыть скрытые файлы
 Mostrar arquivos ocultos | Show hidden files | Mostrar archivos ocultos | Afficher les fichiers cachés | 显示隐藏的文件 | 隠しファイルを表示 | Показать скрытые файлы
-Atualizar | Refresh | Actualizar | Actualiser | 刷新 | 最新の情報に更新 | Обновить
+Atualizar§reler | Refresh | Actualizar | Actualiser | 刷新 | 最新の情報に更新 | Обновить
 Abrir no Terminal | Open in Terminal | Abrir en Terminal | Ouvrir dans le Terminal | 在终端中打开 | ターミナルで開く | Открыть в Терминале
 Abrir no Explorer do Windows | Open in File Explorer | Abrir en el Explorador de archivos | Ouvrir dans l’Explorateur de fichiers | 在 Windows 文件资源管理器中打开 | エクスプローラーで開く | Открыть в Проводнике Windows
 

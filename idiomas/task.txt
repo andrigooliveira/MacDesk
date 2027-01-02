@@ -260,13 +260,13 @@ Som | Sound | Sonido | Son | 声音 | サウンド | Звук
 Não mexer | Leave as is | No cambiar | Ne pas changer | 不更改 | 変更しない | Не менять
 Sair por {0} | Play through {0} | Salida por {0} | Sortie sur {0} | 通过 {0} 播放 | {0} から出力 | Выводить на {0}
 Saída desligada agora | Output is off right now | Salida desconectada ahora | Sortie actuellement éteinte | 输出设备当前已关闭 | 出力は現在オフです | Выход сейчас отключён
-Atalho | Shortcut | Atajo | Raccourci | 快捷键 | ショートカット | Сочетание клавиш
+Atalho§teclas | Shortcut | Atajo | Raccourci | 快捷键 | ショートカット | Сочетание клавиш
 Nenhum | None | Ninguno | Aucun | 无 | なし | Нет
 Ctrl+Alt+F{0} (hoje é de {1}) | Ctrl+Alt+F{0} (now used by {1}) | Ctrl+Alt+F{0} (ahora es de {1}) | Ctrl+Alt+F{0} (utilisé par {1}) | Ctrl+Alt+F{0}（目前属于 {1}） | Ctrl+Alt+F{0}（現在は {1}） | Ctrl+Alt+F{0} (сейчас: {1})
 Mostrar no widget | Show in widget | Mostrar en el widget | Afficher dans le widget | 在小组件中显示 | ウィジェットに表示 | Показывать в виджете
 Posição no widget | Position in widget | Posición en el widget | Position dans le widget | 在小组件中的位置 | ウィジェット内の位置 | Место в виджете
 Antes | Earlier | Antes | Avant | 前移 | 前へ | Раньше
-Depois | Later | Después | Après | 后移 | 後へ | Позже
+Depois§ordem | Later | Después | Après | 后移 | 後へ | Позже
 Excluir cenário | Delete scene | Eliminar escena | Supprimer la scène | 删除场景 | シーンを削除 | Удалить сцену
 Clique de novo para excluir | Click again to delete | Haz clic de nuevo para eliminar | Cliquez à nouveau pour supprimer | 再次点击以删除 | もう一度クリックして削除 | Нажмите ещё раз для удаления
 Responda primeiro se as telas ficaram certas. | First answer whether the displays look right. | Responde primero si las pantallas quedaron bien. | Indiquez d'abord si les écrans sont corrects. | 请先回答显示器是否正常。 | 先に、表示が正しいかどうかを答えてください。 | Сначала ответьте, всё ли в порядке с экранами.

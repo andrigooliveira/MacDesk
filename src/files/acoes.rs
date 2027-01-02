@@ -476,7 +476,7 @@ fn do_fundo(c: &str, no_zip: bool, n: Option<&Rc<Nativo>>) -> Montar {
     let v = m.ordens(disco); m.grupo(icones::ORDEM, "Ordenar por", v);
     if !disco { let v = m.juntas(c); m.grupo(icones::CAMADAS, "Agrupar por", v); }
     m.mais(icones::OLHO, if ajustes::sim("ShowHidden") { "Esconder arquivos ocultos" } else { "Mostrar arquivos ocultos" }, "Ctrl+H", Acao::Ocultos);
-    m.mais(icones::ATUALIZAR, "Atualizar", "F5", Acao::Atualizar);
+    m.mais(icones::ATUALIZAR, "Atualizar§reler", "F5", Acao::Atualizar);
     m.risco();
     m.v.extend(f.vista);
     m.risco();

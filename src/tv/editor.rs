@@ -166,14 +166,14 @@ fn desenhar(e: &mut Estado, l: &Tela) {
         if c.cor == i || em { l.contorno(area(r.x - 1.0, r.y - 1.0, 26.0, 26.0), 13.0, if c.cor == i { t.destaque } else { t.trilho }, 2.0); }
         l.ladrilho(area(r.x + 4.0, r.y + 4.0, 16.0, 16.0), 8.0, CORES[i]);
     }
-    let m = grupo(&l, &t, TOPO + 368.0, &[tr("Tela principal"), tr("Som"), tr("Atalho"), tr("Mostrar no widget"), tr("Posição no widget")]);
+    let m = grupo(&l, &t, TOPO + 368.0, &[tr("Tela principal"), tr("Som"), tr("Atalho§teclas"), tr("Mostrar no widget"), tr("Posição no widget")]);
     interruptor(e, &l, &t, m[3], !c.oculto, Ed::Oculto);
     let nome = principal.map_or(tr("Nenhuma").into(), |p| e.aj.nome_da(&p));
     capsula(e, &l, &t, dir, m[0], &format!("{nome}  ⌄"), Ed::Principal);
     let s = nome_do_som(&c.som);
     capsula(e, &l, &t, dir, m[1], &format!("{s}  ⌄"), Ed::Som);
     capsula(e, &l, &t, dir, m[2], &if c.tecla == 0 { format!("{}  ⌄", tr("Nenhum")) } else { format!("Ctrl+Alt+F{}  ⌄", c.tecla) }, Ed::Tecla);
-    let fim = capsula(e, &l, &t, dir, m[4], tr("Depois"), Ed::Descer);
+    let fim = capsula(e, &l, &t, dir, m[4], tr("Depois§ordem"), Ed::Descer);
     capsula(e, &l, &t, fim, m[4], tr("Antes"), Ed::Subir);
     if n > 1 {
         let nome = if e.ed.apagar { tr("Clique de novo para excluir") } else { tr("Excluir cenário") };
