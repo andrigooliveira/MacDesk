@@ -1,5 +1,6 @@
 //! A area de trabalho: uma janela por monitor, atras de todas as outras e por cima da do Windows.
 //! Nada do Windows e escondido nem mudado: se este programa sair ou cair, a area dele reaparece na hora.
+use crate::idioma::{tr, trf};
 use crate::ajustes::{self, Ajustes, Guardado, TAMANHOS, TESTE, largo, tema_claro};
 use crate::casco::{Cru, Nativo, self, Chegada};
 use crate::grade::{self, Lugar, Malha};
@@ -28,7 +29,7 @@ use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{PCWSTR, w};
+use windows::core::{HSTRING, PCWSTR, w};
 use windows_numerics::Matrix3x2;
 
 const PEDIDO: u32 = WM_APP + 1; const IMAGEM: u32 = WM_APP + 2; const MUDOU: u32 = WM_APP + 3; const LIXO: u32 = WM_APP + 4; const NOMEAR: u32 = WM_APP + 5; const DESCEU: u32 = WM_APP + 6;
@@ -202,7 +203,7 @@ impl Estado {
         let pilha = self.aberta.and_then(|t| { let i = coisas.iter().position(|c| *c == Coisa::Pilha(t))?; Some((t, lugares[i])) });
         let d = &self.janelas[0].tela;
         let vistos: Vec<Visto> = coisas.iter().zip(chaves).zip(&lugares).map(|((c, chave), l)| {
-            let linhas = match c { Coisa::Item(i) => d.quebrar(&self.itens[*i].nome, casa.0 - 14.0, LETRA), Coisa::Pilha(t) => vec![t.nome().into(), format!("{} itens", self.itens.iter().filter(|i| i.tipo == *t).count())] };
+            let linhas = match c { Coisa::Item(i) => d.quebrar(&self.itens[*i].nome, casa.0 - 14.0, LETRA), Coisa::Pilha(t) => vec![t.nome().into(), trf("{0} itens", &[&self.itens.iter().filter(|i| i.tipo == *t).count().to_string()])] };
             let de = antes.get(&chave).filter(|a| a.0 == l.mon).map(|a| a.1).or_else(|| match c { Coisa::Item(i) => pilha.filter(|p| p.0 == self.itens[*i].tipo && p.1.mon == l.mon).map(|p| self.canto(p.1)), _ => None });
             Visto { coisa: *c, chave, lugar: *l, de: de.filter(|a| anda && *a != self.canto(*l)), linhas }
         }).collect();
@@ -381,7 +382,7 @@ impl Estado {
     fn organizar(&mut self, por: Ordem) { self.aj.ordem = por; self.aj.lugares.clear(); self.pouso = None; itens::ordenar(&mut self.itens, por); self.dispor(true); self.aj.guardar(); }
     fn nova_pasta(&mut self) {
         let base = std::path::Path::new(&self.pastas[0]);
-        let p = (1..).map(|n| base.join(if n == 1 { "Nova pasta".to_string() } else { format!("Nova pasta {n}") })).find(|p| !p.exists()).unwrap();
+        let p = (1..).map(|n| base.join(if n == 1 { tr("Nova pasta").to_string() } else { trf("Nova pasta {0}", &[&n.to_string()]) })).find(|p| !p.exists()).unwrap();
         if std::fs::create_dir(&p).is_ok() { self.nascendo = Some(p.display().to_string().to_lowercase()); self.reler(); }
     }
     fn nomear(&mut self) {
@@ -490,7 +491,7 @@ pub fn separar(n: &Rc<Nativo>) -> DeFora {
         // Os do proprio Windows nao tem imagem: so olhando dentro se sabe qual e.
         if let Some(d) = c.sub.filter(|_| c.figura.is_none()) {
             let dentro = n.de_dentro(d);
-            if dentro.iter().any(|d| d.verbo == "openas") { let n = n.clone(); r.abrir_com = Some(Rc::new(move || dentro.iter().map(|c| if c.verbo == "openas" { menu::Item { icone: PROGRAMAS, figura: None, texto: "Outro programa…".into(), ..de_fora(&n, c.clone(), |_| Fazer::AbrirCom) } } else { de_fora(&n, c.clone(), Fazer::DoPrograma) }).collect())); continue; }
+            if dentro.iter().any(|d| d.verbo == "openas") { let n = n.clone(); r.abrir_com = Some(Rc::new(move || dentro.iter().map(|c| if c.verbo == "openas" { menu::Item { icone: PROGRAMAS, figura: None, texto: tr("Outro programa…").into(), ..de_fora(&n, c.clone(), |_| Fazer::AbrirCom) } } else { de_fora(&n, c.clone(), Fazer::DoPrograma) }).collect())); continue; }
             if dentro.iter().any(|d| d.verbo == "newfolder") { let n = n.clone(); r.novo = Some(Rc::new(move || dentro.iter().filter(|c| c.verbo != "newfolder").map(|c| de_fora(&n, c.clone(), Fazer::Criar)).collect())); continue; }
         }
         let icone = match c.verbo.as_str() { "edit" => LAPIS, "print" => IMPRESSORA, "extract" => ABRIR, "opencontaining" => PASTA, "setdesktopwallpaper" => FIGURA, _ => "" };
@@ -506,7 +507,7 @@ pub fn separar(n: &Rc<Nativo>) -> DeFora {
 pub fn em_paginas(mut v: Vec<menu::Item>, cabem: usize) -> Vec<menu::Item> {
     if v.len() <= cabem + 1 { return v; }
     let resto = v.split_off(cabem);
-    v.push(pai(JANELA, format!("Mais {}", resto.len()), Rc::new(move || em_paginas(resto.clone(), cabem))));
+    v.push(pai(JANELA, trf("Mais {0}", &[&resto.len().to_string()]), Rc::new(move || em_paginas(resto.clone(), cabem))));
     v
 }
 /// Muda, pergunta e, sem resposta, desfaz. Ninguem pode estar usando o estado: as janelas se refazem no meio. Falso: o Windows recusou.
@@ -516,7 +517,7 @@ pub unsafe fn provar(muda: impl FnOnce() -> Option<telas::Antes>, grava: bool) -
     let Some(antes) = muda() else { bipe(); return false };
     // A imagem leva um instante para voltar.
     std::thread::sleep(Duration::from_millis(1200));
-    if unsafe { menu::confirmar(TELA, "Manter a tela assim?", "Manter", "Voltar como estava", 15) } { !grava || telas::firmar() } else { telas::voltar(&antes) }
+    if unsafe { menu::confirmar(TELA, tr("Manter a tela assim?"), tr("Manter"), tr("Voltar como estava"), 15) } { !grava || telas::firmar() } else { telas::voltar(&antes) }
 }
 /// De qualquer linha.
 pub fn papel_mudou() { let h = CONTROLE.load(SeqCst); if h != 0 { unsafe { let _ = PostMessageW(Some(alca(h)), MUDOU, WPARAM(usize::MAX), LPARAM(0)); } } }
@@ -529,45 +530,45 @@ fn itens_do_menu(e: &Estado, n: Option<&Rc<Nativo>>) -> Vec<menu::Item> {
     let i = |icone, texto: &str, ponta: &str, f| menu::Item { ponta: ponta.into(), ..item(icone, texto, false, f) };
     let f = n.map(separar).unwrap_or_default();
     let resto = limpar(f.resto);
-    let mais = (!resto.is_empty()).then(|| pai(JANELA, "Mais opções", Rc::new(move || resto.clone())));
+    let mais = (!resto.is_empty()).then(|| pai(JANELA, tr("Mais opções"), Rc::new(move || resto.clone())));
     if !e.sel.is_empty() {
         let (um, sistema) = (e.sel.len() == 1, e.itens.iter().any(|i| i.sistema() && e.sel.contains(&i.chave)));
         let pasta = e.itens.iter().any(|i| i.tipo == Tipo::Pasta && e.sel.contains(&i.chave));
-        let mut v = vec![i(ABRIR, "Abrir", "Enter", Fazer::Abrir)];
-        if um && !pasta && e.itens.iter().any(|i| e.sel.contains(&i.chave) && crate::view::arquivos::serve(&i.caminho)) { v.push(i(crate::view::icones::FOTO, "Ver no MacView", "", Fazer::VerNoView)); }
-        match f.abrir_com { Some(a) => v.push(pai(PROGRAMAS, "Abrir com", a)), None if um && !pasta && !sistema => v.push(i(PROGRAMAS, "Abrir com…", "", Fazer::AbrirCom)), _ => {} }
-        if um && e.cheia && e.sel.contains(&LIXEIRA.to_lowercase()) { v.push(i(LIXO_VAZIO, "Esvaziar a Lixeira…", "", Fazer::Esvaziar)); }
+        let mut v = vec![i(ABRIR, tr("Abrir"), "Enter", Fazer::Abrir)];
+        if um && !pasta && e.itens.iter().any(|i| e.sel.contains(&i.chave) && crate::view::arquivos::serve(&i.caminho)) { v.push(i(crate::view::icones::FOTO, tr("Ver no MacView"), "", Fazer::VerNoView)); }
+        match f.abrir_com { Some(a) => v.push(pai(PROGRAMAS, tr("Abrir com"), a)), None if um && !pasta && !sistema => v.push(i(PROGRAMAS, tr("Abrir com…"), "", Fazer::AbrirCom)), _ => {} }
+        if um && e.cheia && e.sel.contains(&LIXEIRA.to_lowercase()) { v.push(i(LIXO_VAZIO, tr("Esvaziar a Lixeira…"), "", Fazer::Esvaziar)); }
         v.push(risco());
         v.extend(f.vista);
         v.push(risco());
         if !sistema {
-            v.extend([i(CORTAR, "Recortar", "Ctrl+X", Fazer::Recortar), i(COPIAR, "Copiar", "Ctrl+C", Fazer::Copiar), i(TEXTO, "Copiar caminho", "Ctrl+Shift+C", Fazer::Caminho), risco()]);
-            if um { v.push(i(LAPIS, "Renomear", "F2", Fazer::Renomear)); }
+            v.extend([i(CORTAR, tr("Recortar"), "Ctrl+X", Fazer::Recortar), i(COPIAR, tr("Copiar"), "Ctrl+C", Fazer::Copiar), i(TEXTO, tr("Copiar caminho"), "Ctrl+Shift+C", Fazer::Caminho), risco()]);
+            if um { v.push(i(LAPIS, tr("Renomear"), "F2", Fazer::Renomear)); }
             v.extend(f.atalho);
-            v.extend(f.enviar.map(|a| pai(ENVIAR, "Enviar para", a)));
-            v.extend([i(LIXO_VAZIO, "Mover para a Lixeira", "Del", Fazer::Apagar), risco()]);
+            v.extend(f.enviar.map(|a| pai(ENVIAR, tr("Enviar para"), a)));
+            v.extend([i(LIXO_VAZIO, tr("Mover para a Lixeira"), "Del", Fazer::Apagar), risco()]);
         }
-        v.push(i(INFO, "Propriedades", "Alt+Enter", Fazer::Propriedades));
+        v.push(i(INFO, tr("Propriedades"), "Alt+Enter", Fazer::Propriedades));
         v.extend(mais);
         return limpar(v);
     }
-    let pasta = i(PASTA, "Nova pasta", "Ctrl+Shift+N", Fazer::NovaPasta);
+    let pasta = i(PASTA, tr("Nova pasta"), "Ctrl+Shift+N", Fazer::NovaPasta);
     let (ordem, tamanho) = (itens_de_ordem(e), itens_de_tamanho(e));
     let mut v = vec![pasta];
-    v.extend(f.novo.map(|a| pai(FOLHA, "Novo arquivo", a)));
-    v.push(i(COPIAR, "Colar", "Ctrl+V", Fazer::Colar));
-    v.extend(andamento::a_desfazer().map(|n| i(DESFAZER, &format!("Desfazer {n}"), "Ctrl+Z", Fazer::Desfazer)));
-    v.extend([risco(), item(CAMADAS, "Usar pilhas", e.aj.pilhas, Fazer::Pilhas), pai(REGUAS, "Organizar por", Rc::new(move || ordem.clone())), pai(MEDIDA, "Tamanho dos ícones", Rc::new(move || tamanho.clone())), i(GIRAR, "Atualizar", "F5", Fazer::Reler), risco()]);
+    v.extend(f.novo.map(|a| pai(FOLHA, tr("Novo arquivo"), a)));
+    v.push(i(COPIAR, tr("Colar"), "Ctrl+V", Fazer::Colar));
+    v.extend(andamento::a_desfazer().map(|n| i(DESFAZER, &trf("Desfazer {0}", &[n]), "Ctrl+Z", Fazer::Desfazer)));
+    v.extend([risco(), item(CAMADAS, tr("Usar pilhas"), e.aj.pilhas, Fazer::Pilhas), pai(REGUAS, tr("Organizar por"), Rc::new(move || ordem.clone())), pai(MEDIDA, tr("Tamanho dos ícones"), Rc::new(move || tamanho.clone())), /* Outra chave: "Atualizar" e tambem trocar a versao, com outra palavra em muitas linguas. */ i(GIRAR, &trf("Atualizar{0}", &[""]), "F5", Fazer::Reler), risco()]);
     v.extend(f.vista);
-    v.extend([risco(), i(FIGURA, "Papel de parede…", "", Fazer::Papel), i(TELA, "Telas…", "", Fazer::Telas), i(ABRIR, "Executar…", "Win+R", Fazer::Executar), i(TAREFAS, "Gerenciador de tarefas", "", Fazer::Tarefas)]);
-    v.push(i(PROGRAMAS, if crate::tv::janela::aberto() { "Personalizar widget…" } else { "Widget de telas…" }, "", Fazer::Widget));
+    v.extend([risco(), i(FIGURA, tr("Papel de parede…"), "", Fazer::Papel), i(TELA, tr("Telas…"), "", Fazer::Telas), i(ABRIR, tr("Executar…"), "Win+R", Fazer::Executar), i(TAREFAS, tr("Gerenciador de tarefas"), "", Fazer::Tarefas)]);
+    v.push(i(PROGRAMAS, if crate::tv::janela::aberto() { tr("Personalizar widget…") } else { tr("Widget de telas…") }, "", Fazer::Widget));
     v.push(risco());
     v.extend(mais);
-    v.push(i(DESFAZER, "Voltar à área do Windows", "", Fazer::Voltar));
+    v.push(i(DESFAZER, tr("Voltar à área do Windows"), "", Fazer::Voltar));
     limpar(v)
 }
-fn itens_de_ordem(e: &Estado) -> Vec<menu::Item> { [(Ordem::Nome, "Nome", TEXTO), (Ordem::Tipo, "Tipo", CAMADAS), (Ordem::Data, "Data", INFO), (Ordem::Tamanho, "Tamanho", MEDIDA)].into_iter().map(|(o, t, d)| item(d, t, e.aj.pilhas && e.aj.ordem == o, Fazer::Ordem(o))).collect() }
-fn itens_de_tamanho(e: &Estado) -> Vec<menu::Item> { TAMANHOS.iter().map(|t| item(MEDIDA, t.1, e.aj.tamanho == t.0, Fazer::Tamanho(t.0))).collect() }
+fn itens_de_ordem(e: &Estado) -> Vec<menu::Item> { [(Ordem::Nome, tr("Nome"), TEXTO), (Ordem::Tipo, tr("Tipo"), CAMADAS), (Ordem::Data, tr("Data"), INFO), (Ordem::Tamanho, tr("Tamanho"), MEDIDA)].into_iter().map(|(o, t, d)| item(d, t, e.aj.pilhas && e.aj.ordem == o, Fazer::Ordem(o))).collect() }
+fn itens_de_tamanho(e: &Estado) -> Vec<menu::Item> { TAMANHOS.iter().map(|t| item(MEDIDA, tr(t.1), e.aj.tamanho == t.0, Fazer::Tamanho(t.0))).collect() }
 
 /// O que os outros programas oferecem para o que esta escolhido, ou para o fundo.
 pub fn ler_de_fora(h: HWND, caminhos: &[String], pasta: &str) -> Option<Rc<Nativo>> {
@@ -684,7 +685,7 @@ unsafe fn refazer() {
         let mut novas = vec![];
         for m in v {
             let (r, eu) = (m.area, GetModuleHandleW(None).unwrap_or_default());
-            let Ok(h) = CreateWindowExW(WS_EX_TOOLWINDOW, classes().1, w!("Área de trabalho"), WS_POPUP | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(eu.into()), None) else { continue };
+            let Ok(h) = CreateWindowExW(WS_EX_TOOLWINDOW, classes().1, &HSTRING::from(tr("Área de trabalho")), WS_POPUP | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(eu.into()), None) else { continue };
             // Do tamanho do monitor, mas nao e tela cheia: as barras e os avisos seguem aparecendo.
             let _ = SetPropW(h, w!("NonRudeHWND"), Some(HANDLE(1 as *mut _)));
             let _ = RegisterDragDrop(h, &Solto::novo(h));
@@ -1009,7 +1010,7 @@ pub fn fotos(pasta: &str, destino: &str, telas: Vec<RECT>) -> windows::core::Res
         Ok(())
     };
     menu(itens_do_menu(&e, ler_de_fora(HWND::default(), &[], pasta).as_ref()), "fundo", tema_claro())?;
-    menu(vec![menu::Item { inativo: true, ..item(TELA, "Manter a tela assim?", false, Fazer::Nada) }, risco(), menu::Item { ponta: "Enter".into(), ..item("", "Manter", false, Fazer::Sim) }, menu::Item { ponta: "15 s".into(), ..item("", "Voltar como estava", false, Fazer::Nada) }], "manter", false)?;
+    menu(vec![menu::Item { inativo: true, ..item(TELA, tr("Manter a tela assim?"), false, Fazer::Nada) }, risco(), menu::Item { ponta: "Enter".into(), ..item("", tr("Manter"), false, Fazer::Sim) }, menu::Item { ponta: "15 s".into(), ..item("", tr("Voltar como estava"), false, Fazer::Nada) }], "manter", false)?;
     for (n, (q, erro)) in [("", ""), ("ser", ""), (r"%SystemRoot%\Sys", ""), ("fotoxop", "Não achei “fotoxop”. Confira se o nome está certo.")].into_iter().enumerate() { crate::executar::foto(&format!("{destino}/executar-{n}.bmp"), q, erro, n == 1)?; }
     if let [a, b, ..] = &e.itens.iter().filter(|i| i.tipo != Tipo::Pasta && !i.sistema()).map(|i| i.caminho.clone()).collect::<Vec<_>>()[..] { andamento::fotos(destino, a, b)?; }
     e.ativa = true;

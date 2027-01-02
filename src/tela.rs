@@ -1,4 +1,5 @@
 //! O desenho: formas, textos e cores do MacBar, em Direct2D por software (sem carregar o driver de video).
+use crate::idioma::tr;
 use crate::ajustes::largo;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct2D::Common::*;
@@ -6,7 +7,7 @@ use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::Win32::Graphics::Gdi::*;
-use windows::core::{Interface, Result, w};
+use windows::core::{HSTRING, Interface, Result, w};
 use windows_numerics::{Matrix3x2, Vector2};
 
 pub type Tinta = D2D1_COLOR_F;
@@ -211,7 +212,7 @@ impl Tela {
         if let Some(f) = self.formatos.borrow().iter().find(|f| f.0 == chave) { return Some(f.1.clone()); }
         unsafe {
             let fonte = if simbolo { windows::core::PCWSTR(self.simbolos.as_ptr()) } else if tam >= 20.0 { w!("Segoe UI Variable Display") } else { w!("Segoe UI Variable Text") };
-            let f = self.dw.CreateTextFormat(fonte, None, if forte { DWRITE_FONT_WEIGHT_SEMI_BOLD } else { DWRITE_FONT_WEIGHT_NORMAL }, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, w!("pt-br")).ok()?;
+            let f = self.dw.CreateTextFormat(fonte, None, if forte { DWRITE_FONT_WEIGHT_SEMI_BOLD } else { DWRITE_FONT_WEIGHT_NORMAL }, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, &HSTRING::from(tr("pt-br"))).ok()?;
             let _ = f.SetTextAlignment(match lado { Lado::Esq => DWRITE_TEXT_ALIGNMENT_LEADING, Lado::Meio => DWRITE_TEXT_ALIGNMENT_CENTER, Lado::Dir => DWRITE_TEXT_ALIGNMENT_TRAILING });
             let _ = f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             let _ = f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
@@ -225,7 +226,7 @@ impl Tela {
         let chave = u32::MAX - (tam * 10.0) as u32;
         let ja = self.formatos.borrow().iter().find(|f| f.0 == chave).map(|f| f.1.clone());
         let Some(f) = ja.or_else(|| unsafe {
-            let f = self.dw.CreateTextFormat(w!("Segoe UI Emoji"), None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, w!("pt-br")).ok()?;
+            let f = self.dw.CreateTextFormat(w!("Segoe UI Emoji"), None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, &HSTRING::from(tr("pt-br"))).ok()?;
             let _ = f.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER); let _ = f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); let _ = f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
             self.formatos.borrow_mut().push((chave, f.clone()));
             Some(f)
@@ -249,7 +250,7 @@ impl Tela {
             let mut l = largo(t);
             l.pop();
             let f = [w!("Cascadia Mono"), w!("Consolas")].into_iter().find_map(|f| { let mut c = None; self.dw.GetSystemFontCollection(&mut c, false).ok()?; let (mut n, mut tem) = (0, windows::core::BOOL(0)); c?.FindFamilyName(f, &mut n, &mut tem).ok()?; tem.as_bool().then_some(f) })?;
-            let f = self.dw.CreateTextFormat(f, None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, w!("pt-br")).ok()?;
+            let f = self.dw.CreateTextFormat(f, None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, &HSTRING::from(tr("pt-br"))).ok()?;
             let x = self.dw.CreateTextLayout(&l, &f, w, 1e6).ok()?;
             let mut m = DWRITE_TEXT_METRICS::default();
             x.GetMetrics(&mut m).ok()?;

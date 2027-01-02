@@ -1,3 +1,376 @@
 # Português | English | Español | Français | 简体中文 | 日本語 | Русский
 # A coluna do português é a que está no código. {0} e {1} são trocados por um nome ou número.
 
+# Letras e números: a região das letras, o que separa milhares e centavos, as aspas
+pt-br | en-us | es-es | fr-fr | zh-cn | ja-jp | ru-ru
+1.234,5 | 1,234.5 | 1.234,5 | 1 234,5 | 1,234.5 | 1,234.5 | 1 234,5
+“{0}” | “{0}” | “{0}” | « {0} » | “{0}” | 「{0}」 | «{0}»
+
+# Tamanhos e contas
+KB | KB | KB | Ko | KB | KB | КБ
+MB | MB | MB | Mo | MB | MB | МБ
+GB | GB | GB | Go | GB | GB | ГБ
+TB | TB | TB | To | TB | TB | ТБ
+PB | PB | PB | Po | PB | PB | ПБ
+{0} byte | {0} byte | {0} byte | {0} octet | {0} 字节 | {0} バイト | {0} байт
+{0} bytes | {0} bytes | {0} bytes | {0} octets | {0} 字节 | {0} バイト | {0} байт
+{0} ({1} bytes) | {0} ({1} bytes) | {0} ({1} bytes) | {0} ({1} octets) | {0} ({1} 字节) | {0} ({1} バイト) | {0} ({1} байт)
+{0} item | {0} item | {0} elemento | {0} élément | {0} 个项目 | {0}個の項目 | {0} элемент
+{0} itens | {0} items | {0} elementos | {0} éléments | {0} 个项目 | {0}個の項目 | {0} элем.
+{0} arquivo | {0} file | {0} archivo | {0} fichier | {0} 个文件 | {0}個のファイル | {0} файл
+{0} arquivos | {0} files | {0} archivos | {0} fichiers | {0} 个文件 | {0}個のファイル | Файлов: {0}
+{0} pasta | {0} folder | {0} carpeta | {0} dossier | {0} 个文件夹 | {0}個のフォルダー | {0} папка
+{0} pastas | {0} folders | {0} carpetas | {0} dossiers | {0} 个文件夹 | {0}個のフォルダー | папок: {0}
+{0} s | {0} s | {0} s | {0} s | {0} 秒 | {0} 秒 | {0} с
+
+# Datas
+{0}/{1}/{2} {3} | {1}/{0}/{2} {3} | {0}/{1}/{2} {3} | {0}/{1}/{2} {3} | {2}/{1}/{0} {3} | {2}/{1}/{0} {3} | {0}.{1}.{2} {3}
+{0} de janeiro de {1}, {2} | January {0}, {1}, {2} | {0} de enero de {1}, {2} | {0} janvier {1}, {2} | {1}年1月{0}日, {2} | {1}年1月{0}日, {2} | {0} января {1} г., {2}
+{0} de fevereiro de {1}, {2} | February {0}, {1}, {2} | {0} de febrero de {1}, {2} | {0} février {1}, {2} | {1}年2月{0}日, {2} | {1}年2月{0}日, {2} | {0} февраля {1} г., {2}
+{0} de março de {1}, {2} | March {0}, {1}, {2} | {0} de marzo de {1}, {2} | {0} mars {1}, {2} | {1}年3月{0}日, {2} | {1}年3月{0}日, {2} | {0} марта {1} г., {2}
+{0} de abril de {1}, {2} | April {0}, {1}, {2} | {0} de abril de {1}, {2} | {0} avril {1}, {2} | {1}年4月{0}日, {2} | {1}年4月{0}日, {2} | {0} апреля {1} г., {2}
+{0} de maio de {1}, {2} | May {0}, {1}, {2} | {0} de mayo de {1}, {2} | {0} mai {1}, {2} | {1}年5月{0}日, {2} | {1}年5月{0}日, {2} | {0} мая {1} г., {2}
+{0} de junho de {1}, {2} | June {0}, {1}, {2} | {0} de junio de {1}, {2} | {0} juin {1}, {2} | {1}年6月{0}日, {2} | {1}年6月{0}日, {2} | {0} июня {1} г., {2}
+{0} de julho de {1}, {2} | July {0}, {1}, {2} | {0} de julio de {1}, {2} | {0} juillet {1}, {2} | {1}年7月{0}日, {2} | {1}年7月{0}日, {2} | {0} июля {1} г., {2}
+{0} de agosto de {1}, {2} | August {0}, {1}, {2} | {0} de agosto de {1}, {2} | {0} août {1}, {2} | {1}年8月{0}日, {2} | {1}年8月{0}日, {2} | {0} августа {1} г., {2}
+{0} de setembro de {1}, {2} | September {0}, {1}, {2} | {0} de septiembre de {1}, {2} | {0} septembre {1}, {2} | {1}年9月{0}日, {2} | {1}年9月{0}日, {2} | {0} сентября {1} г., {2}
+{0} de outubro de {1}, {2} | October {0}, {1}, {2} | {0} de octubre de {1}, {2} | {0} octobre {1}, {2} | {1}年10月{0}日, {2} | {1}年10月{0}日, {2} | {0} октября {1} г., {2}
+{0} de novembro de {1}, {2} | November {0}, {1}, {2} | {0} de noviembre de {1}, {2} | {0} novembre {1}, {2} | {1}年11月{0}日, {2} | {1}年11月{0}日, {2} | {0} ноября {1} г., {2}
+{0} de dezembro de {1}, {2} | December {0}, {1}, {2} | {0} de diciembre de {1}, {2} | {0} décembre {1}, {2} | {1}年12月{0}日, {2} | {1}年12月{0}日, {2} | {0} декабря {1} г., {2}
+
+# Propriedades
+Propriedades de {0} | {0} Properties | Propiedades de {0} | Propriétés de {0} | {0} 属性 | {0}のプロパティ | Свойства: {0}
+Nome | Name | Nombre | Nom | 名称 | 名前 | Имя
+Tipo | Type | Tipo | Type | 类型 | 種類 | Тип
+Data | Date | Fecha | Date | 日期 | 日付 | Дата
+Tamanho | Size | Tamaño | Taille | 大小 | サイズ | Размер
+Em disco | On disk | En disco | Sur le disque | 占用空间 | ディスク上のサイズ | На диске
+Contém | Contains | Contiene | Contient | 包含 | 内容 | Содержит
+Onde | Location | Ubicación | Emplacement | 位置 | 場所 | Расположение
+Criado | Created | Creado | Créé le | 创建时间 | 作成日時 | Создан
+Modificado | Modified | Modificado | Modifié le | 修改时间 | 更新日時 | Изменен
+Aberto | Opened | Abierto | Ouvert le | 访问时间 | アクセス日時 | Открыт
+Abre com | Opens with | Se abre con | S’ouvre avec | 打开方式 | プログラム | Приложение
+Destino | Target | Destino | Cible | 目标 | リンク先 | Объект
+Situação | Status | Estado | État | 状态 | 状態 | Состояние
+O destino não existe mais | The target no longer exists | El destino ya no existe | La cible n’existe plus | 目标已不存在 | リンク先はもう存在しません | Объект больше не существует
+Argumentos | Arguments | Argumentos | Arguments | 参数 | 引数 | Аргументы
+Endereço | Address | Dirección | Adresse | 地址 | アドレス | Адрес
+Itens | Items | Elementos | Éléments | 项目 | 項目 | Элементы
+Arquivo | File | Archivo | Fichier | 文件 | ファイル | Файл
+Arquivo {0} | {0} File | Archivo {0} | Fichier {0} | {0} 文件 | {0} ファイル | Файл «{0}»
+Item do sistema | System item | Elemento del sistema | Élément du système | 系统项目 | システム項目 | Системный элемент
+Vazia | Empty | Vacía | Vide | 空 | 空 | Пусто
+Não encontrado | Not found | No encontrado | Introuvable | 未找到 | 見つかりません | Не найдено
+Calculando… | Calculating… | Calculando… | Calcul en cours… | 正在计算… | 計算中… | Вычисление…
+Sem acesso | No access | Sin acceso | Sans accès | 无法访问 | アクセス不可 | Нет доступа
+{0} pasta não pôde ser lida | {0} folder couldn’t be read | No se pudo leer {0} carpeta | {0} dossier n’a pas pu être lu | {0} 个文件夹无法读取 | {0}個のフォルダーを読み取れませんでした | Не удалось прочитать {0} папку
+{0} pastas não puderam ser lidas | {0} folders couldn’t be read | No se pudieron leer {0} carpetas | {0} dossiers n’ont pas pu être lus | {0} 个文件夹无法读取 | {0}個のフォルダーを読み取れませんでした | Не удалось прочитать папок: {0}
+Vários tipos de arquivo | Multiple file types | Varios tipos de archivo | Plusieurs types de fichiers | 多种类型的文件 | 複数の種類のファイル | Файлы разных типов
+Arquivos e pastas | Files and folders | Archivos y carpetas | Fichiers et dossiers | 文件和文件夹 | ファイルとフォルダー | Файлы и папки
+Em mais de uma pasta | In more than one folder | En más de una carpeta | Dans plusieurs dossiers | 位于多个文件夹 | 複数のフォルダー | В нескольких папках
+Atalho | Shortcut | Acceso directo | Raccourci | 快捷方式 | ショートカット | Ярлык
+Detalhes | Details | Detalles | Détails | 详细信息 | 詳細 | Подробности
+Quem tem acesso | Who has access | Quién tiene acceso | Qui a accès | 访问权限 | アクセス権 | Кто имеет доступ
+Controle total | Full control | Control total | Contrôle total | 完全控制 | フル コントロール | Полный доступ
+Ler e escrever | Read and write | Lectura y escritura | Lecture et écriture | 读取和写入 | 読み取りと書き込み | Чтение и запись
+Ler e executar | Read and execute | Lectura y ejecución | Lecture et exécution | 读取和执行 | 読み取りと実行 | Чтение и выполнение
+Só ler | Read only | Solo lectura | Lecture seule | 只读 | 読み取りのみ | Только чтение
+Especial | Special | Especial | Spécial | 特殊 | 特殊 | Особый
+Negado: {0} | Denied: {0} | Denegado: {0} | Refusé : {0} | 拒绝：{0} | 拒否: {0} | Запрещено: {0}
+Executar como administrador | Run as administrator | Ejecutar como administrador | Exécuter en tant qu’administrateur | 以管理员身份运行 | 管理者として実行 | Запускать от имени администратора
+Somente leitura | Read-only | Solo lectura | Lecture seule | 只读 | 読み取り専用 | Только чтение
+Oculto | Hidden | Oculto | Caché | 隐藏 | 隠しファイル | Скрытый
+Alguns | Some | Algunos | Certains | 部分 | 一部 | Некоторые
+Bloqueado: veio da internet | Blocked: came from the internet | Bloqueado: viene de internet | Bloqué : provient d’Internet | 已锁定：来自互联网 | ブロック中: インターネットから取得 | Заблокирован: получен из интернета
+Desbloquear | Unblock | Desbloquear | Débloquer | 解除锁定 | 許可する | Разблокировать
+Abrir a pasta | Open folder | Abrir la carpeta | Ouvrir le dossier | 打开文件夹 | フォルダーを開く | Открыть папку
+Abrir a pasta do destino | Open target folder | Abrir la carpeta de destino | Ouvrir le dossier cible | 打开目标文件夹 | リンク先のフォルダーを開く | Открыть папку объекта
+Copiar caminho | Copy as path | Copiar ruta | Copier le chemin | 复制文件地址 | パスのコピー | Копировать путь
+Copiar caminhos | Copy as paths | Copiar rutas | Copier les chemins | 复制文件地址 | パスのコピー | Копировать пути
+Copiado | Copied | Copiado | Copié | 已复制 | コピーしました | Скопировано
+Não deu para mudar: precisa de permissão. | Couldn’t change it: permission is needed. | No se pudo cambiar: se necesita permiso. | Modification impossible : autorisation requise. | 无法更改：需要权限。 | 変更できません: アクセス許可が必要です。 | Не удалось изменить: нужно разрешение.
+Não deu para mudar {0} itens: precisam de permissão. | Couldn’t change {0} items: permission is needed. | No se pudieron cambiar {0} elementos: se necesita permiso. | {0} éléments non modifiés : autorisation requise. | 无法更改 {0} 个项目：需要权限。 | {0}個の項目を変更できません: アクセス許可が必要です。 | Не удалось изменить {0} элем.: нужно разрешение.
+
+# Propriedades: o que o arquivo conta
+Dimensões | Dimensions | Dimensiones | Dimensions | 尺寸 | 大きさ | Размеры
+Tirada em | Date taken | Fecha de captura | Prise de vue | 拍摄日期 | 撮影日時 | Дата съемки
+Câmera | Camera | Cámara | Appareil photo | 相机 | カメラ | Камера
+Duração | Length | Duración | Durée | 时长 | 長さ | Длительность
+Largura | Width | Ancho | Largeur | 宽度 | 幅 | Ширина
+Altura | Height | Alto | Hauteur | 高度 | 高さ | Высота
+Quadros | Frame rate | Fotogramas | Images | 帧速率 | フレーム率 | Частота кадров
+Taxa do som | Audio bit rate | Tasa de audio | Débit audio | 音频比特率 | 音声ビットレート | Битрейт звука
+Artista | Artist | Artista | Artiste | 艺术家 | アーティスト | Исполнитель
+Álbum | Album | Álbum | Album | 专辑 | アルバム | Альбом
+Título | Title | Título | Titre | 标题 | タイトル | Название
+Autor | Author | Autor | Auteur | 作者 | 作成者 | Автор
+Páginas | Pages | Páginas | Pages | 页数 | ページ数 | Страницы
+Descrição | Description | Descripción | Description | 描述 | 説明 | Описание
+Produto | Product | Producto | Produit | 产品 | 製品 | Продукт
+Versão | Version | Versión | Version | 版本 | バージョン | Версия
+Empresa | Company | Empresa | Société | 公司 | 会社 | Компания
+
+# Este computador
+Sistema | System | Sistema | Système | 系统 | システム | Система
+Compilação | Build | Compilación | Build | 内部版本 | ビルド | Сборка
+Processador | Processor | Procesador | Processeur | 处理器 | プロセッサ | Процессор
+Memória | Memory | Memoria | Mémoire | 内存 | メモリ | Память
+{0} ({1}% em uso) | {0} ({1}% in use) | {0} ({1}% en uso) | {0} ({1} % utilisés) | {0}（已使用 {1}%） | {0} ({1}% 使用中) | {0} (занято {1}%)
+
+# Copiar, mover e apagar: o andamento
+Copiando {0} para {1} | Copying {0} to {1} | Copiando {0} a {1} | Copie de {0} vers {1} | 正在将 {0} 复制到 {1} | {0}を{1}にコピー中 | Копирование {0} в {1}
+Movendo {0} para {1} | Moving {0} to {1} | Moviendo {0} a {1} | Déplacement de {0} vers {1} | 正在将 {0} 移动到 {1} | {0}を{1}に移動中 | Перемещение {0} в {1}
+Movendo {0} para a Lixeira | Moving {0} to the Recycle Bin | Moviendo {0} a la Papelera | Déplacement de {0} vers la Corbeille | 正在将 {0} 移到回收站 | {0}をごみ箱に移動中 | Перемещение {0} в корзину
+Apagando {0} | Deleting {0} | Eliminando {0} | Suppression de {0} | 正在删除 {0} | {0}を削除中 | Удаление {0}
+Renomeando {0} | Renaming {0} | Cambiando el nombre de {0} | Renommage de {0} | 正在重命名 {0} | {0}の名前を変更中 | Переименование {0}
+Esvaziando a Lixeira | Emptying the Recycle Bin | Vaciando la Papelera | Vidage de la Corbeille | 正在清空回收站 | ごみ箱を空にしています | Очистка корзины
+Desfazendo {0} | Undoing {0} | Deshaciendo {0} | Annulation : {0} | 正在撤销{0} | {0}を元に戻しています | Отмена: {0}
+Desfazer {0} | Undo {0} | Deshacer {0} | Annuler {0} | 撤销{0} | {0}を元に戻す | Отменить {0}
+copiar | copy | copiar | la copie | 复制 | コピー | копирование
+mover | move | mover | le déplacement | 移动 | 移動 | перемещение
+apagar | delete | eliminar | la suppression | 删除 | 削除 | удаление
+renomear | rename | cambiar nombre | le changement de nom | 重命名 | 名前の変更 | переименование
+Cancelando… | Canceling… | Cancelando… | Annulation… | 正在取消… | キャンセル中… | Отмена…
+Preparando… | Preparing… | Preparando… | Préparation… | 正在准备… | 準備中… | Подготовка…
+{0} de {1} | {0} of {1} | {0} de {1} | {0} sur {1} | {0} / {1} | {0} / {1} | {0} из {1}
+{0} de {1} itens | {0} of {1} items | {0} de {1} elementos | {0} éléments sur {1} | {0} / {1} 个项目 | {0} / {1}個の項目 | {0} из {1} элем.
+pausado | paused | en pausa | en pause | 已暂停 | 一時停止中 | приостановлено
+falta pouco | almost done | falta poco | presque terminé | 即将完成 | まもなく完了 | почти готово
+faltam uns {0} segundos | about {0} seconds left | quedan unos {0} segundos | environ {0} secondes restantes | 大约还剩 {0} 秒 | 残り約{0}秒 | осталось около {0} сек.
+falta {0} minuto | {0} minute left | queda {0} minuto | {0} minute restante | 还剩 {0} 分钟 | 残り{0}分 | осталась {0} минута
+faltam uns {0} minutos | about {0} minutes left | quedan unos {0} minutos | environ {0} minutes restantes | 大约还剩 {0} 分钟 | 残り約{0}分 | осталось около {0} мин.
+faltam umas {0} horas | about {0} hours left | quedan unas {0} horas | environ {0} heures restantes | 大约还剩 {0} 小时 | 残り約{0}時間 | осталось около {0} ч.
+Pausar | Pause | Pausar | Pause | 暂停 | 一時停止 | Пауза
+Continuar | Resume | Continuar | Reprendre | 继续 | 再開 | Продолжить
+Cancelar | Cancel | Cancelar | Annuler | 取消 | キャンセル | Отмена
+Fechar | Close | Cerrar | Fermer | 关闭 | 閉じる | Закрыть
+
+# Copiar, mover e apagar: as perguntas
+Já existe uma pasta {0} aqui | There’s already a folder {0} here | Ya existe una carpeta {0} aquí | Un dossier {0} existe déjà ici | 此处已有文件夹 {0} | ここには既にフォルダー{0}があります | Здесь уже есть папка {0}
+Já existe {0} aqui | {0} already exists here | Ya existe {0} aquí | {0} existe déjà ici | 此处已有 {0} | ここには既に{0}があります | {0} уже есть здесь
+Juntar põe tudo numa só e pergunta antes de substituir algum arquivo. | Merging puts everything in one folder and asks before replacing any file. | Combinar pone todo en una sola y pregunta antes de reemplazar algún archivo. | La fusion réunit tout dans un seul dossier et demande avant de remplacer un fichier. | 合并会将所有内容放入同一文件夹，并在替换文件前询问。 | 統合すると1つのフォルダーにまとめ、ファイルを置き換える前に確認します。 | При объединении всё окажется в одной папке, а перед заменой файлов появится вопрос.
+Substituir apaga de vez o que já está aqui. | Replacing permanently deletes the one already here. | Reemplazar elimina definitivamente lo que ya está aquí. | Remplacer supprime définitivement l’élément déjà présent. | 替换会永久删除此处已有的项目。 | 置き換えると、ここにある項目は完全に削除されます。 | При замене то, что уже есть здесь, будет удалено навсегда.
+Um é pasta e o outro é arquivo: só dá para manter os dois. | One is a folder and the other is a file: you can only keep both. | Uno es una carpeta y el otro un archivo: solo se pueden conservar ambos. | L’un est un dossier et l’autre un fichier : vous ne pouvez que garder les deux. | 一个是文件夹，另一个是文件：只能同时保留。 | 一方はフォルダー、もう一方はファイルのため、両方を残すことしかできません。 | Одно из них папка, а другое файл: можно только сохранить оба.
+Já está aqui | Already here | Ya está aquí | Déjà ici | 已在此处 | ここにある項目 | Уже здесь
+Chegando | Incoming | Por llegar | À ajouter | 新来的 | 新しい項目 | Новый
+{0} · mais novo | {0} · newer | {0} · más reciente | {0} · plus récent | {0} · 较新 | {0} · 新しい | {0} · новее
+Pasta | Folder | Carpeta | Dossier | 文件夹 | フォルダー | Папка
+Pular | Skip | Omitir | Ignorer | 跳过 | スキップ | Пропустить
+Pular este | Skip this one | Omitir este | Ignorer celui-ci | 跳过此项 | これをスキップ | Пропустить этот
+Manter os dois | Keep both | Conservar ambos | Garder les deux | 保留两者 | 両方を残す | Оставить оба
+Manter as duas | Keep both | Conservar ambas | Garder les deux | 保留两者 | 両方を残す | Оставить обе
+Juntar | Merge | Combinar | Fusionner | 合并 | 統合 | Объединить
+Substituir | Replace | Reemplazar | Remplacer | 替换 | 置き換える | Заменить
+Fazer o mesmo com os próximos | Do the same for the rest | Hacer lo mismo con los siguientes | Faire de même pour les suivants | 对后续项目执行相同操作 | 残りの項目にも適用 | Сделать так же с остальными
+Esvaziar a Lixeira? | Empty the Recycle Bin? | ¿Vaciar la Papelera? | Vider la Corbeille ? | 清空回收站？ | ごみ箱を空にしますか？ | Очистить корзину?
+Esvaziar | Empty | Vaciar | Vider | 清空 | 空にする | Очистить
+{0}, {1}. Não dá para desfazer. | {0}, {1}. This can’t be undone. | {0}, {1}. No se puede deshacer. | {0}, {1}. Cette action est irréversible. | {0}，{1}。此操作无法撤销。 | {0}、{1}。この操作は元に戻せません。 | {0}, {1}. Это нельзя отменить.
+Apagar {0} de vez? | Permanently delete {0}? | ¿Eliminar {0} definitivamente? | Supprimer définitivement {0} ? | 永久删除 {0}？ | {0}を完全に削除しますか？ | Удалить {0} навсегда?
+Apagar {0} itens de vez? | Permanently delete {0} items? | ¿Eliminar {0} elementos definitivamente? | Supprimer définitivement {0} éléments ? | 永久删除 {0} 个项目？ | {0}個の項目を完全に削除しますか？ | Удалить {0} элем. навсегда?
+Não vai para a Lixeira e não dá para desfazer. | It won’t go to the Recycle Bin and can’t be undone. | No va a la Papelera y no se puede deshacer. | Rien n’ira dans la Corbeille et cette action est irréversible. | 不会移到回收站，且无法撤销。 | ごみ箱には移動されず、元に戻せません。 | Это не попадет в корзину, и отменить удаление нельзя.
+Sai da Lixeira e não dá para desfazer. | It leaves the Recycle Bin and can’t be undone. | Sale de la Papelera y no se puede deshacer. | Retrait de la Corbeille, sans retour possible. | 将从回收站中移除，且无法撤销。 | ごみ箱から削除され、元に戻せません。 | Это исчезнет из корзины, и отменить удаление нельзя.
+Apagar | Delete | Eliminar | Supprimer | 删除 | 削除 | Удалить
+Apagar de vez | Delete permanently | Eliminar definitivamente | Supprimer définitivement | 永久删除 | 完全に削除 | Удалить навсегда
+{0} não cabe na Lixeira | {0} doesn’t fit in the Recycle Bin | {0} no cabe en la Papelera | {0} est trop volumineux pour la Corbeille | 回收站放不下 {0} | {0}はごみ箱に入りません | {0} не помещается в корзину
+Se continuar, ele é apagado de vez, sem volta. | If you continue, it will be permanently deleted. | Si continúas, se eliminará definitivamente. | Si vous continuez, il sera supprimé définitivement. | 如果继续，它将被永久删除。 | 続行すると、完全に削除されます。 | Если продолжить, он будет удален навсегда.
+Não deu certo com {0} | It didn’t work for {0} | No funcionó con {0} | Échec pour {0} | {0} 操作失败 | {0}を処理できませんでした | Не получилось: {0}
+Tentar de novo | Try again | Reintentar | Réessayer | 重试 | 再試行 | Повторить
+e mais {0} | and {0} more | y {0} más | et {0} de plus | 以及另外 {0} 个 | ほか{0}個 | и еще {0}
+
+# Copiar, mover e apagar: os motivos
+Está aberto em outro programa | It’s open in another program | Está abierto en otro programa | Ouvert dans un autre programme | 已在其他程序中打开 | 別のアプリで開かれています | Открыт в другой программе
+Sem permissão | No permission | Sin permiso | Autorisation refusée | 没有权限 | アクセス許可がありません | Нет разрешения
+Sem permissão para ler a pasta | No permission to read the folder | Sin permiso para leer la carpeta | Lecture du dossier non autorisée | 没有读取此文件夹的权限 | フォルダーを読み取る権限がありません | Нет разрешения на чтение папки
+Não há espaço no disco | Not enough disk space | No hay espacio en el disco | Espace disque insuffisant | 磁盘空间不足 | ディスクの空き領域がありません | На диске нет места
+Não existe mais | It no longer exists | Ya no existe | N’existe plus | 已不存在 | もう存在しません | Больше не существует
+O caminho é comprido demais | The path is too long | La ruta es demasiado larga | Le chemin est trop long | 路径过长 | パスが長すぎます | Слишком длинный путь
+Já existe um com esse nome | That name is already taken | Ya existe uno con ese nombre | Ce nom existe déjà | 已有同名项目 | 同じ名前の項目があります | Такое имя уже есть
+Já existe outro com esse nome | Another one already has that name | Ya existe otro con ese nombre | Un autre porte déjà ce nom | 已有另一个同名项目 | 同じ名前の別の項目があります | Уже есть другой с таким именем
+Uma pasta não cabe dentro dela mesma | A folder can’t go inside itself | Una carpeta no cabe dentro de sí misma | Un dossier ne peut pas aller dans lui-même | 文件夹不能放入其自身 | フォルダーをそれ自身の中に入れることはできません | Папку нельзя поместить в нее саму
+Não cabe na Lixeira | Doesn’t fit in the Recycle Bin | No cabe en la Papelera | Trop volumineux pour la Corbeille | 回收站放不下 | ごみ箱に入りません | Не помещается в корзину
+Não está mais na Lixeira | No longer in the Recycle Bin | Ya no está en la Papelera | N’est plus dans la Corbeille | 已不在回收站中 | もうごみ箱にありません | Больше нет в корзине
+Erro {0} | Error {0} | Error {0} | Erreur {0} | 错误 {0} | エラー {0} | Ошибка {0}
+{0} - Cópia{1} | {0} - Copy{1} | {0} - Copia{1} | {0} - Copie{1} | {0} - 副本{1} | {0} - コピー{1} | {0} — копия{1}
+{0} - Cópia ({1}){2} | {0} - Copy ({1}){2} | {0} - Copia ({1}){2} | {0} - Copie ({1}){2} | {0} - 副本 ({1}){2} | {0} - コピー ({1}){2} | {0} — копия ({1}){2}
+
+# Área de trabalho: o menu
+Área de trabalho | Desktop | Escritorio | Bureau | 桌面 | デスクトップ | Рабочий стол
+Abrir | Open | Abrir | Ouvrir | 打开 | 開く | Открыть
+Ver no MacView | View in MacView | Ver en MacView | Voir dans MacView | 在 MacView 中查看 | MacViewで表示 | Посмотреть в MacView
+Abrir com | Open with | Abrir con | Ouvrir avec | 打开方式 | プログラムから開く | Открыть с помощью
+Abrir com… | Open with… | Abrir con… | Ouvrir avec… | 打开方式… | プログラムから開く… | Открыть с помощью…
+Outro programa… | Another app… | Otro programa… | Autre application… | 其他应用… | 別のアプリ… | Другая программа…
+Esvaziar a Lixeira… | Empty Recycle Bin… | Vaciar la Papelera… | Vider la Corbeille… | 清空回收站… | ごみ箱を空にする… | Очистить корзину…
+Recortar | Cut | Cortar | Couper | 剪切 | 切り取り | Вырезать
+Copiar | Copy | Copiar | Copier | 复制 | コピー | Копировать
+Colar | Paste | Pegar | Coller | 粘贴 | 貼り付け | Вставить
+Renomear | Rename | Cambiar nombre | Renommer | 重命名 | 名前の変更 | Переименовать
+Enviar para | Send to | Enviar a | Envoyer vers | 发送到 | 送る | Отправить
+Mover para a Lixeira | Move to Recycle Bin | Mover a la Papelera | Placer dans la Corbeille | 移到回收站 | ごみ箱に入れる | Переместить в корзину
+Propriedades | Properties | Propiedades | Propriétés | 属性 | プロパティ | Свойства
+Mais opções | More options | Más opciones | Plus d’options | 更多选项 | その他のオプション | Другие параметры
+Mais {0} | {0} more | {0} más | {0} de plus | 另外 {0} 项 | ほか{0}個 | Еще {0}
+Nova pasta | New folder | Nueva carpeta | Nouveau dossier | 新建文件夹 | 新しいフォルダー | Новая папка
+Nova pasta {0} | New folder {0} | Nueva carpeta {0} | Nouveau dossier {0} | 新建文件夹 {0} | 新しいフォルダー {0} | Новая папка {0}
+Novo arquivo | New file | Nuevo archivo | Nouveau fichier | 新建文件 | 新規ファイル | Новый файл
+Usar pilhas | Use Stacks | Usar pilas | Utiliser les piles | 使用叠放 | スタックを使用 | Использовать стопки
+Organizar por | Sort by | Ordenar por | Trier par | 排序方式 | 並べ替え | Сортировка
+Tamanho dos ícones | Icon size | Tamaño de los iconos | Taille des icônes | 图标大小 | アイコンのサイズ | Размер значков
+Pequenos | Small | Pequeños | Petites | 小 | 小 | Мелкие
+Médios | Medium | Medianos | Moyennes | 中 | 中 | Средние
+Grandes | Large | Grandes | Grandes | 大 | 大 | Крупные
+Enormes | Extra large | Enormes | Très grandes | 特大 | 特大 | Огромные
+# Recarregar a tela; "Atualizar" sozinho é trocar a versão
+Atualizar{0} | Refresh{0} | Actualizar{0} | Actualiser{0} | 刷新{0} | 最新の情報に更新{0} | Обновить{0}
+Papel de parede… | Wallpaper… | Fondo de pantalla… | Fond d’écran… | 壁纸… | 壁紙… | Обои…
+Telas… | Displays… | Pantallas… | Écrans… | 显示器… | ディスプレイ… | Экраны…
+Executar… | Run… | Ejecutar… | Exécuter… | 运行… | ファイル名を指定して実行… | Выполнить…
+Gerenciador de tarefas | Task Manager | Administrador de tareas | Gestionnaire des tâches | 任务管理器 | タスク マネージャー | Диспетчер задач
+Widget de telas… | Displays widget… | Widget de pantallas… | Widget des écrans… | 显示器小组件… | ディスプレイのウィジェット… | Виджет экранов…
+Personalizar widget… | Customize widget… | Personalizar widget… | Personnaliser le widget… | 自定义小组件… | ウィジェットをカスタマイズ… | Настроить виджет…
+Voltar à área do Windows | Return to the Windows desktop | Volver al escritorio de Windows | Revenir au bureau Windows | 返回 Windows 桌面 | Windowsのデスクトップに戻る | Вернуться на рабочий стол Windows
+Manter a tela assim? | Keep the display like this? | ¿Dejar la pantalla así? | Garder l’écran ainsi ? | 保留此显示设置？ | この画面のままにしますか？ | Оставить экран таким?
+Manter | Keep | Mantener | Garder | 保留 | 維持する | Оставить
+Voltar como estava | Put it back | Volver a como estaba | Rétablir | 还原 | 元に戻す | Вернуть как было
+
+# Área de trabalho: as pilhas
+Programas | Apps | Programas | Applications | 应用 | アプリ | Программы
+Imagens | Images | Imágenes | Images | 图像 | イメージ | Изображения
+Filmes | Movies | Películas | Vidéos | 影片 | ムービー | Фильмы
+Músicas | Music | Música | Musique | 音乐 | ミュージック | Музыка
+PDFs | PDFs | PDF | PDF | PDF | PDF | PDF
+Documentos | Documents | Documentos | Documents | 文档 | ドキュメント | Документы
+Planilhas | Spreadsheets | Hojas de cálculo | Feuilles de calcul | 电子表格 | スプレッドシート | Таблицы
+Apresentações | Presentations | Presentaciones | Présentations | 演示文稿 | プレゼンテーション | Презентации
+Compactados | Archives | Comprimidos | Archives | 压缩文件 | 圧縮ファイル | Архивы
+Código | Code | Código | Code | 代码 | コード | Код
+Outros | Other | Otros | Autres | 其他 | その他 | Другое
+Lixeira | Recycle Bin | Papelera | Corbeille | 回收站 | ごみ箱 | Корзина
+
+# Executar
+Executar | Run | Ejecutar | Exécuter | 运行 | ファイル名を指定して実行 | Выполнить
+Programa, pasta, arquivo ou endereço | Program, folder, file or address | Programa, carpeta, archivo o dirección | Programme, dossier, fichier ou adresse | 程序、文件夹、文件或网址 | プログラム、フォルダー、ファイル、アドレス | Программа, папка, файл или адрес
+Como administrador | As administrator | Como administrador | En tant qu’administrateur | 以管理员身份 | 管理者として | От имени администратора
+Abrindo… | Opening… | Abriendo… | Ouverture… | 正在打开… | 開いています… | Открытие…
+recente | recent | reciente | récent | 最近 | 最近 | недавнее
+Não achei “{0}”. Confira se o nome está certo. | Couldn’t find “{0}”. Check that the name is correct. | No se encontró “{0}”. Comprueba que el nombre sea correcto. | « {0} » est introuvable. Vérifiez le nom. | 找不到“{0}”。请检查名称是否正确。 | 「{0}」が見つかりません。名前を確認してください。 | Не удалось найти «{0}». Проверьте имя.
+Cancelado: o programa não foi aberto. | Canceled: the program wasn’t opened. | Cancelado: el programa no se abrió. | Annulé : le programme n’a pas été ouvert. | 已取消：程序未打开。 | キャンセルしました。プログラムは開かれていません。 | Отменено: программа не открыта.
+Sem permissão para abrir “{0}”. | No permission to open “{0}”. | Sin permiso para abrir “{0}”. | Vous n’êtes pas autorisé à ouvrir « {0} ». | 没有打开“{0}”的权限。 | 「{0}」を開く権限がありません。 | Нет разрешения на открытие «{0}».
+Nenhum programa abre “{0}”. | No program opens “{0}”. | Ningún programa abre “{0}”. | Aucun programme n’ouvre « {0} ». | 没有可打开“{0}”的程序。 | 「{0}」を開けるプログラムがありません。 | Нет программы, открывающей «{0}».
+
+# Executar: os programas do Windows, com o nome que têm em cada língua
+Calculadora | Calculator | Calculadora | Calculatrice | 计算器 | 電卓 | Калькулятор
+Bloco de Notas | Notepad | Bloc de notas | Bloc-notes | 记事本 | メモ帳 | Блокнот
+Paint | Paint | Paint | Paint | 画图 | ペイント | Paint
+Prompt de Comando | Command Prompt | Símbolo del sistema | Invite de commandes | 命令提示符 | コマンド プロンプト | Командная строка
+PowerShell | PowerShell | PowerShell | PowerShell | PowerShell | PowerShell | PowerShell
+Terminal | Terminal | Terminal | Terminal | 终端 | ターミナル | Терминал
+Explorador de Arquivos | File Explorer | Explorador de archivos | Explorateur de fichiers | 文件资源管理器 | エクスプローラー | Проводник
+Gerenciador de Tarefas do Windows | Windows Task Manager | Administrador de tareas de Windows | Gestionnaire des tâches de Windows | Windows 任务管理器 | Windows タスク マネージャー | Диспетчер задач Windows
+Painel de Controle | Control Panel | Panel de control | Panneau de configuration | 控制面板 | コントロール パネル | Панель управления
+Editor do Registro | Registry Editor | Editor del Registro | Éditeur du Registre | 注册表编辑器 | レジストリ エディター | Редактор реестра
+Serviços | Services | Servicios | Services | 服务 | サービス | Службы
+Gerenciador de Dispositivos | Device Manager | Administrador de dispositivos | Gestionnaire de périphériques | 设备管理器 | デバイス マネージャー | Диспетчер устройств
+Gerenciamento de Disco | Disk Management | Administración de discos | Gestion des disques | 磁盘管理 | ディスクの管理 | Управление дисками
+Gerenciamento do Computador | Computer Management | Administración de equipos | Gestion de l’ordinateur | 计算机管理 | コンピューターの管理 | Управление компьютером
+Visualizador de Eventos | Event Viewer | Visor de eventos | Observateur d’événements | 事件查看器 | イベント ビューアー | Просмотр событий
+Configuração do Sistema | System Configuration | Configuración del sistema | Configuration du système | 系统配置 | システム構成 | Конфигурация системы
+Informações do Sistema | System Information | Información del sistema | Informations système | 系统信息 | システム情報 | Сведения о системе
+Diagnóstico do DirectX | DirectX Diagnostic Tool | Diagnóstico de DirectX | Diagnostic DirectX | DirectX 诊断工具 | DirectX 診断ツール | Средство диагностики DirectX
+Versão do Windows | About Windows | Acerca de Windows | À propos de Windows | 关于 Windows | Windows のバージョン情報 | О Windows
+Limpeza de Disco | Disk Cleanup | Liberador de espacio en disco | Nettoyage de disque | 磁盘清理 | ディスク クリーンアップ | Очистка диска
+Monitor de Recursos | Resource Monitor | Monitor de recursos | Moniteur de ressources | 资源监视器 | リソース モニター | Монитор ресурсов
+Monitor de Desempenho | Performance Monitor | Monitor de rendimiento | Analyseur de performances | 性能监视器 | パフォーマンス モニター | Системный монитор
+Área de Trabalho Remota | Remote Desktop | Escritorio remoto | Bureau à distance | 远程桌面 | リモート デスクトップ | Удаленный рабочий стол
+Teclado Virtual | On-Screen Keyboard | Teclado en pantalla | Clavier visuel | 屏幕键盘 | スクリーン キーボード | Экранная клавиатура
+Lupa | Magnifier | Lupa | Loupe | 放大镜 | 拡大鏡 | Экранная лупа
+Mapa de Caracteres | Character Map | Mapa de caracteres | Table des caractères | 字符映射表 | 文字コード表 | Таблица символов
+Ferramenta de Captura | Snipping Tool | Recortes | Outil Capture d’écran | 截图工具 | Snipping Tool | Ножницы
+Conexões de Rede | Network Connections | Conexiones de red | Connexions réseau | 网络连接 | ネットワーク接続 | Сетевые подключения
+Programas e Recursos | Programs and Features | Programas y características | Programmes et fonctionnalités | 程序和功能 | プログラムと機能 | Программы и компоненты
+Som | Sound | Sonido | Son | 声音 | サウンド | Звук
+Propriedades do Sistema | System Properties | Propiedades del sistema | Propriétés système | 系统属性 | システムのプロパティ | Свойства системы
+Opções de Energia | Power Options | Opciones de energía | Options d’alimentation | 电源选项 | 電源オプション | Электропитание
+Mouse | Mouse | Ratón | Souris | 鼠标 | マウス | Мышь
+Configurações do Windows | Windows Settings | Configuración de Windows | Paramètres Windows | Windows 设置 | Windows の設定 | Параметры Windows
+
+# Avisos
+Abrir o MacDesk com o Windows? | Open MacDesk with Windows? | ¿Abrir MacDesk con Windows? | Ouvrir MacDesk avec Windows ? | 随 Windows 启动 MacDesk？ | Windowsの起動時にMacDeskを開きますか？ | Открывать MacDesk вместе с Windows?
+Ele fica no lugar do Explorer assim que você ligar o PC. | It takes the place of Explorer as soon as you turn on the PC. | Ocupa el lugar del Explorador en cuanto enciendes el PC. | Il prend la place de l’Explorateur dès que vous allumez le PC. | 开机后，它会立即取代资源管理器。 | PCの電源を入れるとすぐに、エクスプローラーの代わりに動作します。 | Он заменит Проводник сразу после включения компьютера.
+Abrir junto | Open with Windows | Abrir con Windows | Ouvrir avec Windows | 随之启动 | 一緒に開く | Открывать
+Agora não | Not now | Ahora no | Pas maintenant | 暂不 | 今はしない | Не сейчас
+Não foi possível abrir “{0}” | Couldn’t open “{0}” | No se pudo abrir “{0}” | Impossible d’ouvrir « {0} » | 无法打开“{0}” | 「{0}」を開けませんでした | Не удалось открыть «{0}»
+O aplicativo não está mais instalado. | The app is no longer installed. | La aplicación ya no está instalada. | L’application n’est plus installée. | 此应用已不再安装。 | このアプリはもうインストールされていません。 | Приложение больше не установлено.
+Nenhum programa instalado abre este endereço. | No installed program opens this address. | Ningún programa instalado abre esta dirección. | Aucun programme installé n’ouvre cette adresse. | 没有已安装的程序可以打开此地址。 | このアドレスを開けるアプリがインストールされていません。 | Нет установленной программы, открывающей этот адрес.
+O arquivo foi movido, renomeado ou apagado. | The file was moved, renamed or deleted. | El archivo se movió, cambió de nombre o se eliminó. | Le fichier a été déplacé, renommé ou supprimé. | 文件已被移动、重命名或删除。 | ファイルが移動、名前変更、または削除されました。 | Файл был перемещен, переименован или удален.
+O arquivo deste atalho foi movido, renomeado ou apagado. | This shortcut’s file was moved, renamed or deleted. | El archivo de este acceso directo se movió, cambió de nombre o se eliminó. | Le fichier de ce raccourci a été déplacé, renommé ou supprimé. | 此快捷方式指向的文件已被移动、重命名或删除。 | このショートカットのファイルが移動、名前変更、または削除されました。 | Файл этого ярлыка был перемещен, переименован или удален.
+Você não tem permissão para abrir este arquivo. | You don’t have permission to open this file. | No tienes permiso para abrir este archivo. | Vous n’êtes pas autorisé à ouvrir ce fichier. | 你没有打开此文件的权限。 | このファイルを開く権限がありません。 | У вас нет разрешения на открытие этого файла.
+O Windows não informou o motivo. | Windows didn’t give a reason. | Windows no indicó el motivo. | Windows n’a pas indiqué la raison. | Windows 未说明原因。 | Windowsから理由は示されませんでした。 | Windows не сообщила причину.
+
+# Com qual programa abrir
+Abrir “{0}” com | Open “{0}” with | Abrir “{0}” con | Ouvrir « {0} » avec | 选择打开“{0}”的应用 | 「{0}」を開くアプリ | Открыть «{0}» с помощью
+Nenhum programa sugerido | No suggested apps | Ningún programa sugerido | Aucune application suggérée | 没有建议的应用 | おすすめのアプリはありません | Нет предложенных программ
+Sempre abrir arquivos {0} assim | Always open {0} files this way | Abrir siempre así los archivos {0} | Toujours ouvrir ainsi les fichiers {0} | 始终以此方式打开 {0} 文件 | {0} ファイルを常にこのアプリで開く | Всегда открывать так файлы {0}
+Escolher programa | Choose an app | Elegir programa | Choisir une application | 选择应用 | アプリを選択 | Выбор программы
+Escolher | Choose | Elegir | Choisir | 选择 | 選択 | Выбрать
+{0} não abriu. {1} | {0} didn’t open. {1} | {0} no se abrió. {1} | {0} ne s’est pas ouvert. {1} | {0} 未能打开。{1} | {0}が開きませんでした。{1} | Не удалось открыть {0}. {1}
+A escolha não foi guardada | The choice wasn’t saved | La elección no se guardó | Le choix n’a pas été enregistré | 未能保存选择 | 選択を保存できませんでした | Выбор не сохранен
+O Windows não aceitou este programa como padrão para o tipo. | Windows didn’t accept this app as the default for this file type. | Windows no aceptó este programa como predeterminado para el tipo. | Windows n’a pas accepté cette application par défaut pour ce type. | Windows 未接受将此应用设为该类型的默认应用。 | Windowsは、このアプリをこの種類の既定として受け付けませんでした。 | Windows не приняла эту программу по умолчанию для этого типа.
+
+# Versão nova
+Atualizar | Update | Actualizar | Mettre à jour | 更新 | アップデート | Обновить
+Atualizando… | Updating… | Actualizando… | Mise à jour… | 正在更新… | アップデート中… | Обновление…
+Busca automática a cada hora | Checks automatically every hour | Búsqueda automática cada hora | Recherche automatique toutes les heures | 每小时自动检查 | 1時間ごとに自動で確認 | Автоматическая проверка каждый час
+Buscar Agora | Check Now | Buscar ahora | Rechercher | 立即检查 | 今すぐ確認 | Проверить
+Buscando… | Checking… | Buscando… | Recherche… | 正在检查… | 確認中… | Проверка…
+O MacDesk está atualizado | MacDesk is up to date | MacDesk está actualizado | MacDesk est à jour | MacDesk 已是最新版本 | MacDeskは最新です | У вас последняя версия MacDesk
+MacDesk {0} disponível | MacDesk {0} available | MacDesk {0} disponible | MacDesk {0} disponible | MacDesk {0} 可用 | MacDesk {0} があります | Доступна версия MacDesk {0}
+Atualizar Agora | Update Now | Actualizar ahora | Mettre à jour | 立即更新 | 今すぐアップデート | Обновить
+Baixando e instalando… | Downloading and installing… | Descargando e instalando… | Téléchargement et installation… | 正在下载并安装… | ダウンロードとインストール中… | Загрузка и установка…
+Tentar de Novo | Try Again | Reintentar | Réessayer | 重试 | 再試行 | Повторить
+Atualizar para o MacDesk {0}? | Update to MacDesk {0}? | ¿Actualizar a MacDesk {0}? | Passer à MacDesk {0} ? | 更新到 MacDesk {0}？ | MacDesk {0} にアップデートしますか？ | Обновить до MacDesk {0}?
+Depois | Later | Más tarde | Plus tard | 稍后 | あとで | Позже
+Não deu para buscar: {0} | Couldn’t check: {0} | No se pudo buscar: {0} | Recherche impossible : {0} | 无法检查：{0} | 確認できませんでした: {0} | Не удалось проверить: {0}
+Não deu para atualizar: {0} | Couldn’t update: {0} | No se pudo actualizar: {0} | Mise à jour impossible : {0} | 无法更新：{0} | アップデートできませんでした: {0} | Не удалось обновить: {0}
+resposta inesperada | unexpected response | respuesta inesperada | réponse inattendue | 意外的响应 | 予期しない応答 | неожиданный ответ
+a versão publicada não tem a assinatura certa | the published version doesn’t have the right signature | la versión publicada no tiene la firma correcta | la version publiée n’a pas la bonne signature | 发布的版本签名不正确 | 公開されたバージョンの署名が正しくありません | у опубликованной версии неверная подпись
+sem acesso à página das versões | can’t reach the releases page | sin acceso a la página de versiones | page des versions inaccessible | 无法访问版本页面 | バージョンのページにアクセスできません | нет доступа к странице версий
+o arquivo baixado não confere | the downloaded file doesn’t match | el archivo descargado no coincide | le fichier téléchargé ne correspond pas | 下载的文件不一致 | ダウンロードしたファイルが一致しません | загруженный файл не совпадает
+
+# Instalador
+Instalador do MacDesk | MacDesk Installer | Instalador de MacDesk | Installation de MacDesk | MacDesk 安装程序 | MacDeskインストーラー | Установщик MacDesk
+Versão {0} | Version {0} | Versión {0} | Version {0} | 版本 {0} | バージョン {0} | Версия {0}
+Instalar | Install | Instalar | Installer | 安装 | インストール | Установить
+Desinstalar | Uninstall | Desinstalar | Désinstaller | 卸载 | アンインストール | Удалить
+Instalar o MacDesk | Install MacDesk | Instalar MacDesk | Installer MacDesk | 安装 MacDesk | MacDeskをインストール | Установить MacDesk
+Atualizar o MacDesk | Update MacDesk | Actualizar MacDesk | Mettre à jour MacDesk | 更新 MacDesk | MacDeskをアップデート | Обновить MacDesk
+Desinstalar o MacDesk | Uninstall MacDesk | Desinstalar MacDesk | Désinstaller MacDesk | 卸载 MacDesk | MacDeskをアンインストール | Удалить MacDesk
+Barra, dock, arquivos e área de trabalho em um programa só. | Menu bar, dock, files and desktop in a single program. | Barra, dock, archivos y escritorio en un solo programa. | Barre, dock, fichiers et bureau dans un seul programme. | 菜单栏、程序坞、文件和桌面，尽在一个程序。 | バー、Dock、ファイル、デスクトップを1つのアプリに。 | Панель, док, файлы и рабочий стол в одной программе.
+O Windows volta a ser como era. Seus ajustes ficam guardados. | Windows goes back to how it was. Your settings are kept. | Windows vuelve a ser como era. Tus ajustes se conservan. | Windows redevient comme avant. Vos réglages sont conservés. | Windows 将恢复原样。你的设置会保留。 | Windowsは元の状態に戻ります。設定は残ります。 | Windows станет прежней. Ваши настройки сохранятся.
+Alterar… | Change… | Cambiar… | Modifier… | 更改… | 変更… | Изменить…
+Atalho na área de trabalho | Desktop shortcut | Acceso directo en el escritorio | Raccourci sur le bureau | 桌面快捷方式 | デスクトップのショートカット | Ярлык на рабочем столе
+Voltar | Back | Atrás | Retour | 返回 | 戻る | Назад
+Começando… | Starting… | Comenzando… | Démarrage… | 正在开始… | 開始しています… | Начинаем…
+Instalando | Installing | Instalando | Installation | 正在安装 | インストール中 | Установка
+Atualizando | Updating | Actualizando | Mise à jour | 正在更新 | アップデート中 | Обновление
+Desinstalando | Uninstalling | Desinstalando | Désinstallation | 正在卸载 | アンインストール中 | Удаление
+Não deu certo | It didn’t work | No funcionó | Ça n’a pas marché | 操作失败 | うまくいきませんでした | Не получилось
+MacDesk desinstalado | MacDesk uninstalled | MacDesk desinstalado | MacDesk est désinstallé | MacDesk 已卸载 | MacDeskをアンインストールしました | MacDesk удален
+Tudo pronto | All set | Todo listo | Tout est prêt | 一切就绪 | 準備完了 | Всё готово
+Abrir o MacDesk | Open MacDesk | Abrir MacDesk | Ouvrir MacDesk | 打开 MacDesk | MacDeskを開く | Открыть MacDesk
+Falta só apagar este arquivo: {0} | Just one file left to delete: {0} | Solo falta eliminar este archivo: {0} | Il reste seulement ce fichier à supprimer : {0} | 只需再删除此文件：{0} | 最後にこのファイルを削除してください: {0} | Осталось удалить только этот файл: {0}
+Fechando o MacDesk… | Closing MacDesk… | Cerrando MacDesk… | Fermeture de MacDesk… | 正在关闭 MacDesk… | MacDeskを終了中… | Закрытие MacDesk…
+Copiando… | Copying… | Copiando… | Copie… | 正在复制… | コピー中… | Копирование…
+Criando os atalhos… | Creating shortcuts… | Creando los accesos directos… | Création des raccourcis… | 正在创建快捷方式… | ショートカットを作成中… | Создание ярлыков…
+Registrando no Windows… | Registering with Windows… | Registrando en Windows… | Enregistrement dans Windows… | 正在向 Windows 注册… | Windowsに登録中… | Регистрация в Windows…
+Devolvendo o Windows… | Restoring Windows… | Restaurando Windows… | Rétablissement de Windows… | 正在还原 Windows… | Windowsを元に戻しています… | Возвращаем Windows…
+Apagando… | Deleting… | Eliminando… | Suppression… | 正在删除… | 削除中… | Удаление…
+O MacDesk ainda está aberto. Tente de novo. | MacDesk is still open. Try again. | MacDesk sigue abierto. Inténtalo de nuevo. | MacDesk est encore ouvert. Réessayez. | MacDesk 仍在运行。请重试。 | MacDeskがまだ開いています。もう一度お試しください。 | MacDesk еще открыт. Попробуйте снова.
+{0}: o Windows não deixou. Escolha outra pasta. | {0}: Windows didn’t allow it. Choose another folder. | {0}: Windows no lo permitió. Elige otra carpeta. | {0} : Windows ne l’a pas permis. Choisissez un autre dossier. | {0}：Windows 不允许。请选择其他文件夹。 | {0}: Windowsに拒否されました。別のフォルダーを選んでください。 | {0}: Windows не разрешила. Выберите другую папку.
+Instalador | Installer | Instalador | Programme d’installation | 安装程序 | インストーラー | Установщик
+Pasta de instalação | Installation folder | Carpeta de instalación | Dossier d’installation | 安装文件夹 | インストール先フォルダー | Папка установки
+Cópia do programa | Copying the program | Copia del programa | Copie du programme | 复制程序 | プログラムのコピー | Копирование программы
+O programa não saiu | The program couldn’t be removed | No se pudo quitar el programa | Le programme n’a pas pu être retiré | 无法移除程序 | プログラムを削除できませんでした | Не удалось удалить программу
+Registro: {0} | Registry: {0} | Registro: {0} | Registre : {0} | 注册表：{0} | レジストリ: {0} | Реестр: {0}
+Atalho: {0} | Shortcut: {0} | Acceso directo: {0} | Raccourci : {0} | 快捷方式：{0} | ショートカット: {0} | Ярлык: {0}

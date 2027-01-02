@@ -1,4 +1,5 @@
 //! O que o MacDesk lembra: as escolhas da pessoa e o lugar de cada icone.
+use crate::idioma::tr;
 use crate::itens::Ordem;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -37,7 +38,7 @@ pub fn escolher_inicio(sim: bool) { if !TESTE.load(SeqCst) { responder(sim); abr
 pub fn esquecer_inicio() { if !TESTE.load(SeqCst) { abrir_junto(false); let _ = std::fs::remove_file(resposta()); } }
 pub fn perguntar_inicio() {
     if escolheu_inicio().is_some() { return; }
-    crate::aviso::mostrar(PERGUNTA.0, PERGUNTA.1, vec![crate::aviso::faz("Abrir junto", || escolher_inicio(true)), crate::aviso::faz("Agora não", || escolher_inicio(false))]);
+    crate::aviso::mostrar(tr(PERGUNTA.0), tr(PERGUNTA.1), vec![crate::aviso::faz(tr("Abrir junto"), || escolher_inicio(true)), crate::aviso::faz(tr("Agora não"), || escolher_inicio(false))]);
 }
 pub const PERGUNTA: (&str, &str) = ("Abrir o MacDesk com o Windows?", "Ele fica no lugar do Explorer assim que você ligar o PC.");
 /// Abrir com o Windows, so com o sim da pessoa. Sem isso, depois de reiniciar, volta a area do Windows.

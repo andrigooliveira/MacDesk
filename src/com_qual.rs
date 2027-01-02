@@ -1,4 +1,5 @@
 //! Com qual programa abrir um arquivo, no lugar da pergunta do Windows: sem o Explorer, a dele aparece vazia.
+use crate::idioma::{tr, trf};
 use crate::aviso;
 use crate::bar::icones::{self, Icone};
 use crate::bar::{self, CASA, ajustes, programas};
@@ -93,7 +94,7 @@ pub fn perguntar(caminho: &str) {
     let velha = Jan(ABERTA.load(SeqCst));
     if velha.viva() { unsafe { let _ = PostMessageW(Some(velha.h()), WM_CLOSE, Default::default(), Default::default()); } }
     casco::em_outra_linha(move || {
-        if !Path::new(&c).exists() { return aviso::mostrar(&casco::nao_abriu(&crate::obra::nome(&c)), "O arquivo foi movido, renomeado ou apagado.", vec![]); }
+        if !Path::new(&c).exists() { return aviso::mostrar(&casco::nao_abriu(&crate::obra::nome(&c)), tr("O arquivo foi movido, renomeado ou apagado."), vec![]); }
         rodar(c);
     });
 }
@@ -104,7 +105,7 @@ fn rodar(c: String) {
     let Ok(p) = Pergunta::nova(c, v, ninguem(&e) && e.len() > 1) else { return };
     let (onde, k) = lugar(&m, p.alto());
     let px = (28.0 * k * 1.15).ceil() as u32;
-    let Ok(j) = peca::abrir(Molde { titulo: "Abrir com".into(), onde, k, foco: true, oculta: false, casa: CASA, ..Default::default() }, p) else { return };
+    let Ok(j) = peca::abrir(Molde { titulo: tr("Abrir com").into(), onde, k, foco: true, oculta: false, casa: CASA, ..Default::default() }, p) else { return };
     ABERTA.store(j.0, SeqCst);
     CHEGARAM.lock().unwrap().clear();
     casco::em_outra_linha(move || for (q, n) in pede { if !j.viva() { return; } if let Some(i) = icones::ler(&q, &n, px.max(48)) { CHEGARAM.lock().unwrap().push((q, i)); unsafe { let _ = PostMessageW(Some(j.h()), WM_TIMER, WPARAM(ICONES), LPARAM(0)); } } });
@@ -127,7 +128,7 @@ struct Pergunta { arquivo: String, titulo: Vec<String>, v: Vec<Um>, qual: usize,
 impl Pergunta {
     fn nova(arquivo: String, v: Vec<Um>, novo: bool) -> windows::core::Result<Pergunta> {
         let d = Tela::nova(false)?;
-        let titulo = d.quebrar_de(&format!("Abrir “{}” com", aviso::encurtar(&crate::obra::nome(&arquivo))), DENTRO, 15.0, 4, true);
+        let titulo = d.quebrar_de(&trf("Abrir “{0}” com", &[&aviso::encurtar(&crate::obra::nome(&arquivo))]), DENTRO, 15.0, 4, true);
         Ok(Pergunta { arquivo, titulo, v, qual: 0, primeiro: 0, sempre: novo.then_some(false), resto: 0.0, puxa: None, lista: Area::default(), b: Default::default(), solto: aviso::soltas() })
     }
     fn filas(&self) -> usize { self.v.len().clamp(2, CABEM) }
@@ -149,15 +150,15 @@ impl Pergunta {
             A::Cancelar => j.fechar(),
             A::Outro => {
                 let (r, k, n) = (j.lugar(), j.k(), j.0);
-                crate::files::perguntar(n, r, k, || Escolha::de_arquivo("Escolher programa", "Escolher", "Programas", &["*.exe"]), move |v| if let Some(c) = v.into_iter().next() { *ACHADO.lock().unwrap() = Some(c); unsafe { let _ = PostMessageW(Some(Jan(n).h()), WM_TIMER, WPARAM(OUTRO), LPARAM(0)); } });
+                crate::files::perguntar(n, r, k, || Escolha::de_arquivo(tr("Escolher programa"), tr("Escolher"), tr("Programas"), &["*.exe"]), move |v| if let Some(c) = v.into_iter().next() { *ACHADO.lock().unwrap() = Some(c); unsafe { let _ = PostMessageW(Some(Jan(n).h()), WM_TIMER, WPARAM(OUTRO), LPARAM(0)); } });
             }
             A::Abrir => if self.qual < self.v.len() {
                 let u = self.v.swap_remove(self.qual);
                 let nome = casco::nao_abriu(&crate::obra::nome(&self.arquivo));
                 match abrir_nele(&u, &self.arquivo) {
                     Err(e) if e.code() == ERROR_CANCELLED.to_hresult() => {}
-                    Err(e) => aviso::mostrar(&nome, &format!("{} não abriu. {}", u.nome, e.message().trim()), vec![]),
-                    Ok(()) => if self.sempre == Some(true) && !guardar_sempre(&u, &extensao(&self.arquivo)) { aviso::mostrar("A escolha não foi guardada", "O Windows não aceitou este programa como padrão para o tipo.", vec![]); },
+                    Err(e) => aviso::mostrar(&nome, &trf("{0} não abriu. {1}", &[&u.nome, e.message().trim()]), vec![]),
+                    Ok(()) => if self.sempre == Some(true) && !guardar_sempre(&u, &extensao(&self.arquivo)) { aviso::mostrar(tr("A escolha não foi guardada"), tr("O Windows não aceitou este programa como padrão para o tipo."), vec![]); },
                 }
                 j.fechar();
             },
@@ -175,7 +176,7 @@ impl Peca for Pergunta {
         self.b.v.clear();
         self.lista = area(x, y, DENTRO, self.filas() as f32 * LINHA + 8.0);
         d.cheio(self.lista, 12.0, t.cartao);
-        if self.v.is_empty() { d.texto("Nenhum programa sugerido", self.lista, 13.0, false, Lado::Meio, t.fraco); }
+        if self.v.is_empty() { d.texto(tr("Nenhum programa sugerido"), self.lista, 13.0, false, Lado::Meio, t.fraco); }
         let dir = if self.sobra() > 0 { PISTA } else { 4.0 };
         for (n, u) in self.v.iter().enumerate().skip(self.primeiro).take(CABEM) {
             let a = area(x + 4.0, y + 4.0 + (n - self.primeiro) as f32 * LINHA, DENTRO - 4.0 - dir, LINHA);
@@ -189,14 +190,15 @@ impl Peca for Pergunta {
         y += self.lista.h;
         if let Some(s) = self.sempre {
             let f = area(x, y + 12.0, DENTRO, 30.0);
-            d.texto(&format!("Sempre abrir arquivos {} assim", extensao(&self.arquivo)), area(x + 4.0, f.y, DENTRO - 56.0, 30.0), 13.0, false, Lado::Esq, t.texto);
+            d.texto(&trf("Sempre abrir arquivos {0} assim", &[&extensao(&self.arquivo)]), area(x + 4.0, f.y, DENTRO - 56.0, 30.0), 13.0, false, Lado::Esq, t.texto);
             peca::chave(d, &t, area(x + DENTRO - 42.0, f.y + 4.0, 38.0, 22.0), s);
             self.b.v.push((f, A::Sempre, ""));
             y += SEMPRE;
         }
         y += 16.0;
-        let w = 88.0;
-        for (a, n, q, cheia) in [(area(x, y, 140.0, BOTAO), "Outro programa…", A::Outro, false), (area(x + DENTRO - w * 2.0 - 8.0, y, w, BOTAO), "Cancelar", A::Cancelar, false), (area(x + DENTRO - w, y, w, BOTAO), "Abrir", A::Abrir, true)] {
+        let w = [tr("Cancelar"), tr("Abrir")].iter().map(|n| d.medida(n, 13.0, false).ceil() + 24.0).fold(88.0f32, f32::max).min(110.0);
+        let lo = (d.medida(tr("Outro programa…"), 13.0, false).ceil() + 28.0).max(140.0).min(DENTRO - w * 2.0 - 16.0);
+        for (a, n, q, cheia) in [(area(x, y, lo, BOTAO), tr("Outro programa…"), A::Outro, false), (area(x + DENTRO - w * 2.0 - 8.0, y, w, BOTAO), tr("Cancelar"), A::Cancelar, false), (area(x + DENTRO - w, y, w, BOTAO), tr("Abrir"), A::Abrir, true)] {
             let vale = q != A::Abrir || !self.v.is_empty();
             peca::pilula(d, &t, a, n, (cheia && vale).then_some(t.destaque), self.b.sobre == Some(q), vale);
             if vale { self.b.v.push((a, q, "")); }

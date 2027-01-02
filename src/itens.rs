@@ -1,4 +1,5 @@
 //! O que ha na area de trabalho: os arquivos da pessoa, os de todos e os icones do sistema, como a Lixeira.
+use crate::idioma::tr;
 use crate::ajustes::{TESTE, largo, numero};
 use crate::casco;
 use std::cmp::Ordering;
@@ -20,8 +21,8 @@ impl Ordem { pub fn de(n: u8) -> Ordem { [Ordem::Nome, Ordem::Tipo, Ordem::Data,
 pub enum Tipo { Sistema, Programas, Imagens, Filmes, Musicas, Pdfs, Documentos, Planilhas, Apresentacoes, Compactados, Codigo, Outros, Pasta }
 impl Tipo {
     pub fn nome(self) -> &'static str {
-        match self { Tipo::Programas => "Programas", Tipo::Imagens => "Imagens", Tipo::Filmes => "Filmes", Tipo::Musicas => "Músicas", Tipo::Pdfs => "PDFs", Tipo::Documentos => "Documentos", Tipo::Planilhas => "Planilhas", Tipo::Apresentacoes => "Apresentações",
-            Tipo::Compactados => "Compactados", Tipo::Codigo => "Código", Tipo::Outros => "Outros", Tipo::Sistema | Tipo::Pasta => "" }
+        match self { Tipo::Programas => tr("Programas"), Tipo::Imagens => tr("Imagens"), Tipo::Filmes => tr("Filmes"), Tipo::Musicas => tr("Músicas"), Tipo::Pdfs => tr("PDFs"), Tipo::Documentos => tr("Documentos"), Tipo::Planilhas => tr("Planilhas"), Tipo::Apresentacoes => tr("Apresentações"),
+            Tipo::Compactados => tr("Compactados"), Tipo::Codigo => tr("Código"), Tipo::Outros => tr("Outros"), Tipo::Sistema | Tipo::Pasta => "" }
     }
     fn da(ext: &str) -> Tipo {
         match ext {
@@ -54,7 +55,7 @@ pub fn ler(pastas: &[String]) -> Vec<Item> {
     for (id, padrao) in SISTEMA {
         let esconde = if TESTE.load(SeqCst) { None } else { numero(r"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel", &id[2..]) };
         if esconde.map_or(!padrao, |e| e != 0) { continue; }
-        let nome = casco::nome_de(id).unwrap_or_else(|| "Lixeira".into());
+        let nome = casco::nome_de(id).unwrap_or_else(|| tr("Lixeira").into());
         v.push(Item { inteiro: nome.clone(), nome, caminho: id.into(), chave: id.to_lowercase(), ext: String::new(), tipo: Tipo::Sistema, tamanho: 0, quando: 0, oculto: false, nuvem: false, enfeitada: true });
     }
     for d in pastas.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {

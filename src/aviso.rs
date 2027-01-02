@@ -1,4 +1,5 @@
 //! O nosso aviso, no lugar da caixa de erro do Windows: um cartao no meio do monitor principal, com icone, titulo, uma frase e botoes.
+use crate::idioma::tr;
 use crate::bar::{self, CASA, ajustes, dock};
 use crate::casco;
 use crate::snap::peca::{self, Botoes, E, HALO, Jan, Molde, Peca};
@@ -140,20 +141,20 @@ pub fn fotos(destino: &str, claro: bool, k: f32) -> windows::core::Result<()> {
     ajustes::abrir();
     ajustes::mudar("Theme", crate::json::J::Txt(if claro { "Light" } else { "Dark" }.into()));
     let _ = std::fs::create_dir_all(destino);
-    let sumiu = "O arquivo foi movido, renomeado ou apagado.";
+    let sumiu = tr("O arquivo foi movido, renomeado ou apagado.");
     let longo = "Fotos da viagem de família para a praia no verão de 2026 com todos os primos reunidos (cópia 3).jpg";
     let junto = "IMG_20261231_235959_HDR_PANORAMA_EDITADA_FINAL_VERSAO_DEFINITIVA_AGORA_VAI_0001.jpeg";
     for (caso, nome, texto, botoes) in [
-        ("curto", "foto.jpg", sumiu, vec![]), ("longo", longo, sumiu, vec![]), ("junto", junto, "Você não tem permissão para abrir este arquivo.", vec![]),
-        ("dois", "planilha.xlsx", "O sistema não pode acessar o arquivo porque ele já está sendo usado por outro processo.", vec![fecha("OK"), fecha("Abrir com…")]),
-        ("tres", "notas.txt", sumiu, vec![fecha("Abrir"), fecha("Escolher outro programa"), fecha("Cancelar")]),
+        ("curto", "foto.jpg", sumiu, vec![]), ("longo", longo, sumiu, vec![]), ("junto", junto, tr("Você não tem permissão para abrir este arquivo."), vec![]),
+        ("dois", "planilha.xlsx", "O sistema não pode acessar o arquivo porque ele já está sendo usado por outro processo.", vec![fecha("OK"), fecha(tr("Abrir com…"))]),
+        ("tres", "notas.txt", sumiu, vec![fecha(tr("Abrir")), fecha("Escolher outro programa"), fecha(tr("Cancelar"))]),
     ] {
         let mut c = Cartao::novo(Pedido { titulo: casco::nao_abriu(nome), texto: texto.into(), botoes: if botoes.is_empty() { vec![fecha("OK")] } else { botoes } })?;
         let (w, h) = (LARGO + HALO * 2.0, c.alto + HALO * 2.0);
         peca::foto(&format!("{destino}\\aviso-{caso}-{}-{k}.bmp", if claro { "claro" } else { "escuro" }), &mut c, w, h, k, if claro { 0xFF9AA5B1 } else { 0xFF10202E })?;
     }
     let p = crate::ajustes::PERGUNTA;
-    let mut c = Cartao::novo(Pedido { titulo: p.0.into(), texto: p.1.into(), botoes: vec![fecha("Abrir junto"), fecha("Agora não")] })?;
+    let mut c = Cartao::novo(Pedido { titulo: tr(p.0).into(), texto: tr(p.1).into(), botoes: vec![fecha(tr("Abrir junto")), fecha(tr("Agora não"))] })?;
     let alto = c.alto + HALO * 2.0;
     peca::foto(&format!("{destino}\\aviso-inicio-{}-{k}.bmp", if claro { "claro" } else { "escuro" }), &mut c, LARGO + HALO * 2.0, alto, k, if claro { 0xFF9AA5B1 } else { 0xFF10202E })?;
     crate::com_qual::fotos(destino, claro, k)
