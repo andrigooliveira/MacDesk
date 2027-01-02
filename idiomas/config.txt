@@ -1,3 +1,338 @@
 # Português | English | Español | Français | 简体中文 | 日本語 | Русский
 # A coluna do português é a que está no código. {0} e {1} são trocados por um nome ou número.
 
+# Janela dos Ajustes: o título e as seções de cada aplicativo
+Ajustes | Settings | Ajustes | Réglages | 设置 | 設定 | Настройки
+Geral | General | General | Général | 通用 | 一般 | Основные
+Sobre | About | Acerca de | À propos | 关于 | 情報 | О программе
+Atalhos | Shortcuts | Atajos | Raccourcis | 快捷键 | ショートカット | Сочетания клавиш
+
+# As páginas do Windows
+Rede | Network | Red | Réseau | 网络 | ネットワーク | Сеть
+Bluetooth | Bluetooth | Bluetooth | Bluetooth | 蓝牙 | Bluetooth | Bluetooth
+Som | Sound | Sonido | Son | 声音 | サウンド | Звук
+Telas | Displays | Pantallas | Écrans | 显示器 | ディスプレイ | Дисплеи
+Papel de parede | Wallpaper | Fondo de pantalla | Fond d'écran | 壁纸 | 壁紙 | Обои
+Aparência | Appearance | Apariencia | Apparence | 外观 | 外観 | Оформление
+Mouse e teclado | Mouse & Keyboard | Ratón y teclado | Souris et clavier | 鼠标和键盘 | マウスとキーボード | Мышь и клавиатура
+Energia | Power | Energía | Alimentation | 电源 | 電源 | Питание
+Aplicativos | Apps | Aplicaciones | Applications | 应用 | アプリ | Приложения
+Abrir ao ligar | Startup | Abrir al iniciar | Démarrage | 开机启动 | 自動起動 | Автозагрузка
+Data e hora | Date & Time | Fecha y hora | Date et heure | 日期和时间 | 日付と時刻 | Дата и время
+Impressoras | Printers | Impresoras | Imprimantes | 打印机 | プリンター | Принтеры
+Atualizações | Updates | Actualizaciones | Mises à jour | 更新 | アップデート | Обновления
+Este computador | This PC | Este equipo | Ce PC | 此电脑 | このPC | Этот компьютер
+Mais do Windows | More Windows | Más de Windows | Plus de Windows | 更多 Windows 设置 | その他のWindows | Ещё в Windows
+
+# Comuns às páginas
+Lendo… | Loading… | Leyendo… | Lecture… | 正在读取… | 読み込み中… | Чтение…
+Lendo os aplicativos… | Loading apps… | Leyendo las aplicaciones… | Lecture des applications… | 正在读取应用… | アプリを読み込み中… | Чтение списка приложений…
+No Windows | In Windows | En Windows | Dans Windows | 在 Windows 中 | Windowsで開く | В Windows
+Procurar | Search | Buscar | Rechercher | 查找 | 探す | Найти
+Procurando… | Searching… | Buscando… | Recherche… | 正在查找… | 検索中… | Поиск…
+Parar | Stop | Detener | Arrêter | 停止 | 停止 | Стоп
+Buscar | Search | Buscar | Rechercher | 搜索 | 検索 | Поиск
+Adicionar | Add | Añadir | Ajouter | 添加 | 追加 | Добавить
+Remover | Remove | Quitar | Retirer | 移除 | 削除 | Удалить
+Remover mesmo | Remove Anyway | Quitar de verdad | Confirmer le retrait | 确认移除 | 本当に削除 | Точно удалить
+Cancelar | Cancel | Cancelar | Annuler | 取消 | キャンセル | Отмена
+Copiar | Copy | Copiar | Copier | 拷贝 | コピー | Копировать
+Copiado. | Copied. | Copiado. | Copié. | 已拷贝。 | コピーしました。 | Скопировано.
+Automático | Automatic | Automático | Automatique | 自动 | 自動 | Автоматически
+Outro | Other | Otro | Autre | 其他 | その他 | Другой
+Outra | Other | Otro | Autre | 其他 | その他 | Другой
+O Windows pede a sua autorização | Windows will ask for your permission | Windows te pedirá autorización | Windows demande votre autorisation | Windows 会请求你的授权 | Windowsが許可を求めます | Windows запросит ваше разрешение
+O Windows não aceitou essa mudança. | Windows didn't accept this change. | Windows no aceptó este cambio. | Windows a refusé cette modification. | Windows 未接受此更改。 | Windowsがこの変更を受け付けませんでした。 | Windows не приняла это изменение.
+Nada mudou: faltou a sua autorização. | Nothing changed: your permission was needed. | Nada cambió: faltó tu autorización. | Rien n'a changé : il manquait votre autorisation. | 未作更改：缺少你的授权。 | 許可がなかったため、変更されませんでした。 | Ничего не изменилось: нужно ваше разрешение.
+
+# Rede
+Cabo de rede | Network cable | Cable de red | Câble réseau | 网线 | ネットワークケーブル | Сетевой кабель
+Conectado | Connected | Conectado | Connecté | 已连接 | 接続済み | Подключено
+Conectada | Connected | Conectada | Connecté | 已连接 | 接続済み | Подключено
+Desconectado | Disconnected | Desconectado | Déconnecté | 已断开 | 切断済み | Отключено
+Desconectada | Disconnected | Desconectada | Déconnecté | 已断开 | 切断済み | Отключено
+Conectar | Connect | Conectar | Se connecter | 连接 | 接続 | Подключить
+Desconectar | Disconnect | Desconectar | Se déconnecter | 断开连接 | 接続を解除 | Отключить
+Conectando… | Connecting… | Conectando… | Connexion… | 正在连接… | 接続中… | Подключение…
+Desconectando… | Disconnecting… | Desconectando… | Déconnexion… | 正在断开… | 接続を解除中… | Отключение…
+Por cabo | Wired | Por cable | Par câble | 有线 | 有線 | По кабелю
+Modo avião | Airplane Mode | Modo avión | Mode Avion | 飞行模式 | 機内モード | Авиарежим
+Desliga o Wi-Fi e o Bluetooth | Turns off Wi-Fi and Bluetooth | Desactiva el Wi-Fi y el Bluetooth | Désactive le Wi-Fi et le Bluetooth | 关闭 Wi-Fi 和蓝牙 | Wi-FiとBluetoothをオフにします | Выключает Wi-Fi и Bluetooth
+Sem conexão | No connection | Sin conexión | Aucune connexion | 无连接 | 接続なし | Нет подключения
+Rede salva | Saved network | Red guardada | Réseau enregistré | 已保存的网络 | 保存済みのネットワーク | Сохранённая сеть
+Protegida | Secured | Protegida | Sécurisé | 安全 | 保護あり | Защищена
+Aberta, sem senha | Open, no password | Abierta, sin contraseña | Ouvert, sans mot de passe | 开放，无密码 | オープン、パスワードなし | Открытая, без пароля
+Redes | Networks | Redes | Réseaux | 网络 | ネットワーク | Сети
+Procurando redes… | Looking for networks… | Buscando redes… | Recherche de réseaux… | 正在查找网络… | ネットワークを探しています… | Поиск сетей…
+O Windows só mostra as redes com a localização ligada, em Mais do Windows, Privacidade. | Windows only shows networks when location is on, in More Windows, Privacy. | Windows solo muestra las redes con la ubicación activada, en Más de Windows, Privacidad. | Windows n'affiche les réseaux que si la localisation est activée, dans Plus de Windows, Confidentialité. | 只有开启定位后 Windows 才会显示网络，请前往“更多 Windows 设置”中的“隐私”。 | 位置情報がオンのときだけ、Windowsはネットワークを表示します。「その他のWindows」の「プライバシー」で設定できます。 | Windows показывает сети только при включённом определении местоположения: «Ещё в Windows», «Конфиденциальность».
+Redes salvas por perto | Saved Networks Nearby | Redes guardadas cercanas | Réseaux enregistrés à proximité | 附近已保存的网络 | 近くの保存済みネットワーク | Сохранённые сети поблизости
+Esquecer | Forget | Olvidar | Oublier | 忽略 | 削除 | Забыть
+VPN | VPN | VPN | VPN | VPN | VPN | VPN
+Esta conexão | This Connection | Esta conexión | Cette connexion | 此连接 | この接続 | Это подключение
+Endereço IP | IP address | Dirección IP | Adresse IP | IP 地址 | IPアドレス | IP-адрес
+IPv6 | IPv6 | IPv6 | IPv6 | IPv6 | IPv6 | IPv6
+Roteador | Router | Router | Routeur | 路由器 | ルーター | Маршрутизатор
+DNS | DNS | DNS | DNS | DNS | DNS | DNS
+Endereço da placa | MAC address | Dirección MAC | Adresse MAC | MAC 地址 | MACアドレス | MAC-адрес
+Velocidade da conexão | Connection speed | Velocidad de conexión | Vitesse de connexion | 连接速度 | 接続速度 | Скорость подключения
+{0} Gb/s | {0} Gbps | {0} Gb/s | {0} Gbit/s | {0} Gbps | {0} Gbps | {0} Гбит/с
+{0} Mb/s | {0} Mbps | {0} Mb/s | {0} Mbit/s | {0} Mbps | {0} Mbps | {0} Мбит/с
+Como o endereço é escolhido | IP assignment | Asignación de IP | Attribution de l'adresse IP | IP 分配 | IPの割り当て | Назначение IP-адреса
+Fixo | Fixed | Fija | Fixe | 固定 | 固定 | Вручную
+Fixo, no endereço de agora | Fixed, at the current address | Fija, en la dirección actual | Fixe, à l'adresse actuelle | 固定为当前地址 | 固定（現在のアドレス） | Вручную, текущий адрес
+Fixo segura o endereço de agora. O Windows pede a sua autorização | Fixed keeps the current address. Windows will ask for your permission | Fija conserva la dirección actual. Windows te pedirá autorización | Fixe conserve l'adresse actuelle. Windows demande votre autorisation | “固定”会保留当前地址。Windows 会请求你的授权 | 「固定」は現在のアドレスを保ちます。Windowsが許可を求めます | «Вручную» сохраняет текущий адрес. Windows запросит ваше разрешение
+Servidor DNS | DNS server | Servidor DNS | Serveur DNS | DNS 服务器 | DNSサーバー | DNS-сервер
+Cloudflare (1.1.1.1) | Cloudflare (1.1.1.1) | Cloudflare (1.1.1.1) | Cloudflare (1.1.1.1) | Cloudflare (1.1.1.1) | Cloudflare (1.1.1.1) | Cloudflare (1.1.1.1)
+Google (8.8.8.8) | Google (8.8.8.8) | Google (8.8.8.8) | Google (8.8.8.8) | Google (8.8.8.8) | Google (8.8.8.8) | Google (8.8.8.8)
+Quad9 (9.9.9.9) | Quad9 (9.9.9.9) | Quad9 (9.9.9.9) | Quad9 (9.9.9.9) | Quad9 (9.9.9.9) | Quad9 (9.9.9.9) | Quad9 (9.9.9.9)
+Criar uma VPN | Add a VPN | Crear una VPN | Ajouter un VPN | 添加 VPN | VPNを追加 | Добавить VPN
+Compartilhar a internet | Mobile hotspot | Compartir Internet | Partager la connexion | 移动热点 | モバイルホットスポット | Мобильный хот-спот
+Proxy | Proxy | Proxy | Proxy | 代理 | プロキシ | Прокси
+Outro endereço IP ou DNS | Other IP address or DNS | Otra dirección IP o DNS | Autre adresse IP ou DNS | 其他 IP 地址或 DNS | ほかのIPアドレスやDNS | Другой IP-адрес или DNS
+Senha | Password | Contraseña | Mot de passe | 密码 | パスワード | Пароль
+Esta rede pede usuário ou certificado: conecte pela barra do Windows. | This network needs a user or certificate: use the Windows taskbar. | Esta red pide usuario o certificado: usa la barra de Windows. | Ce réseau exige un identifiant : utilisez la barre de Windows. | 此网络需要用户名或证书：请通过 Windows 任务栏连接。 | ユーザー名か証明書が必要です。Windowsのタスクバーから接続してください。 | Нужен логин или сертификат: подключитесь через панель Windows.
+Não deu para conectar em {0}. | Couldn't connect to {0}. | No se pudo conectar a {0}. | Connexion à {0} impossible. | 无法连接到 {0}。 | {0} に接続できませんでした。 | Не удалось подключиться к {0}.
+Não deu para conectar em {0}. Confira a senha. | Couldn't connect to {0}. Check the password. | No se pudo conectar a {0}. Revisa la contraseña. | Connexion à {0} impossible. Vérifiez le mot de passe. | 无法连接到 {0}。请检查密码。 | {0} に接続できませんでした。パスワードを確認してください。 | Не удалось подключиться к {0}. Проверьте пароль.
+A senha tem pelo menos 8 letras. | The password has at least 8 characters. | La contraseña tiene al menos 8 caracteres. | Le mot de passe compte au moins 8 caractères. | 密码至少有 8 个字符。 | パスワードは8文字以上です。 | В пароле не менее 8 символов.
+Não deu para ler o endereço desta conexão. | Couldn't read this connection's address. | No se pudo leer la dirección de esta conexión. | Impossible de lire l'adresse de cette connexion. | 无法读取此连接的地址。 | この接続のアドレスを読み取れませんでした。 | Не удалось прочитать адрес этого подключения.
+
+# Bluetooth
+Este computador não tem Bluetooth, ou ele está sem o programa da placa. | This PC has no Bluetooth, or its driver is missing. | Este equipo no tiene Bluetooth o le falta el controlador. | Ce PC n'a pas de Bluetooth, ou son pilote est absent. | 此电脑没有蓝牙，或缺少驱动程序。 | このPCにはBluetoothがないか、ドライバーがありません。 | На этом компьютере нет Bluetooth или не установлен драйвер.
+Aparelhos | Devices | Dispositivos | Appareils | 设备 | デバイス | Устройства
+bateria {0}% | battery {0}% | batería {0} % | batterie {0} % | 电量 {0}% | バッテリー {0}% | заряд {0} %
+Nenhum aparelho emparelhado. | No paired devices. | Ningún dispositivo emparejado. | Aucun appareil jumelé. | 没有已配对的设备。 | ペアリング済みのデバイスはありません。 | Нет сопряжённых устройств.
+O código {0} é o mesmo no aparelho? | Does the device show the same code, {0}? | ¿El dispositivo muestra el mismo código, {0}? | L'appareil affiche-t-il le même code, {0} ? | 设备上显示的代码也是 {0} 吗？ | デバイスにも同じコード {0} が表示されていますか？ | На устройстве тот же код {0}?
+É o mesmo | It Matches | Es el mismo | C'est le même | 相同 | 同じです | Совпадает
+Os códigos são diferentes | The codes are different | Los códigos son distintos | Les codes sont différents | 代码不同 | コードが違います | Коды различаются
+Digite {0} no aparelho | Type {0} on the device | Escribe {0} en el dispositivo | Saisissez {0} sur l'appareil | 在设备上输入 {0} | デバイスで {0} を入力してください | Введите {0} на устройстве
+E depois Enter, se for um teclado | Then press Enter, if it's a keyboard | Y luego Intro, si es un teclado | Puis Entrée, si c'est un clavier | 如果是键盘，再按回车键 | キーボードの場合は、続けてEnterを押します | Затем Enter, если это клавиатура
+Adicionar um aparelho | Add a device | Añadir un dispositivo | Ajouter un appareil | 添加设备 | デバイスを追加 | Добавить устройство
+Procurando por perto… | Looking nearby… | Buscando cerca… | Recherche à proximité… | 正在查找附近的设备… | 近くを探しています… | Поиск поблизости…
+Deixe o aparelho no modo de emparelhar | Put the device in pairing mode | Pon el dispositivo en modo de emparejamiento | Mettez l'appareil en mode jumelage | 请让设备进入配对模式 | デバイスをペアリングモードにしてください | Переведите устройство в режим сопряжения
+Novo | New | Nuevo | Nouveau | 新设备 | 新規 | Новое
+Para usar de novo, será preciso adicionar outra vez | To use it again, you'll need to add it again | Para volver a usarlo, tendrás que añadirlo otra vez | Pour le réutiliser, il faudra l'ajouter à nouveau | 再次使用时需要重新添加 | もう一度使うには、追加し直す必要があります | Чтобы снова им пользоваться, его нужно будет добавить заново
+Mais opções de Bluetooth | More Bluetooth options | Más opciones de Bluetooth | Plus d'options Bluetooth | 更多蓝牙选项 | Bluetoothのその他のオプション | Другие параметры Bluetooth
+O aparelho não respondeu. | The device didn't respond. | El dispositivo no respondió. | L'appareil n'a pas répondu. | 设备没有响应。 | デバイスが応答しませんでした。 | Устройство не ответило.
+O Bluetooth não respondeu. | Bluetooth didn't respond. | El Bluetooth no respondió. | Le Bluetooth n'a pas répondu. | 蓝牙没有响应。 | Bluetoothが応答しませんでした。 | Bluetooth не ответил.
+O Windows não removeu o aparelho. | Windows didn't remove the device. | Windows no quitó el dispositivo. | Windows n'a pas retiré l'appareil. | Windows 未能移除设备。 | Windowsがデバイスを削除できませんでした。 | Windows не удалила устройство.
+
+# Som
+Saída | Output | Salida | Sortie | 输出 | 出力 | Вывод
+Entrada | Input | Entrada | Entrée | 输入 | 入力 | Ввод
+Volume | Volume | Volumen | Volume | 音量 | 音量 | Громкость
+Volume do microfone | Microphone volume | Volumen del micrófono | Volume du micro | 麦克风音量 | マイクの音量 | Громкость микрофона
+Mudo | Muted | Silencio | Muet | 静音 | 消音 | Без звука
+Nenhuma saída de som ligada. | No sound output connected. | Ninguna salida de sonido conectada. | Aucune sortie audio connectée. | 未连接声音输出设备。 | サウンド出力が接続されていません。 | Нет подключённых устройств вывода звука.
+Nenhum microfone ligado. | No microphone connected. | Ningún micrófono conectado. | Aucun micro connecté. | 未连接麦克风。 | マイクが接続されていません。 | Нет подключённого микрофона.
+Programas com som | Apps Playing Sound | Programas con sonido | Applications avec du son | 有声音的应用 | 音を出しているアプリ | Программы со звуком
+Formato, efeitos e outros ajustes de som | Format, effects and other sound settings | Formato, efectos y otros ajustes de sonido | Format, effets et autres réglages du son | 格式、效果和其他声音设置 | 形式、効果、その他のサウンド設定 | Формат, эффекты и другие параметры звука
+
+# Aparência
+Tema | Theme | Tema | Thème | 主题 | テーマ | Тема
+Claro | Light | Claro | Clair | 浅色 | ライト | Светлая
+Escuro | Dark | Oscuro | Sombre | 深色 | ダーク | Тёмная
+Transparência nas janelas do Windows | Transparency in Windows' own windows | Transparencia en las ventanas de Windows | Transparence dans les fenêtres de Windows | Windows 窗口的透明效果 | Windowsのウインドウの透明効果 | Прозрачность в окнах Windows
+Cor de destaque | Accent color | Color de énfasis | Couleur d'accentuation | 强调色 | アクセントカラー | Цвет акцента
+Nos programas do Windows | In Windows apps | En los programas de Windows | Dans les programmes de Windows | 用于 Windows 应用 | Windowsのアプリで使用 | В программах Windows
+Outra cor de destaque | Another accent color | Otro color de énfasis | Autre couleur d'accentuation | 其他强调色 | ほかのアクセントカラー | Другой цвет акцента
+Tela de bloqueio | Lock screen | Pantalla de bloqueo | Écran de verrouillage | 锁屏界面 | ロック画面 | Экран блокировки
+Fontes | Fonts | Fuentes | Polices | 字体 | フォント | Шрифты
+Luz noturna | Night light | Luz nocturna | Mode nuit | 夜间模式 | 夜間モード | Ночной свет
+Azul | Blue | Azul | Bleu | 蓝色 | ブルー | Синий
+Azul claro | Light Blue | Azul claro | Bleu clair | 浅蓝色 | ライトブルー | Голубой
+Verde-água | Teal | Verde azulado | Bleu-vert | 青色 | ティール | Бирюзовый
+Verde | Green | Verde | Vert | 绿色 | グリーン | Зелёный
+Amarelo | Yellow | Amarillo | Jaune | 黄色 | イエロー | Жёлтый
+Laranja | Orange | Naranja | Orange | 橙色 | オレンジ | Оранжевый
+Vermelho | Red | Rojo | Rouge | 红色 | レッド | Красный
+Rosa | Pink | Rosa | Rose | 粉色 | ピンク | Розовый
+Roxo | Purple | Morado | Violet | 紫色 | パープル | Фиолетовый
+Grafite | Graphite | Grafito | Graphite | 石墨色 | グラファイト | Графитовый
+
+# Mouse e teclado
+Mouse | Mouse | Ratón | Souris | 鼠标 | マウス | Мышь
+Teclado | Keyboard | Teclado | Clavier | 键盘 | キーボード | Клавиатура
+Velocidade do ponteiro | Pointer speed | Velocidad del puntero | Vitesse du pointeur | 指针速度 | ポインターの速度 | Скорость указателя
+Acelerar com o movimento | Enhance pointer precision | Acelerar con el movimiento | Accélérer avec le mouvement | 提高指针精确度 | ポインターの精度を高める | Повышенная точность указателя
+O ponteiro anda mais quando a mão vai rápido. Em jogos, muita gente desliga | The pointer goes farther when your hand moves fast. Many people turn it off for games | El puntero avanza más cuando la mano va rápido. En juegos, mucha gente lo desactiva | Le pointeur va plus loin quand la main va vite. Beaucoup le désactivent pour les jeux | 手移动得越快，指针移动得越远。很多人玩游戏时会关闭 | 手を速く動かすとポインターが大きく動きます。ゲームではオフにする人が多くいます | Чем быстрее движется рука, тем дальше идёт указатель. Для игр это часто отключают
+Rodinha anda | Wheel scrolls | La rueda avanza | La molette défile de | 滚轮每次滚动 | ホイールの移動量 | Прокрутка колёсиком
+Uma página | One page | Una página | Une page | 一页 | 1ページ | Одна страница
+1 linha | 1 line | 1 línea | 1 ligne | 1 行 | 1行 | 1 строка
+{0} linhas | {0} lines | {0} líneas | {0} lignes | {0} 行 | {0}行 | Строк: {0}
+Duplo clique | Double-click | Doble clic | Double-clic | 双击 | ダブルクリック | Двойной щелчок
+Muito rápido | Very fast | Muy rápido | Très rapide | 非常快 | とても速い | Очень быстро
+Rápido | Fast | Rápido | Rapide | 快 | 速い | Быстро
+Normal | Normal | Normal | Normal | 正常 | 標準 | Обычный
+Devagar | Slow | Lento | Lent | 慢 | 遅い | Медленно
+Muito devagar | Very slow | Muy lento | Très lent | 非常慢 | とても遅い | Очень медленно
+Trocar o botão esquerdo pelo direito | Swap the left and right buttons | Intercambiar los botones izquierdo y derecho | Inverser les boutons gauche et droit | 交换左右按键 | 左右のボタンを入れ替える | Поменять левую и правую кнопки
+Para quem usa o mouse com a mão esquerda | For left-handed use | Para quien usa el ratón con la mano izquierda | Pour une utilisation de la main gauche | 适合左手使用鼠标 | 左手でマウスを使う人向け | Для тех, кто держит мышь в левой руке
+Rapidez ao segurar uma tecla | Key repeat rate | Velocidad de repetición de teclas | Vitesse de répétition des touches | 按键重复速度 | キーのリピート速度 | Скорость повтора клавиш
+Espera antes de repetir | Delay until repeat | Espera antes de repetir | Délai avant répétition | 重复前延迟 | リピートまでの時間 | Задержка перед повтором
+Curta | Short | Corta | Court | 短 | 短い | Короткая
+Média | Medium | Media | Moyen | 中 | 中 | Средняя
+Longa | Long | Larga | Long | 长 | 長い | Длинная
+Muito longa | Very long | Muy larga | Très long | 很长 | とても長い | Очень длинная
+Desenho e tamanho do ponteiro | Pointer style and size | Diseño y tamaño del puntero | Style et taille du pointeur | 指针样式和大小 | ポインターのデザインとサイズ | Вид и размер указателя
+Teclado e digitação | Keyboard and typing | Teclado y escritura | Clavier et saisie | 键盘和输入 | キーボードと入力 | Клавиатура и ввод
+
+# Energia
+Bateria | Battery | Batería | Batterie | 电池 | バッテリー | Аккумулятор
+{0}%, na tomada | {0}%, plugged in | {0} %, enchufado | {0} %, sur secteur | {0}%，已接通电源 | {0}%、電源に接続中 | {0} %, от сети
+{0}%, na bateria | {0}%, on battery | {0} %, con batería | {0} %, sur batterie | {0}%，使用电池 | {0}%、バッテリー使用中 | {0} %, от аккумулятора
+Plano de energia | Power plan | Plan de energía | Mode d'alimentation | 电源计划 | 電源プラン | Схема питания
+Na tomada | Plugged In | Con corriente | Sur secteur | 接通电源时 | 電源接続時 | От сети
+Na bateria | On Battery | Con batería | Sur batterie | 使用电池时 | バッテリー使用時 | От аккумулятора
+Sem uso | When Idle | Sin uso | En cas d'inactivité | 闲置时 | 未使用時 | При бездействии
+Apagar a tela depois de | Turn off the screen after | Apagar la pantalla después de | Éteindre l'écran après | 关闭屏幕前等待 | 画面を消すまでの時間 | Выключать экран через
+Suspender depois de | Sleep after | Suspender después de | Mettre en veille après | 进入睡眠前等待 | スリープまでの時間 | Переходить в сон через
+Nunca | Never | Nunca | Jamais | 从不 | なし | Никогда
+1 minuto | 1 minute | 1 minuto | 1 minute | 1 分钟 | 1分 | 1 мин
+1 hora | 1 hour | 1 hora | 1 heure | 1 小时 | 1時間 | 1 ч
+{0} segundos | {0} seconds | {0} segundos | {0} secondes | {0} 秒 | {0}秒 | {0} с
+{0} minutos | {0} minutes | {0} minutos | {0} minutes | {0} 分钟 | {0}分 | {0} мин
+{0} horas | {0} hours | {0} horas | {0} heures | {0} 小时 | {0}時間 | {0} ч
+Economia de energia e outros ajustes | Energy saver and other settings | Ahorro de energía y otros ajustes | Économie d'énergie et autres réglages | 节能和其他设置 | 省エネとその他の設定 | Экономия энергии и другие параметры
+
+# Aplicativos
+1 aplicativo | 1 app | 1 aplicación | 1 application | 1 个应用 | 1個のアプリ | 1 приложение
+{0} aplicativos | {0} apps | {0} aplicaciones | {0} applications | {0} 个应用 | {0}個のアプリ | Приложений: {0}
+Desinstalar | Uninstall | Desinstalar | Désinstaller | 卸载 | アンインストール | Удалить
+Desinstalar {0}? | Uninstall {0}? | ¿Desinstalar {0}? | Désinstaller {0} ? | 要卸载 {0} 吗？ | {0} をアンインストールしますか？ | Удалить {0}?
+Nenhum aplicativo encontrado. | No apps found. | No se encontraron aplicaciones. | Aucune application trouvée. | 未找到应用。 | アプリが見つかりません。 | Приложения не найдены.
+Nada com “{0}”. | Nothing with “{0}”. | Nada con «{0}». | Rien avec « {0} ». | 没有与“{0}”匹配的内容。 | 「{0}」に一致するものはありません。 | Ничего по запросу «{0}».
+Aplicativos padrão | Default apps | Aplicaciones predeterminadas | Applications par défaut | 默认应用 | 既定のアプリ | Приложения по умолчанию
+O desinstalador não abriu. | The uninstaller didn't open. | El desinstalador no se abrió. | Le programme de désinstallation ne s'est pas ouvert. | 卸载程序未能打开。 | アンインストーラーを開けませんでした。 | Программа удаления не открылась.
+
+# Abrir ao ligar
+Nada abre junto com o Windows. | Nothing opens with Windows. | Nada se abre con Windows. | Rien ne s'ouvre avec Windows. | 没有随 Windows 启动的应用。 | Windowsと一緒に開くものはありません。 | Вместе с Windows ничего не запускается.
+O que está ligado abre sozinho quando você entra no Windows. | Whatever is on opens by itself when you sign in to Windows. | Lo que está activado se abre solo al iniciar sesión en Windows. | Ce qui est activé s'ouvre tout seul à l'ouverture de session Windows. | 已打开的项目会在你登录 Windows 时自动启动。 | オンの項目は、Windowsにサインインすると自動で開きます。 | Всё включённое запускается само при входе в Windows.
+Registro | Registry | Registro | Registre | 注册表 | レジストリ | Реестр
+Registro, todos | Registry, all users | Registro, todos | Registre, tous | 注册表，所有用户 | レジストリ、全ユーザー | Реестр, для всех
+Pasta | Folder | Carpeta | Dossier | 文件夹 | フォルダー | Папка
+Pasta, todos | Folder, all users | Carpeta, todos | Dossier, tous | 文件夹，所有用户 | フォルダー、全ユーザー | Папка, для всех
+App da loja | Store app | App de la tienda | App du Store | 商店应用 | ストアアプリ | Приложение из магазина
+
+# Data e hora
+Agora | Now | Ahora | Maintenant | 现在 | 現在 | Сейчас
+Acertar | Sync | Ajustar | Synchroniser | 同步 | 同期 | Синхронизировать
+Acertar o relógio pela internet | Sync the clock over the internet | Ajustar el reloj por Internet | Synchroniser l'horloge par Internet | 通过互联网同步时间 | インターネットで時計を合わせる | Синхронизировать часы через интернет
+Acertar sozinho | Set time automatically | Ajustar automáticamente | Régler automatiquement | 自动设置时间 | 時刻を自動で設定 | Устанавливать время автоматически
+Fuso | Time zone | Zona horaria | Fuseau horaire | 时区 | タイムゾーン | Часовой пояс
+{0} a {1} | {0} to {1} | {0} a {1} | {0} à {1} | {0} 至 {1} | {0}〜{1} | {0} – {1}
+Relógio de 24 horas | 24-hour clock | Reloj de 24 horas | Horloge de 24 heures | 24 小时制 | 24時間表示 | 24-часовой формат
+Mudar a data e a hora à mão | Set the date and time manually | Cambiar la fecha y la hora a mano | Régler la date et l'heure manuellement | 手动设置日期和时间 | 日付と時刻を手動で設定 | Установить дату и время вручную
+Idioma e região | Language and region | Idioma y región | Langue et région | 语言和区域 | 言語と地域 | Язык и регион
+
+# Impressoras
+Padrão | Default | Predeterminado | Par défaut | 默认 | 既定 | По умолчанию
+Parada ou desligada | Stopped or off | Detenida o apagada | Arrêtée ou éteinte | 已停止或已关闭 | 停止中または電源オフ | Остановлена или выключена
+Pronta | Ready | Lista | Prête | 就绪 | 準備完了 | Готова
+1 documento na fila | 1 document in the queue | 1 documento en la cola | 1 document en attente | 队列中有 1 个文档 | 待機中の文書：1件 | 1 документ в очереди
+{0} documentos na fila | {0} documents in the queue | {0} documentos en la cola | {0} documents en attente | 队列中有 {0} 个文档 | 待機中の文書：{0}件 | Документов в очереди: {0}
+Ver fila | View Queue | Ver cola | File d'attente | 查看队列 | キューを表示 | Очередь
+Usar sempre | Always Use | Usar siempre | Toujours utiliser | 始终使用 | 常に使う | Использовать всегда
+Nenhuma impressora. | No printers. | Ninguna impresora. | Aucune imprimante. | 没有打印机。 | プリンターはありません。 | Нет принтеров.
+Adicionar uma impressora | Add a printer | Añadir una impresora | Ajouter une imprimante | 添加打印机 | プリンターを追加 | Добавить принтер
+Mais opções de impressão | More printing options | Más opciones de impresión | Plus d'options d'impression | 更多打印选项 | 印刷のその他のオプション | Другие параметры печати
+O Windows não deixou remover esta impressora. | Windows didn't allow removing this printer. | Windows no permitió quitar esta impresora. | Windows a refusé de retirer cette imprimante. | Windows 不允许移除此打印机。 | Windowsがこのプリンターの削除を許可しませんでした。 | Windows не разрешила удалить этот принтер.
+
+# Atualizações
+Atualizações do Windows | Windows updates | Actualizaciones de Windows | Mises à jour de Windows | Windows 更新 | Windowsの更新 | Обновления Windows
+Procurando… pode levar um minuto | Checking… it may take a minute | Buscando… puede tardar un minuto | Recherche… cela peut prendre une minute | 正在检查…可能需要一分钟 | 確認中…1分ほどかかることがあります | Проверка… это может занять минуту
+Só mostra o que falta: nada é baixado por aqui | Only shows what's missing: nothing is downloaded here | Solo muestra lo que falta: aquí no se descarga nada | Affiche seulement ce qui manque : rien n'est téléchargé ici | 仅显示缺少的更新：不会在此下载 | 不足分を表示するだけで、ここでは何もダウンロードしません | Только показывает, чего не хватает: здесь ничего не скачивается
+O Windows está em dia | Windows is up to date | Windows está al día | Windows est à jour | Windows 已是最新版本 | Windowsは最新です | Установлены все обновления Windows
+1 atualização para instalar | 1 update to install | 1 actualización para instalar | 1 mise à jour à installer | 1 个更新待安装 | インストールする更新：1件 | 1 обновление для установки
+{0} atualizações para instalar | {0} updates to install | {0} actualizaciones para instalar | {0} mises à jour à installer | {0} 个更新待安装 | インストールする更新：{0}件 | Обновлений для установки: {0}
+Falta reiniciar | Restart needed | Falta reiniciar | Redémarrage nécessaire | 需要重新启动 | 再起動が必要です | Нужна перезагрузка
+Uma atualização termina quando o computador reiniciar | An update will finish when the PC restarts | Una actualización terminará cuando se reinicie el equipo | Une mise à jour se terminera au redémarrage du PC | 重新启动电脑后更新才会完成 | PCを再起動すると更新が完了します | Обновление завершится после перезагрузки компьютера
+Para instalar | To Install | Para instalar | À installer | 待安装 | インストール待ち | Для установки
+Instalar, pausar e ver o histórico | Install, pause and view history | Instalar, pausar y ver el historial | Installer, suspendre et voir l'historique | 安装、暂停和查看历史记录 | インストール、一時停止、履歴の表示 | Установка, приостановка и журнал
+O Windows Update não respondeu. Confira a internet. | Windows Update didn't respond. Check your internet. | Windows Update no respondió. Revisa tu conexión. | Windows Update n'a pas répondu. Vérifiez la connexion. | Windows 更新没有响应。请检查网络连接。 | Windows Updateが応答しませんでした。接続を確認してください。 | Windows Update не отвечает. Проверьте интернет.
+
+# Este computador
+Vídeo | Graphics | Gráficos | Carte graphique | 显卡 | グラフィックス | Видеокарта
+Ligado há | Up for | Encendido desde hace | Allumé depuis | 已运行 | 起動してから | Время работы
+{0} min | {0} min | {0} min | {0} min | {0} 分钟 | {0}分 | {0} мин
+{0} h {1} min | {0} h {1} min | {0} h {1} min | {0} h {1} min | {0} 小时 {1} 分钟 | {0}時間{1}分 | {0} ч {1} мин
+{0} d {1} h | {0} d {1} h | {0} d {1} h | {0} j {1} h | {0} 天 {1} 小时 | {0}日{1}時間 | {0} д {1} ч
+Copiar estas informações | Copy this information | Copiar esta información | Copier ces informations | 拷贝这些信息 | この情報をコピー | Копировать эти сведения
+Discos | Disks | Discos | Disques | 磁盘 | ディスク | Диски
+Disco local | Local Disk | Disco local | Disque local | 本地磁盘 | ローカルディスク | Локальный диск
+{0} livres de {1} | {0} free of {1} | {0} libres de {1} | {0} libres sur {1} | {0} 可用，共 {1} | 空き {0} / {1} | Свободно {0} из {1}
+Limpar espaço no disco | Free up disk space | Liberar espacio en disco | Libérer de l'espace disque | 释放磁盘空间 | ディスクの空き領域を増やす | Освободить место на диске
+Mudar o nome do computador | Rename this PC | Cambiar el nombre del equipo | Renommer ce PC | 重命名此电脑 | PCの名前を変更 | Переименовать компьютер
+
+# Mais do Windows
+Conta e segurança | Account & Security | Cuenta y seguridad | Compte et sécurité | 账户和安全 | アカウントとセキュリティ | Учётная запись и безопасность
+Sua conta | Your account | Tu cuenta | Votre compte | 你的账户 | あなたのアカウント | Ваша учётная запись
+Senha, PIN e digital | Password, PIN and fingerprint | Contraseña, PIN y huella | Mot de passe, PIN et empreinte | 密码、PIN 和指纹 | パスワード、PIN、指紋 | Пароль, ПИН-код и отпечаток
+Privacidade e permissões | Privacy and permissions | Privacidad y permisos | Confidentialité et autorisations | 隐私和权限 | プライバシーとアクセス許可 | Конфиденциальность и разрешения
+Segurança do Windows | Windows Security | Seguridad de Windows | Sécurité Windows | Windows 安全中心 | Windows セキュリティ | Безопасность Windows
+Sistema | System | Sistema | Système | 系统 | システム | Система
+Recuperação | Recovery | Recuperación | Récupération | 恢复 | 回復 | Восстановление
+Notificações | Notifications | Notificaciones | Notifications | 通知 | 通知 | Уведомления
+Modo de jogo | Game Mode | Modo de juego | Mode Jeu | 游戏模式 | ゲームモード | Игровой режим
+Touchpad | Touchpad | Panel táctil | Pavé tactile | 触摸板 | タッチパッド | Сенсорная панель
+Acessibilidade | Accessibility | Accesibilidad | Accessibilité | 辅助功能 | アクセシビリティ | Специальные возможности
+Painel de Controle | Control Panel | Panel de control | Panneau de configuration | 控制面板 | コントロールパネル | Панель управления
+Todas as Configurações do Windows | All Windows Settings | Toda la Configuración de Windows | Tous les Paramètres Windows | 所有 Windows 设置 | Windowsのすべての設定 | Все параметры Windows
+Estas ainda abrem a janela do Windows. | These still open the Windows window. | Estas aún abren la ventana de Windows. | Ces éléments ouvrent encore la fenêtre de Windows. | 这些项目仍会打开 Windows 的窗口。 | これらは今もWindowsのウインドウで開きます。 | Эти пункты пока открывают окно Windows.
+Propriedades do sistema | System properties | Propiedades del sistema | Propriétés système | 系统属性 | システムのプロパティ | Свойства системы
+Som, com todos os detalhes | Sound, with all the details | Sonido, con todos los detalles | Son, avec tous les détails | 声音（完整选项） | サウンド（詳細） | Звук, все параметры
+Mouse e ponteiros | Mouse and pointers | Ratón y punteros | Souris et pointeurs | 鼠标和指针 | マウスとポインター | Мышь и указатели
+Formatos de data, hora e números | Date, time and number formats | Formatos de fecha, hora y números | Formats de date, d'heure et de nombres | 日期、时间和数字格式 | 日付、時刻、数値の形式 | Форматы даты, времени и чисел
+Opções da Internet | Internet Options | Opciones de Internet | Options Internet | Internet 选项 | インターネット オプション | Свойства браузера
+Controles de jogo | Game controllers | Dispositivos de juego | Contrôleurs de jeu | 游戏控制器 | ゲーム コントローラー | Игровые устройства
+Firewall avançado | Advanced firewall | Firewall avanzado | Pare-feu avancé | 高级防火墙 | ファイアウォールの詳細設定 | Расширенный брандмауэр
+Dispositivos | Devices | Dispositivos | Périphériques | 设备 | デバイス | Устройства
+Contas deste computador | Accounts on this PC | Cuentas de este equipo | Comptes de ce PC | 此电脑上的账户 | このPCのアカウント | Учётные записи этого компьютера
+Senhas guardadas | Saved passwords | Contraseñas guardadas | Mots de passe enregistrés | 已保存的密码 | 保存されたパスワード | Сохранённые пароли
+Recursos do Windows | Windows Features | Características de Windows | Fonctionnalités de Windows | Windows 功能 | Windowsの機能 | Компоненты Windows
+Restauração do sistema | System Restore | Restaurar sistema | Restauration du système | 系统还原 | システムの復元 | Восстановление системы
+Limpeza de disco | Disk Cleanup | Liberador de espacio en disco | Nettoyage de disque | 磁盘清理 | ディスク クリーンアップ | Очистка диска
+
+# Papel de parede
+Encaixe | Fit | Ajuste | Ajustement | 适配方式 | 合わせ方 | Размещение
+Preencher | Fill | Rellenar | Remplir | 填充 | 画面に合わせて拡大 | Заполнить
+Ajustar | Fit to Screen | Ajustar | Ajuster | 适应 | 全体を表示 | По размеру
+Esticar | Stretch | Estirar | Étirer | 拉伸 | 引き伸ばす | Растянуть
+Centralizar | Center | Centrar | Centrer | 居中 | 中央に表示 | По центру
+Lado a lado | Tile | Mosaico | Mosaïque | 平铺 | 並べて表示 | Плитка
+Estender pelos monitores | Span Displays | Extender por los monitores | Étendre sur les écrans | 跨显示器 | ディスプレイ全体に表示 | На все мониторы
+Cor do fundo | Background color | Color de fondo | Couleur du fond | 背景颜色 | 背景の色 | Цвет фона
+Trocar sozinho | Change automatically | Cambio automático | Changer tout seul | 自动更换 | 自動で変更 | Менять автоматически
+Desligado | Off | Desactivado | Désactivé | 关闭 | オフ | Выключено
+A cada minuto | Every minute | Cada minuto | Toutes les minutes | 每分钟 | 1分ごと | Каждую минуту
+A cada 10 minutos | Every 10 minutes | Cada 10 minutos | Toutes les 10 minutes | 每 10 分钟 | 10分ごと | Каждые 10 минут
+A cada 30 minutos | Every 30 minutes | Cada 30 minutos | Toutes les 30 minutes | 每 30 分钟 | 30分ごと | Каждые 30 минут
+A cada hora | Every hour | Cada hora | Toutes les heures | 每小时 | 1時間ごと | Каждый час
+A cada 6 horas | Every 6 hours | Cada 6 horas | Toutes les 6 heures | 每 6 小时 | 6時間ごと | Каждые 6 часов
+Uma vez por dia | Once a day | Una vez al día | Une fois par jour | 每天一次 | 1日1回 | Раз в день
+Outro intervalo | Other interval | Otro intervalo | Autre intervalle | 其他间隔 | その他の間隔 | Другой интервал
+Em ordem aleatória | Random order | En orden aleatorio | Ordre aléatoire | 随机顺序 | ランダムな順序 | В случайном порядке
+Todos os monitores | All displays | Todos los monitores | Tous les écrans | 所有显示器 | すべてのディスプレイ | Все мониторы
+Do Windows | From Windows | De Windows | De Windows | Windows 自带 | Windowsの画像 | Из Windows
+Nenhuma imagem nesta pasta | No images in this folder | Ninguna imagen en esta carpeta | Aucune image dans ce dossier | 此文件夹中没有图片 | このフォルダーに画像はありません | В этой папке нет изображений
+Escolha antes uma pasta com imagens. | Choose a folder with images first. | Elige antes una carpeta con imágenes. | Choisissez d'abord un dossier avec des images. | 请先选择一个包含图片的文件夹。 | 先に画像のあるフォルダーを選んでください。 | Сначала выберите папку с изображениями.
+Não consegui guardar essa escolha. | Couldn't save this choice. | No se pudo guardar esta elección. | Impossible d'enregistrer ce choix. | 无法保存此选择。 | この選択を保存できませんでした。 | Не удалось сохранить этот выбор.
+Não consegui abrir essa imagem. | Couldn't open this image. | No se pudo abrir esta imagen. | Impossible d'ouvrir cette image. | 无法打开此图片。 | この画像を開けませんでした。 | Не удалось открыть это изображение.
+
+# Telas
+Monitor | Display | Monitor | Écran | 显示器 | ディスプレイ | Монитор
+Monitor {0} | Display {0} | Monitor {0} | Écran {0} | 显示器 {0} | ディスプレイ {0} | Монитор {0}
+Resolução | Resolution | Resolución | Résolution | 分辨率 | 解像度 | Разрешение
+{0} × {1} (a maior) | {0} × {1} (highest) | {0} × {1} (la mayor) | {0} × {1} (la plus élevée) | {0} × {1}（最高） | {0} × {1}（最大） | {0} × {1} (наибольшее)
+Frequência | Refresh rate | Frecuencia | Fréquence | 刷新率 | リフレッシュレート | Частота обновления
+Escala do texto e dos apps | Text and app scale | Escala del texto y las apps | Échelle du texte et des apps | 文本和应用的缩放 | テキストとアプリの拡大率 | Масштаб текста и приложений
+Não disponível | Not available | No disponible | Non disponible | 不可用 | 利用できません | Недоступно
+{0}% (recomendada) | {0}% (recommended) | {0} % (recomendada) | {0} % (recommandée) | {0}%（推荐） | {0}%（推奨） | {0} % (рекомендуется)
+Recomendada | Recommended | Recomendada | Recommandée | 推荐 | 推奨 | Рекомендуется
+Orientação | Orientation | Orientación | Orientation | 方向 | 向き | Ориентация
+Paisagem | Landscape | Horizontal | Paysage | 横向 | 横 | Альбомная
+Retrato | Portrait | Vertical | Portrait | 纵向 | 縦 | Портретная
+Paisagem invertida | Landscape (flipped) | Horizontal (invertida) | Paysage (renversé) | 横向（翻转） | 横（反対向き） | Альбомная (перевёрнутая)
+Retrato invertido | Portrait (flipped) | Vertical (invertida) | Portrait (renversé) | 纵向（翻转） | 縦（反対向き） | Портретная (перевёрнутая)
+Monitor principal | Main display | Monitor principal | Écran principal | 主显示器 | メインディスプレイ | Основной монитор
+Identificar os monitores | Identify displays | Identificar los monitores | Identifier les écrans | 识别显示器 | ディスプレイを識別 | Определить мониторы
+Cenários de telas… | Display scenes… | Escenarios de pantallas… | Scénarios d'écrans… | 显示器场景… | ディスプレイのシーン… | Сценарии экранов…

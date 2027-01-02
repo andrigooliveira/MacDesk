@@ -2,6 +2,7 @@
 //! Nada aqui roda na linha das janelas. O que precisa de administrador passa pela pergunta do proprio Windows.
 use crate::ajustes::{de_largo, largo, numero};
 use crate::bar::redes::Endereco;
+use crate::idioma::tr;
 use std::sync::{Mutex, OnceLock};
 use windows::Win32::Foundation::*;
 use windows::Win32::Globalization::*;
@@ -17,20 +18,20 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{BSTR, PCWSTR, PWSTR, w};
 
-const RECUSOU: &str = "O Windows não aceitou essa mudança.";
+fn recusou() -> String { tr("O Windows não aceitou essa mudança.").into() }
 /// Um programa do Windows, sem janela de texto. Vazio: foi aberto.
-fn rodar(programa: &str, com: &str) -> String { if crate::task::acoes::executar(programa, com, false) { String::new() } else { RECUSOU.into() } }
+fn rodar(programa: &str, com: &str) -> String { if crate::task::acoes::executar(programa, com, false) { String::new() } else { recusou() } }
 /// Comandos como administrador, um depois do outro, e espera o fim. So recebem numeros e textos nossos.
 fn como_administrador(comandos: &[String]) -> String {
     let (c, a) = (largo("cmd.exe"), largo(&format!("/d /c {}", comandos.join(" && "))));
     unsafe {
         let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: w!("runas"), lpFile: PCWSTR(c.as_ptr()), lpParameters: PCWSTR(a.as_ptr()), nShow: SW_HIDE.0, ..Default::default() };
-        if let Err(e) = ShellExecuteExW(&mut i) { return if e.code() == ERROR_CANCELLED.to_hresult() { "Nada mudou: faltou a sua autorização.".into() } else { RECUSOU.into() }; }
+        if let Err(e) = ShellExecuteExW(&mut i) { return if e.code() == ERROR_CANCELLED.to_hresult() { tr("Nada mudou: faltou a sua autorização.").into() } else { recusou() }; }
         let mut saiu = 1;
         let fim = WaitForSingleObject(i.hProcess, 30_000);
         let _ = GetExitCodeProcess(i.hProcess, &mut saiu);
         let _ = CloseHandle(i.hProcess);
-        if fim == WAIT_OBJECT_0 && saiu == 0 { String::new() } else { RECUSOU.into() }
+        if fim == WAIT_OBJECT_0 && saiu == 0 { String::new() } else { recusou() }
     }
 }
 fn texto_do_registro(raiz: HKEY, chave: &str, nome: &str) -> String {
@@ -59,7 +60,7 @@ pub fn vpns() -> Vec<(String, bool)> {
 }
 /// Ligar e com a janela do Windows, que conhece o usuario guardado e pede o que faltar.
 pub fn vpn(nome: &str, liga: bool) -> String {
-    if nome.contains('"') { return RECUSOU.into(); }
+    if nome.contains('"') { return recusou(); }
     let r = rodar("rasphone.exe", &format!("{} \"{nome}\"", if liga { "-d" } else { "-h" }));
     std::thread::sleep(std::time::Duration::from_millis(1500));
     r
@@ -87,8 +88,8 @@ fn comandos_ip(e: &Endereco, fixo: bool) -> Option<Vec<String>> {
     v.extend(comandos_dns(i, &dns));
     Some(v)
 }
-pub fn por_ip(e: &Endereco, fixo: bool) -> String { comandos_ip(e, fixo).map_or("Não deu para ler o endereço desta conexão.".into(), |c| como_administrador(&c)) }
-pub fn por_dns(e: &Endereco, n: usize) -> String { match DNS.get(n) { Some(d) if e.indice != 0 => como_administrador(&comandos_dns(e.indice, d.1)), _ => RECUSOU.into() } }
+pub fn por_ip(e: &Endereco, fixo: bool) -> String { comandos_ip(e, fixo).map_or(tr("Não deu para ler o endereço desta conexão.").into(), |c| como_administrador(&c)) }
+pub fn por_dns(e: &Endereco, n: usize) -> String { match DNS.get(n) { Some(d) if e.indice != 0 => como_administrador(&comandos_dns(e.indice, d.1)), _ => recusou() } }
 
 // ---- Data e hora ----
 
@@ -130,10 +131,10 @@ pub fn hora() -> Hora {
 }
 pub fn por_fuso(chave: &str) -> String {
     unsafe {
-        let Some(f) = (0..).map_while(|i| { let mut f = DYNAMIC_TIME_ZONE_INFORMATION::default(); (EnumDynamicTimeZoneInformation(i, &mut f) == 0).then_some(f) }).find(|f| de_largo(&f.TimeZoneKeyName) == chave) else { return RECUSOU.into() };
+        let Some(f) = (0..).map_while(|i| { let mut f = DYNAMIC_TIME_ZONE_INFORMATION::default(); (EnumDynamicTimeZoneInformation(i, &mut f) == 0).then_some(f) }).find(|f| de_largo(&f.TimeZoneKeyName) == chave) else { return recusou() };
         // Toda conta pode trocar o fuso, mas a permissao vem desligada.
         let mut t = HANDLE::default();
-        if OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &mut t).is_err() { return RECUSOU.into(); }
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &mut t).is_err() { return recusou(); }
         let mut p = TOKEN_PRIVILEGES { PrivilegeCount: 1, ..Default::default() };
         let ajusta = |p: &TOKEN_PRIVILEGES| { let _ = AdjustTokenPrivileges(t, false, Some(p), 0, None, None); };
         let _ = LookupPrivilegeValueW(PCWSTR::null(), SE_TIME_ZONE_NAME, &mut p.Privileges[0].Luid);
@@ -143,7 +144,7 @@ pub fn por_fuso(chave: &str) -> String {
         p.Privileges[0].Attributes = Default::default();
         ajusta(&p);
         let _ = CloseHandle(t);
-        if r.is_err() { return RECUSOU.into(); }
+        if r.is_err() { return recusou(); }
         SendMessageTimeoutW(HWND_BROADCAST, WM_TIMECHANGE, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 200, None);
         String::new()
     }
@@ -152,7 +153,7 @@ pub fn por_24(sim: bool) -> String {
     let p = |q, v| unsafe { SetLocaleInfoW(LOCALE_USER_DEFAULT, q, v).is_ok() };
     let foi = if sim { p(LOCALE_SSHORTTIME, w!("HH:mm")) && p(LOCALE_STIMEFORMAT, w!("HH:mm:ss")) } else { p(LOCALE_SSHORTTIME, w!("h:mm tt")) && p(LOCALE_STIMEFORMAT, w!("h:mm:ss tt")) };
     avisar_todos(w!("intl"));
-    if foi { String::new() } else { RECUSOU.into() }
+    if foi { String::new() } else { recusou() }
 }
 pub fn hora_sozinha(sim: bool) -> String { como_administrador(&[format!(r"reg add HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Parameters /v Type /t REG_SZ /d {} /f", if sim { "NTP" } else { "NoSync" }), "(w32tm /config /update || ver)".into()]) }
 /// O servico costuma estar parado: comeca por ele.
@@ -184,17 +185,17 @@ pub fn impressoras() -> Vec<Impressora> {
         r
     }
 }
-pub fn usar_impressora(n: &str) -> String { if unsafe { SetDefaultPrinterW(PCWSTR(largo(n).as_ptr())).as_bool() } { String::new() } else { RECUSOU.into() } }
-pub fn fila(n: &str) -> String { if n.contains('"') { return RECUSOU.into(); } rodar("rundll32.exe", &format!("printui.dll,PrintUIEntry /o /n \"{n}\"")) }
+pub fn usar_impressora(n: &str) -> String { if unsafe { SetDefaultPrinterW(PCWSTR(largo(n).as_ptr())).as_bool() } { String::new() } else { recusou() } }
+pub fn fila(n: &str) -> String { if n.contains('"') { return recusou(); } rodar("rundll32.exe", &format!("printui.dll,PrintUIEntry /o /n \"{n}\"")) }
 pub fn nova_impressora() -> String { rodar("rundll32.exe", "printui.dll,PrintUIEntry /il") }
 pub fn tirar_impressora(n: &str) -> String {
     unsafe {
         let (mut h, a) = (PRINTER_HANDLE::default(), PRINTER_DEFAULTSW { DesiredAccess: PRINTER_ALL_ACCESS, ..Default::default() });
         let nome = largo(n);
-        if OpenPrinterW(PCWSTR(nome.as_ptr()), &mut h, Some(&a)).is_err() { return if DeletePrinterConnectionW(PCWSTR(nome.as_ptr())).as_bool() { String::new() } else { "O Windows não deixou remover esta impressora.".into() }; }
+        if OpenPrinterW(PCWSTR(nome.as_ptr()), &mut h, Some(&a)).is_err() { return if DeletePrinterConnectionW(PCWSTR(nome.as_ptr())).as_bool() { String::new() } else { tr("O Windows não deixou remover esta impressora.").into() }; }
         let r = DeletePrinter(h);
         let _ = ClosePrinter(h);
-        if r.is_ok() { String::new() } else { "O Windows não deixou remover esta impressora.".into() }
+        if r.is_ok() { String::new() } else { tr("O Windows não deixou remover esta impressora.").into() }
     }
 }
 
@@ -224,7 +225,7 @@ pub fn por_destaque(c: u32) -> String {
     let abgr = 0xFF000000 | trocar_ordem(c);
     let foi = n(DWM, "AccentColor", abgr) && n(DWM, "ColorizationColor", 0xC4000000 | c) && n(DWM, "ColorizationAfterglow", 0xC4000000 | c) && n(TONS, "AccentColorMenu", abgr) && n(TONS, "StartColorMenu", escuro) && por(TONS, "AccentPalette", REG_BINARY, &t) && n(r"Control Panel\Desktop", "AutoColorization", 0);
     avisar_todos(w!("ImmersiveColorSet"));
-    if foi { String::new() } else { RECUSOU.into() }
+    if foi { String::new() } else { recusou() }
 }
 
 // ---- Atualizacoes ----
@@ -246,7 +247,7 @@ pub fn procurar_atualizacoes() -> String {
     } })();
     let mut a = ACHADAS.lock().unwrap();
     a.procurando = false;
-    match r { Ok(v) => { a.lista = Some(v); String::new() } Err(_) => "O Windows Update não respondeu. Confira a internet.".into() }
+    match r { Ok(v) => { a.lista = Some(v); String::new() } Err(_) => tr("O Windows Update não respondeu. Confira a internet.").into() }
 }
 
 // ---- As ferramentas classicas ----
@@ -257,7 +258,7 @@ pub const CLASSICAS: [(&str, &str, &str); 13] = [
     ("Formatos de data, hora e números", "rundll32.exe", "shell32.dll,Control_RunDLL intl.cpl"), ("Opções da Internet", "rundll32.exe", "shell32.dll,Control_RunDLL inetcpl.cpl"), ("Controles de jogo", "rundll32.exe", "shell32.dll,Control_RunDLL joy.cpl"),
     ("Firewall avançado", "wf.msc", ""), ("Dispositivos", "devmgmt.msc", ""), ("Contas deste computador", "netplwiz.exe", ""), ("Senhas guardadas", "rundll32.exe", "keymgr.dll,KRShowKeyMgr"), ("Recursos do Windows", "OptionalFeatures.exe", ""), ("Restauração do sistema", "rstrui.exe", ""), ("Limpeza de disco", "cleanmgr.exe", ""),
 ];
-pub fn classica(n: usize) -> String { CLASSICAS.get(n).map_or(RECUSOU.into(), |c| rodar(c.1, c.2)) }
+pub fn classica(n: usize) -> String { CLASSICAS.get(n).map_or(recusou(), |c| rodar(c.1, c.2)) }
 /// Um pedido para abrir o Painel de Controle inteiro. Com um item escolhido, segue para o Windows.
 pub fn e_o_painel(c: &str) -> bool {
     let c = c.trim().trim_matches('"').to_ascii_lowercase();

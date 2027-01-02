@@ -1,6 +1,7 @@
 //! Os Ajustes de tudo, numa janela so: os aplicativos de um lado, as secoes do escolhido no meio e a pagina a direita.
 //! Cada aplicativo desenha a propria pagina; as colunas, o fechar e o vai e vem entre eles ficam aqui. A janela tem uma linha so dela.
 use crate::ajustes::tema_claro;
+use crate::idioma::tr;
 use crate::snap::peca::*;
 use crate::snap::tomada::{self, alt, larg};
 use crate::tela::*;
@@ -28,7 +29,8 @@ use App::*;
 pub const TODOS: [(App, &str, usize); 8] = [(Windows, "Windows", 0), (Desk, "MacDesk", 1), (Bar, "MacBar", 7), (Files, "MacFiles", 6), (Snap, "MacSnap", 5), (Tv, "MacTV", 3), (Task, "MacTask", 2), (View, "MacView", 4)];
 pub enum Icone { Cor(&'static str), Azulejo(&'static str, (u32, u32)), Simbolo(&'static str) }
 pub struct Secao { pub nome: String, pub icone: Icone }
-pub fn secao(nome: &str, i: &'static str) -> Secao { Secao { nome: nome.into(), icone: Icone::Cor(i) } }
+/// O nome vem em portugues e sai na lingua de agora.
+pub fn secao(nome: &'static str, i: &'static str) -> Secao { Secao { nome: tr(nome).into(), icone: Icone::Cor(i) } }
 /// A pagina de um aplicativo: desenha so o que fica a direita de `LADO`.
 pub trait Pagina: Peca {
     fn secoes(&self) -> Vec<Secao>;
@@ -111,7 +113,7 @@ pub fn rodar() {
         let m = tomada::principal();
         let (r, k) = medida(m.livre, m.k);
         let _ = k;
-        if let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ajustes".into(), onde: r, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Central::nova(app)) {
+        if let Ok(j) = crate::snap::peca::abrir(Molde { titulo: tr("Ajustes").into(), onde: r, k: m.k, comum: true, fixa: true, modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, Central::nova(app)) {
             ABERTA.store(j.0, SeqCst);
             j.avisar(CABER);
             if let Some(s) = secao { *PEDIDO.lock().unwrap() = Some((app, Some(s))); }
