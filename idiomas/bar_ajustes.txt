@@ -1,3 +1,361 @@
 # Português | English | Español | Français | 简体中文 | 日本語 | Русский
 # A coluna do português é a que está no código. {0} e {1} são trocados por um nome ou número.
 
+# Janela de Ajustes (opcoes.rs)
+Geral | General | General | Général | 通用 | 一般 | Общие
+Iniciar | Start | Inicio | Démarrer | 开始 | スタート | Пуск
+Visual do iniciar | Start look | Aspecto de Inicio | Style Démarrer | 开始外观 | スタートの外観 | Вид «Пуска»
+Dock | Dock | Dock | Dock | 程序坞 | Dock | Dock
+Visual da dock | Dock look | Aspecto del Dock | Style du Dock | 程序坞外观 | Dockの外観 | Вид Dock
+Uso da dock | Dock behavior | Uso del Dock | Usage du Dock | 程序坞行为 | Dockの動作 | Работа Dock
+Barra | Bar | Barra | Barre | 顶栏 | バー | Панель
+Visual da barra | Bar look | Aspecto de la barra | Style de la barre | 顶栏外观 | バーの外観 | Вид панели
+Atalhos | Shortcuts | Atajos | Raccourcis | 快捷键 | ショートカット | Сочетания клавиш
+Área de trabalho | Desktop | Escritorio | Bureau | 桌面 | デスクトップ | Рабочий стол
+Módulos | Modules | Módulos | Modules | 模块 | モジュール | Модули
+Atualização | Update | Actualización | Mise à jour | 更新 | アップデート | Обновление
+Automática | Auto | Automática | Auto | 自动 | 自動 | Авто
+Preto | Black | Negro | Noir | 黑色 | 黒 | Чёрный
+Branco | White | Blanco | Blanc | 白色 | 白 | Белый
+Azul | Blue | Azul | Bleu | 蓝色 | 青 | Синий
+Roxo | Purple | Morado | Violet | 紫色 | 紫 | Фиолетовый
+Rosa | Pink | Rosa | Rose | 粉色 | ピンク | Розовый
+Laranja | Orange | Naranja | Orange | 橙色 | オレンジ | Оранжевый
+Verde | Green | Verde | Vert | 绿色 | 緑 | Зелёный
+Suave | Smooth | Suave | Douce | 柔和 | なめらか | Плавная
+Normal | Normal | Normal | Normale | 标准 | 標準 | Обычная
+Rápida | Fast | Rápida | Rapide | 快速 | 速い | Быстрая
+Relâmpago | Lightning | Relámpago | Éclair | 闪电 | 最速 | Молниеносная
+Auto | Auto | Auto | Auto | 自动 | 自動 | Авто
+Mac | Mac | Mac | Mac | Mac | Mac | Mac
+Compacta | Compact | Compacta | Compact | 紧凑 | コンパクト | Компактная
+Minimalista | Minimalist | Minimalista | Minimaliste | 极简 | ミニマル | Минимализм
+Transparente | Transparent | Transparente | Transparente | 透明 | 透明 | Прозрачная
+Preta (OLED) | Black (OLED) | Negra (OLED) | Noire (OLED) | 黑色（OLED） | 黒（OLED） | Чёрная (OLED)
+Padrão | Default | Predeterminado | Par défaut | 默认 | 標準 | По умолчанию
+Compacto | Compact | Compacto | Compact | 紧凑 | コンパクト | Компактный
+Grande | Large | Grande | Grand | 大 | 大 | Большой
+Só ícones | Icons only | Solo iconos | Icônes seules | 仅图标 | アイコンのみ | Только значки
+Aplicar | Apply | Aplicar | Appliquer | 应用 | 適用 | Применить
+Iniciar com o Windows | Start with Windows | Iniciar con Windows | Démarrer avec Windows | 随 Windows 启动 | Windowsの起動時に開く | Запускать вместе с Windows
+Aparência | Appearance | Apariencia | Apparence | 外观 | 外観 | Оформление
+Clara | Light | Clara | Clair | 浅色 | ライト | Светлое
+Escura | Dark | Oscura | Sombre | 深色 | ダーク | Тёмное
+Sumir em jogos e vídeos em tela cheia | Hide in full-screen games and videos | Ocultar en juegos y videos a pantalla completa | Masquer dans les jeux et vidéos en plein écran | 全屏游戏和视频时隐藏 | 全画面のゲームや動画では隠す | Скрывать в полноэкранных играх и видео
+Usar vidro líquido na interface | Use liquid glass in the interface | Usar vidrio líquido en la interfaz | Utiliser le verre liquide dans l'interface | 在界面中使用液态玻璃 | インターフェイスにリキッドグラスを使う | Использовать жидкое стекло в интерфейсе
+Cor por cima | Color overlay | Color superpuesto | Couleur superposée | 叠加颜色 | 重ねる色 | Цвет поверх
+Desfoque | Blur | Desenfoque | Flou | 模糊 | ぼかし | Размытие
+Refração | Refraction | Refracción | Réfraction | 折射 | 屈折 | Преломление
+Largura da borda | Edge width | Ancho del borde | Largeur du bord | 边缘宽度 | 縁の幅 | Ширина края
+Separação de cores | Color separation | Separación de colores | Séparation des couleurs | 色散 | 色の分離 | Разделение цветов
+Vidro de fábrica | Default glass | Vidrio original | Verre d'origine | 默认玻璃效果 | 初期設定のガラス | Стекло по умолчанию
+Restaurar | Restore | Restaurar | Rétablir | 恢复 | 元に戻す | Сбросить
+Onde o vidro aparece | Where the glass appears | Dónde aparece el vidrio | Où le verre apparaît | 玻璃效果显示位置 | ガラスを表示する場所 | Где показывать стекло
+Barra do topo | Top bar | Barra superior | Barre supérieure | 顶栏 | トップバー | Верхняя панель
+Painéis (som, rede, central de ações…) | Panels (sound, network, Control Center…) | Paneles (sonido, red, centro de control…) | Panneaux (son, réseau, centre de contrôle…) | 面板（声音、网络、控制中心…） | パネル（サウンド、ネットワーク、コントロールセンターなど） | Панели (звук, сеть, пункт управления…)
+Busca | Search | Búsqueda | Recherche | 搜索 | 検索 | Поиск
+Menu iniciar | Start menu | Menú Inicio | Menu Démarrer | 开始菜单 | スタートメニュー | Меню «Пуск»
+Prévias das janelas | Window previews | Vistas previas de ventanas | Aperçus des fenêtres | 窗口预览 | ウインドウのプレビュー | Миниатюры окон
+Levar para outro computador | Move to another computer | Llevar a otro ordenador | Transférer vers un autre ordinateur | 迁移到另一台电脑 | 別のパソコンに移す | Перенести на другой компьютер
+Ajustes, dock, iniciar e ícones | Settings, dock, start menu and icons | Ajustes, dock, inicio e iconos | Réglages, Dock, menu Démarrer et icônes | 设置、程序坞、开始菜单和图标 | 設定、Dock、スタート、アイコン | Настройки, Dock, «Пуск» и значки
+Importar… | Import… | Importar… | Importer… | 导入… | 読み込む… | Импорт…
+Salvar em arquivo… | Save to file… | Guardar en archivo… | Enregistrer dans un fichier… | 保存到文件… | ファイルに保存… | Сохранить в файл…
+Sobre | About | Acerca de | À propos | 关于 | 情報 | О программе
+Versão | Version | Versión | Version | 版本 | バージョン | Версия
+Pasta dos ajustes | Settings folder | Carpeta de ajustes | Dossier des réglages | 设置文件夹 | 設定フォルダー | Папка настроек
+Abrir | Open | Abrir | Ouvrir | 打开 | 開く | Открыть
+Usar no lugar do menu Iniciar do Windows | Use instead of the Windows Start menu | Usar en lugar del menú Inicio de Windows | Utiliser à la place du menu Démarrer de Windows | 代替 Windows 开始菜单 | Windowsのスタートメニューの代わりに使う | Использовать вместо меню «Пуск» Windows
+Posição | Position | Posición | Position | 位置 | 位置 | Положение
+Esquerda | Left | Izquierda | Gauche | 左侧 | 左 | Слева
+Centro | Center | Centro | Centre | 居中 | 中央 | По центру
+Direita | Right | Derecha | Droite | 右侧 | 右 | Справа
+Meio da tela | Middle of screen | Medio de la pantalla | Milieu de l'écran | 屏幕中央 | 画面の中央 | Середина экрана
+Conteúdo | Content | Contenido | Contenu | 内容 | 内容 | Содержимое
+Abrir mostrando | Open showing | Abrir mostrando | Afficher à l'ouverture | 打开时显示 | 開いたときの表示 | При открытии показывать
+Fixados | Pinned | Fijados | Épinglées | 已固定 | ピン留め | Закреплённые
+Todos | All | Todos | Tous | 全部 | すべて | Все
+Todos os aplicativos | All apps | Todas las aplicaciones | Toutes les applications | 所有应用 | すべてのアプリ | Все приложения
+Grade | Grid | Cuadrícula | Grille | 网格 | グリッド | Сетка
+Por letra | By letter | Por letra | Par lettre | 按字母 | 文字順 | По буквам
+Lista | List | Lista | Liste | 列表 | リスト | Список
+Arquivos recentes | Recent files | Archivos recientes | Fichiers récents | 最近的文件 | 最近使ったファイル | Недавние файлы
+Quantos arquivos | How many files | Cuántos archivos | Nombre de fichiers | 文件数量 | ファイルの数 | Сколько файлов
+Rodapé | Footer | Pie | Pied de page | 底部 | フッター | Нижняя строка
+Sua conta | Your account | Tu cuenta | Votre compte | 您的账户 | アカウント | Ваша учётная запись
+Pasta pessoal | Home folder | Carpeta personal | Dossier personnel | 个人文件夹 | ホームフォルダー | Личная папка
+Documentos | Documents | Documentos | Documents | 文档 | ドキュメント | Документы
+Downloads | Downloads | Descargas | Téléchargements | 下载 | ダウンロード | Загрузки
+Configurações do Windows | Windows Settings | Configuración de Windows | Paramètres Windows | Windows 设置 | Windowsの設定 | Параметры Windows
+Energia | Power | Energía | Alimentation | 电源 | 電源 | Питание
+Restaurar padrão do iniciar | Restore Start Defaults | Restaurar valores de Inicio | Rétablir le menu Démarrer par défaut | 恢复开始菜单默认设置 | スタートの設定を初期化 | Сбросить настройки «Пуска»
+Modelos prontos | Presets | Modelos | Modèles | 预设 | プリセット | Готовые стили
+Ver como ficou | See the result | Ver el resultado | Voir le résultat | 查看效果 | 仕上がりを見る | Посмотреть результат
+Abrir o iniciar | Open Start | Abrir Inicio | Ouvrir Démarrer | 打开开始菜单 | スタートを開く | Открыть «Пуск»
+Tamanho | Size | Tamaño | Taille | 大小 | サイズ | Размер
+Apps por linha | Apps per row | Apps por fila | Apps par ligne | 每行应用数 | 1行のアプリ数 | Приложений в ряду
+Altura | Height | Altura | Hauteur | 高度 | 高さ | Высота
+Tamanho dos ícones | Icon size | Tamaño de los iconos | Taille des icônes | 图标大小 | アイコンのサイズ | Размер значков
+Espaço entre apps | Space between apps | Espacio entre apps | Espace entre les apps | 应用间距 | アプリの間隔 | Расстояние между приложениями
+Mostrar nomes | Show names | Mostrar nombres | Afficher les noms | 显示名称 | 名前を表示 | Показывать названия
+Tamanho dos nomes | Name size | Tamaño de los nombres | Taille des noms | 名称大小 | 名前のサイズ | Размер названий
+Fundo | Background | Fondo | Arrière-plan | 背景 | 背景 | Фон
+Cor | Color | Color | Couleur | 颜色 | 色 | Цвет
+Opacidade (sem o vidro) | Opacity (without glass) | Opacidad (sin el vidrio) | Opacité (sans le verre) | 不透明度（无玻璃效果时） | 不透明度（ガラスなし） | Непрозрачность (без стекла)
+Cantos arredondados | Rounded corners | Esquinas redondeadas | Coins arrondis | 圆角 | 角の丸み | Скругление углов
+Animação | Animation | Animación | Animation | 动画 | アニメーション | Анимация
+Ao abrir | When opening | Al abrir | À l'ouverture | 打开时 | 開くとき | При открытии
+Sem | None | Sin | Sans | 无 | なし | Нет
+Tamanho e posição | Size and position | Tamaño y posición | Taille et position | 大小和位置 | サイズと位置 | Размер и положение
+Espaço entre ícones | Space between icons | Espacio entre iconos | Espace entre les icônes | 图标间距 | アイコンの間隔 | Расстояние между значками
+Espessura | Thickness | Grosor | Épaisseur | 厚度 | 厚さ | Толщина
+Espaço nas pontas | Space at the ends | Espacio en los extremos | Espace aux extrémités | 两端间距 | 両端の余白 | Отступы по краям
+Distância da borda | Distance from the edge | Distancia del borde | Distance du bord | 与屏幕边缘的距离 | 画面の端からの距離 | Расстояние от края
+Cantos | Corners | Esquinas | Coins | 圆角 | 角 | Углы
+Ampliação | Magnification | Ampliación | Agrandissement | 放大 | 拡大 | Увеличение
+Intensidade | Strength | Intensidad | Intensité | 强度 | 強さ | Сила
+Alcance | Reach | Alcance | Portée | 范围 | 範囲 | Охват
+Opacidade | Opacity | Opacidad | Opacité | 不透明度 | 不透明度 | Непрозрачность
+Desfoque (vidro) | Blur (glass) | Desenfoque (vidrio) | Flou (verre) | 模糊（玻璃） | ぼかし（ガラス） | Размытие (стекло)
+Contorno | Outline | Contorno | Contour | 边框 | 輪郭 | Контур
+Indicador de app aberto | Open app indicator | Indicador de app abierta | Indicateur d'app ouverte | 已打开应用指示器 | 起動中のアプリの印 | Индикатор открытых приложений
+Estilo | Style | Estilo | Style | 样式 | スタイル | Стиль
+Ponto | Dot | Punto | Point | 圆点 | 点 | Точка
+Traço | Line | Línea | Trait | 线条 | 線 | Черта
+Um por janela | One per window | Uno por ventana | Un par fenêtre | 每个窗口一个 | ウインドウごとに1つ | По одному на окно
+Nenhum | None | Ninguno | Aucun | 无 | なし | Нет
+Ícones | Icons | Iconos | Icônes | 图标 | アイコン | Значки
+Usar o pack de ícones personalizado | Use the custom icon pack | Usar el paquete de iconos personalizado | Utiliser le pack d'icônes personnalisé | 使用自定义图标包 | カスタムアイコンパックを使う | Использовать набор значков MacBar
+Ícone de cada programa | Icon for each app | Icono de cada programa | Icône de chaque application | 每个应用的图标 | アプリごとのアイコン | Значок каждой программы
+Ícones dos programas… | App Icons… | Iconos de los programas… | Icônes des applications… | 应用图标… | アプリのアイコン… | Значки программ…
+Fundo padronizado atrás dos ícones | Uniform background behind icons | Fondo uniforme detrás de los iconos | Fond uniforme derrière les icônes | 图标使用统一背景 | アイコンの背景をそろえる | Одинаковый фон за значками
+Apagar ícones de apps fechados | Dim icons of closed apps | Atenuar iconos de apps cerradas | Estomper les icônes des apps fermées | 调暗未打开应用的图标 | 閉じているアプリのアイコンを暗くする | Затемнять значки закрытых приложений
+Pastas na dock | Folders in the dock | Carpetas en el Dock | Dossiers dans le Dock | 程序坞中的文件夹 | Dock内のフォルダー | Папки в Dock
+Adicionar Pasta… | Add Folder… | Añadir carpeta… | Ajouter un dossier… | 添加文件夹… | フォルダーを追加… | Добавить папку…
+Tirar | Remove | Quitar | Retirer | 移除 | 取り除く | Убрать
+Itens | Items | Elementos | Éléments | 项目 | 項目 | Элементы
+Botão Iniciar | Start button | Botón Inicio | Bouton Démarrer | 开始按钮 | スタートボタン | Кнопка «Пуск»
+Lixeira | Recycle Bin | Papelera | Corbeille | 回收站 | ごみ箱 | Корзина
+Apps abertos que não estão fixados | Open apps that aren't pinned | Apps abiertas que no están fijadas | Apps ouvertes non épinglées | 未固定的已打开应用 | ピン留めしていない起動中のアプリ | Открытые незакреплённые приложения
+Divisórias | Dividers | Separadores | Séparateurs | 分隔线 | 区切り線 | Разделители
+Nome ao passar o mouse | Name on hover | Nombre al pasar el ratón | Nom au survol | 鼠标悬停时显示名称 | マウスを重ねると名前を表示 | Название при наведении
+Número de avisos no ícone | Notification count on the icon | Número de avisos en el icono | Nombre de notifications sur l'icône | 图标上的通知数量 | アイコンに通知数を表示 | Число уведомлений на значке
+Dock também nos outros monitores | Dock on the other displays too | Dock también en los otros monitores | Dock aussi sur les autres écrans | 在其他显示器上也显示程序坞 | 他のディスプレイにもDockを表示 | Dock и на других мониторах
+Prévia das janelas | Window previews | Vista previa de ventanas | Aperçu des fenêtres | 窗口预览 | ウインドウのプレビュー | Миниатюры окон
+Mostrar ao parar o mouse em um app aberto | Show when hovering an open app | Mostrar al detener el ratón en una app abierta | Afficher au survol d'une app ouverte | 鼠标停在已打开的应用上时显示 | 起動中のアプリにマウスを重ねると表示 | Показывать при наведении на открытое приложение
+Espera para mostrar | Delay before showing | Espera para mostrar | Délai avant affichage | 显示延迟 | 表示までの時間 | Задержка показа
+Ampliar ao parar o mouse em uma tela | Enlarge when hovering a preview | Ampliar al detener el ratón en una vista | Agrandir au survol d'un aperçu | 鼠标停在预览上时放大 | プレビューにマウスを重ねると拡大 | Увеличивать при наведении на миниатюру
+Espera para ampliar | Delay before enlarging | Espera para ampliar | Délai avant agrandissement | 放大延迟 | 拡大までの時間 | Задержка увеличения
+Animação das janelas | Window animation | Animación de ventanas | Animation des fenêtres | 窗口动画 | ウインドウのアニメーション | Анимация окон
+Efeito gênio | Genie effect | Efecto genio | Effet génie | 神奇效果 | ジニーエフェクト | Эффект джинна
+Velocidade | Speed | Velocidad | Vitesse | 速度 | 速さ | Скорость
+Abrir e restaurar | Open and restore | Abrir y restaurar | Ouvrir et restaurer | 打开和还原 | 開く/復元 | Открытие и восстановление
+Minimizar | Minimize | Minimizar | Réduire | 最小化 | 最小化 | Свернуть
+Fechar | Close | Cerrar | Fermer | 关闭 | 閉じる | Закрыть
+Esconder | Hide | Ocultar | Masquer | 隐藏 | 隠す | Скрытие
+Quando | When | Cuándo | Quand | 时机 | タイミング | Когда
+Se encostar | If touched | Si la tocan | Si recouvert | 被窗口遮挡时 | 重なったとき | При касании окна
+Sempre | Always | Siempre | Toujours | 始终 | 常に | Всегда
+Nunca | Never | Nunca | Jamais | 从不 | しない | Никогда
+Aparecer junto com o menu Iniciar | Appear with the Start menu | Aparecer junto con el menú Inicio | Apparaître avec le menu Démarrer | 随开始菜单一起显示 | スタートメニューと一緒に表示 | Появляться вместе с меню «Пуск»
+Espera para esconder | Delay before hiding | Espera para ocultar | Délai avant masquage | 隐藏延迟 | 隠すまでの時間 | Задержка скрытия
+Duração do movimento | Movement duration | Duración del movimiento | Durée du mouvement | 移动时长 | 動きの長さ | Длительность движения
+Cliques | Clicks | Clics | Clics | 点击 | クリック | Щелчки
+Clicar no app em uso | Click the active app | Clic en la app en uso | Clic sur l'app active | 点击当前应用 | 使用中のアプリをクリック | Щелчок по активному приложению
+Minimiza | Minimizes | Minimiza | Réduit | 最小化 | 最小化 | Сворачивает
+Alterna janelas | Switches windows | Alterna ventanas | Change de fenêtre | 切换窗口 | ウインドウを切り替え | Переключает окна
+Nada | Nothing | Nada | Rien | 无操作 | 何もしない | Ничего
+Botão do meio abre nova janela | Middle click opens a new window | El botón central abre una ventana nueva | Le clic central ouvre une nouvelle fenêtre | 中键打开新窗口 | 中クリックで新規ウインドウ | Средняя кнопка открывает новое окно
+Ícone pula ao abrir | Icon bounces when opening | El icono salta al abrir | L'icône rebondit à l'ouverture | 打开时图标弹跳 | 開くときにアイコンが弾む | Значок подпрыгивает при открытии
+Travar ordem dos ícones | Lock icon order | Bloquear orden de los iconos | Verrouiller l'ordre des icônes | 锁定图标顺序 | アイコンの並びをロック | Закрепить порядок значков
+Restaurar padrão da dock | Restore Dock Defaults | Restaurar valores del Dock | Rétablir le Dock par défaut | 恢复程序坞默认设置 | Dockの設定を初期化 | Сбросить настройки Dock
+Recolher a barra (protege telas OLED) | Hide the bar (protects OLED screens) | Ocultar la barra (protege pantallas OLED) | Masquer la barre (protège les écrans OLED) | 收起顶栏（保护 OLED 屏幕） | バーを隠す（OLED画面を保護） | Скрывать панель (бережёт OLED-экраны)
+Juntar com os menus do Photoshop | Merge with Photoshop menus | Unir con los menús de Photoshop | Fusionner avec les menus de Photoshop | 与 Photoshop 菜单合并 | Photoshopのメニューとまとめる | Объединять с меню Photoshop
+Lado esquerdo | Left side | Lado izquierdo | Côté gauche | 左侧 | 左側 | Левая сторона
+Botão do Windows | Windows button | Botón de Windows | Bouton Windows | Windows 按钮 | Windowsボタン | Кнопка Windows
+Nome do app em uso | Name of the active app | Nombre de la app en uso | Nom de l'app active | 当前应用名称 | 使用中のアプリの名前 | Название активного приложения
+Menu Editar | Edit menu | Menú Edición | Menu Édition | “编辑”菜单 | 「編集」メニュー | Меню «Правка»
+Menu Ir | Go menu | Menú Ir | Menu Aller | “前往”菜单 | 「移動」メニュー | Меню «Переход»
+Menu Janela | Window menu | Menú Ventana | Menu Fenêtre | “窗口”菜单 | ウインドウメニュー | Меню «Окно»
+Relógio | Clock | Reloj | Horloge | 时钟 | 時計 | Часы
+Data | Date | Fecha | Date | 日期 | 日付 | Дата
+Completa | Full | Completa | Complète | 完整 | 完全 | Полная
+Curta | Short | Corta | Courte | 简短 | 短い | Краткая
+Nenhuma | None | Ninguna | Aucune | 无 | なし | Нет
+Formato de 12 horas | 12-hour format | Formato de 12 horas | Format 12 heures | 12 小时制 | 12時間表示 | 12-часовой формат
+Segundos | Seconds | Segundos | Secondes | 秒 | 秒 | Секунды
+Tocando agora | Now playing | Reproduciendo ahora | À l'écoute | 正在播放 | 再生中 | Сейчас играет
+Controles de música | Music controls | Controles de música | Commandes de musique | 音乐控制 | 音楽の操作 | Управление музыкой
+Abrir o painel ao passar o mouse | Open the panel on hover | Abrir el panel al pasar el ratón | Ouvrir le panneau au survol | 鼠标悬停时打开面板 | マウスを重ねるとパネルを開く | Открывать панель при наведении
+Título da música | Song title | Título de la canción | Titre du morceau | 歌曲标题 | 曲のタイトル | Название песни
+Máximo de letras | Maximum letters | Máximo de letras | Nombre maximal de lettres | 最多字数 | 最大文字数 | Максимум букв
+Também na ilha | Also in the island | También en la isla | Aussi dans l'îlot | 灵动岛的其他内容 | アイランドのその他の表示 | Также на островке
+Avisos de volume, bateria e fones | Volume, battery and headphone alerts | Avisos de volumen, batería y auriculares | Alertes de volume, de batterie et de casque | 音量、电池和耳机提醒 | 音量、バッテリー、ヘッドホンの通知 | Уведомления о громкости, заряде и наушниках
+Programa que usa o microfone | App using the microphone | Aplicación que usa el micrófono | Application qui utilise le micro | 正在使用麦克风的应用 | マイクを使用中のアプリ | Приложение, использующее микрофон
+Lado direito | Right side | Lado derecho | Côté droit | 右侧 | 右側 | Правая сторона
+Ícones da bandeja | Tray icons | Iconos de la bandeja | Icônes de la zone de notification | 托盘图标 | トレイアイコン | Значки в трее
+Bateria | Battery | Batería | Batterie | 电池 | バッテリー | Аккумулятор
+Volume | Volume | Volumen | Volume | 音量 | 音量 | Громкость
+Bluetooth | Bluetooth | Bluetooth | Bluetooth | 蓝牙 | Bluetooth | Bluetooth
+Rede | Network | Red | Réseau | 网络 | ネットワーク | Сеть
+Central de ações | Control Center | Centro de control | Centre de contrôle | 控制中心 | コントロールセンター | Пункт управления
+Cenários na central de ações | Scenes in Control Center | Escenas en el centro de control | Scènes dans le centre de contrôle | 在控制中心显示场景 | コントロールセンターにシーンを表示 | Сцены в пункте управления
+Restaurar padrão da barra | Restore Bar Defaults | Restaurar valores de la barra | Rétablir la barre par défaut | 恢复顶栏默认设置 | バーの設定を初期化 | Сбросить настройки панели
+Tamanho dos ícones e textos | Icon and text size | Tamaño de iconos y textos | Taille des icônes et textes | 图标和文字大小 | アイコンと文字のサイズ | Размер значков и текста
+Espaço entre itens | Space between items | Espacio entre elementos | Espace entre les éléments | 项目间距 | 項目の間隔 | Расстояние между элементами
+Linha embaixo | Line below | Línea inferior | Ligne en dessous | 底部线条 | 下の線 | Линия снизу
+Textos e ícones | Text and icons | Textos e iconos | Textes et icônes | 文字和图标 | 文字とアイコン | Текст и значки
+Usar no lugar da área de trabalho do Windows | Use instead of the Windows desktop | Usar en lugar del escritorio de Windows | Utiliser à la place du bureau Windows | 代替 Windows 桌面 | Windows のデスクトップの代わりに使う | Использовать вместо рабочего стола Windows
+Manter o Explorer do Windows fechado | Keep Windows Explorer closed | Mantener cerrado el Explorador de Windows | Garder l'Explorateur Windows fermé | 保持 Windows 资源管理器关闭 | Windowsのエクスプローラーを閉じたままにする | Держать Проводник Windows закрытым
+Mostrar os avisos dos programas na tela | Show app notifications on screen | Mostrar los avisos de los programas en pantalla | Afficher les notifications des applications à l'écran | 在屏幕上显示应用通知 | アプリの通知を画面に表示 | Показывать уведомления программ на экране
+Idioma | Language | Idioma | Langue | 语言 | 言語 | Язык
+O do Windows | Same as Windows | El de Windows | Celle de Windows | 跟随 Windows | Windowsと同じ | Как в Windows
+Abrir com o MacDesk | Open with MacDesk | Abrir con MacDesk | Ouvrir avec MacDesk | 随 MacDesk 打开 | MacDeskと一緒に開く | Открывать вместе с MacDesk
+Janelas | Windows | Ventanas | Fenêtres | 窗口 | ウインドウ | Окна
+Mudar o volume, sobre o ícone dele | Change the volume, over its icon | Cambiar el volumen, sobre su icono | Changer le volume, sur son icône | 在音量图标上调节音量 | 音量アイコンの上で音量を変更 | Громкость, над её значком
+Roda do mouse | Mouse wheel | Rueda del ratón | Molette | 鼠标滚轮 | ホイール | Колесо мыши
+Mudar o mês do calendário | Change the calendar month | Cambiar el mes del calendario | Changer le mois du calendrier | 切换日历月份 | カレンダーの月を変更 | Сменить месяц в календаре
+Ver o menu da barra ou da dock | See the bar or dock menu | Ver el menú de la barra o del dock | Voir le menu de la barre ou du Dock | 查看顶栏或程序坞菜单 | バーやDockのメニューを表示 | Меню панели или Dock
+Botão direito | Right button | Botón derecho | Bouton droit | 鼠标右键 | 右ボタン | Правая кнопка
+Abrir outra janela do programa, na dock | Open another window of the app, in the dock | Abrir otra ventana del programa, en el dock | Ouvrir une autre fenêtre de l'application, dans le Dock | 在程序坞中为应用打开新窗口 | Dockでアプリの別ウィンドウを開く | Ещё одно окно программы, в Dock
+Botão do meio | Middle button | Botón central | Bouton central | 鼠标中键 | 中ボタン | Средняя кнопка
+Em qualquer lugar | Anywhere | En cualquier lugar | Partout | 任意位置 | どこでも | Везде
+Abrir o menu iniciar | Open the start menu | Abrir el menú Inicio | Ouvrir le menu Démarrer | 打开开始菜单 | スタートメニューを開く | Открыть меню «Пуск»
+Windows ou Ctrl+Esc | Windows or Ctrl+Esc | Windows o Ctrl+Esc | Windows ou Ctrl+Échap | Windows 或 Ctrl+Esc | Windows または Ctrl+Esc | Windows или Ctrl+Esc
+Atalho da busca | Search shortcut | Atajo de búsqueda | Raccourci de recherche | 搜索快捷键 | 検索のショートカット | Сочетание для поиска
+Atalho do Mission Control | Mission Control shortcut | Atajo de Mission Control | Raccourci de Mission Control | 调度中心快捷键 | Mission Controlのショートカット | Сочетание для Mission Control
+Mostrar ou esconder a barra do Windows | Show or hide the Windows taskbar | Mostrar u ocultar la barra de Windows | Afficher ou masquer la barre des tâches Windows | 显示或隐藏 Windows 任务栏 | Windowsのタスクバーを表示／非表示 | Показать или скрыть панель задач Windows
+Com o Explorer fechado | With Explorer closed | Con el Explorador cerrado | Avec l'Explorateur fermé | 资源管理器关闭时 | エクスプローラーを閉じているとき | Когда Проводник закрыт
+Trocar de janela | Switch windows | Cambiar de ventana | Changer de fenêtre | 切换窗口 | ウインドウを切り替える | Переключить окно
+Fechar a janela marcada no Alt+Tab | Close the window selected in Alt+Tab | Cerrar la ventana marcada en Alt+Tab | Fermer la fenêtre sélectionnée dans Alt+Tab | 关闭在 Alt+Tab 中选中的窗口 | Alt+Tabで選んだウインドウを閉じる | Закрыть окно, выбранное в Alt+Tab
+Q, W ou Delete | Q, W or Delete | Q, W o Supr | Q, W ou Suppr | Q、W 或 Delete | Q、W または Delete | Q, W или Delete
+Abrir o MacFiles | Open MacFiles | Abrir MacFiles | Ouvrir MacFiles | 打开 MacFiles | MacFilesを開く | Открыть MacFiles
+Mostrar a área de trabalho | Show the desktop | Mostrar el escritorio | Afficher le bureau | 显示桌面 | デスクトップを表示 | Показать рабочий стол
+Minimizar tudo e trazer de volta | Minimize everything and bring it back | Minimizar todo y restaurarlo | Tout réduire et tout restaurer | 全部最小化和还原 | すべて最小化/元に戻す | Свернуть всё и вернуть обратно
+Win+M e Win+Shift+M | Win+M and Win+Shift+M | Win+M y Win+Mayús+M | Win+M et Win+Maj+M | Win+M 和 Win+Shift+M | Win+M と Win+Shift+M | Win+M и Win+Shift+M
+Encaixar a janela na tela | Snap the window | Acoplar la ventana a la pantalla | Ancrer la fenêtre à l'écran | 贴靠窗口 | ウインドウをスナップ | Прикрепить окно к краю экрана
+Win+Setas | Win+Arrows | Win+Flechas | Win+Flèches | Win+方向键 | Win+方向キー | Win+Стрелки
+Levar a janela para a outra tela | Move the window to the other display | Llevar la ventana a la otra pantalla | Déplacer la fenêtre vers l'autre écran | 将窗口移到另一个显示器 | ウインドウを別のディスプレイに移動 | Перенести окно на другой экран
+Win+Shift+← e → | Win+Shift+← and → | Win+Mayús+← y → | Win+Maj+← et → | Win+Shift+← 和 → | Win+Shift+← と → | Win+Shift+← и →
+Colar algo copiado antes | Paste something copied earlier | Pegar algo copiado antes | Coller un élément copié auparavant | 粘贴之前复制的内容 | 以前コピーしたものを貼り付け | Вставить скопированное ранее
+Emojis e símbolos | Emoji & symbols | Emojis y símbolos | Emojis et symboles | 表情与符号 | 絵文字と記号 | Эмодзи и символы
+Ferramentas do sistema | System tools | Herramientas del sistema | Outils système | 系统工具 | システムツール | Системные инструменты
+Buscar | Search | Buscar | Rechercher | 搜索 | 検索 | Поиск
+Avisos e calendário | Notifications and calendar | Avisos y calendario | Notifications et calendrier | 通知和日历 | 通知とカレンダー | Уведомления и календарь
+Abrir um programa da dock | Open an app from the dock | Abrir un programa del Dock | Ouvrir une application du Dock | 打开程序坞中的应用 | Dockのアプリを開く | Открыть программу из Dock
+Win+1 a Win+9 | Win+1 to Win+9 | Win+1 a Win+9 | Win+1 à Win+9 | Win+1 至 Win+9 | Win+1 ～ Win+9 | Win+1 – Win+9
+Capturar um pedaço da tela | Capture part of the screen | Capturar una parte de la pantalla | Capturer une partie de l'écran | 截取部分屏幕 | 画面の一部を撮影 | Снимок части экрана
+Win+Shift+S | Win+Shift+S | Win+Mayús+S | Win+Maj+S | Win+Shift+S | Win+Shift+S | Win+Shift+S
+Com o Explorer aberto, quem cuida destes é o Windows. | While Explorer is open, Windows handles these. | Con el Explorador abierto, de estos se encarga Windows. | Quand l'Explorateur est ouvert, c'est Windows qui gère ces raccourcis. | 资源管理器打开时，这些快捷键由 Windows 处理。 | エクスプローラーが開いている間は、Windowsがこれらを処理します。 | Когда Проводник открыт, этими сочетаниями управляет Windows.
+Na busca | In search | En la búsqueda | Dans la recherche | 搜索中 | 検索で | В поиске
+Escolher um resultado | Choose a result | Elegir un resultado | Choisir un résultat | 选择结果 | 結果を選ぶ | Выбрать результат
+↑ e ↓ | ↑ and ↓ | ↑ y ↓ | ↑ et ↓ | ↑ 和 ↓ | ↑ と ↓ | ↑ и ↓
+Abrir o escolhido | Open the selected item | Abrir el elegido | Ouvrir l'élément choisi | 打开所选项 | 選んだ項目を開く | Открыть выбранное
+Mostrar o arquivo na pasta | Show the file in its folder | Mostrar el archivo en su carpeta | Afficher le fichier dans son dossier | 在文件夹中显示文件 | ファイルをフォルダーで表示 | Показать файл в папке
+Ver mais opções | See more options | Ver más opciones | Voir plus d'options | 查看更多选项 | その他のオプションを表示 | Другие действия
+Menu | Menu | Menú | Menu | 菜单键 | メニューキー | Меню
+Limpar o texto ou fechar | Clear the text or close | Borrar el texto o cerrar | Effacer le texte ou fermer | 清除文字或关闭 | 文字を消す／閉じる | Очистить текст или закрыть
+No menu iniciar | In the Start menu | En el menú Inicio | Dans le menu Démarrer | 在开始菜单中 | スタートメニュー | В меню «Пуск»
+Escolher um programa | Choose an app | Elegir un programa | Choisir une application | 选择应用 | アプリを選ぶ | Выбрать программу
+Setas | Arrows | Flechas | Flèches | 方向键 | 方向キー | Стрелки
+Trocar entre fixados e todos | Switch between pinned and all | Cambiar entre fijados y todos | Basculer entre épinglées et toutes | 在已固定和全部之间切换 | ピン留めとすべてを切り替え | Переключить закреплённые и все
+Voltar ou fechar | Go back or close | Volver o cerrar | Revenir ou fermer | 返回或关闭 | 戻る／閉じる | Назад или закрыть
+No Mission Control | In Mission Control | En Mission Control | Dans Mission Control | 调度中心中 | Mission Controlで | В Mission Control
+Escolher uma janela | Choose a window | Elegir una ventana | Choisir une fenêtre | 选择窗口 | ウィンドウを選ぶ | Выбрать окно
+Setas ou Tab | Arrows or Tab | Flechas o Tab | Flèches ou Tab | 方向键或 Tab | 方向キーまたは Tab | Стрелки или Tab
+Ir para a janela escolhida | Go to the selected window | Ir a la ventana elegida | Aller à la fenêtre choisie | 转到所选窗口 | 選んだウィンドウへ移動 | Перейти к выбранному окну
+Enter ou Espaço | Enter or Space | Intro o Espacio | Entrée ou Espace | Enter 或空格键 | Enter またはスペース | Enter или Пробел
+Fechar uma janela | Close a window | Cerrar una ventana | Fermer une fenêtre | 关闭某个窗口 | ウィンドウを1つ閉じる | Закрыть одно окно
+Voltar sem escolher | Go back without choosing | Volver sin elegir | Revenir sans choisir | 不选择直接返回 | 選ばずに戻る | Вернуться без выбора
+Com o mouse | With the mouse | Con el ratón | Avec la souris | 使用鼠标 | マウスで | Мышью
+Nos ajustes | In settings | En los ajustes | Dans les réglages | 设置中 | 設定で | В настройках
+Buscar opção | Search settings | Buscar opción | Rechercher un réglage | 搜索选项 | 設定を検索 | Поиск настроек
+{0}: {1} | {0}: {1} | {0}: {1} | {0} : {1} | {0}：{1} | {0}：{1} | {0}: {1}
+Não deu para importar: {0} | Could not import: {0} | No se pudo importar: {0} | Impossible d'importer : {0} | 无法导入：{0} | 読み込めませんでした: {0} | Не удалось импортировать: {0}
+Trocar os ajustes, a dock e o iniciar pelos do arquivo? Programas que não estão aqui e ficam de fora: {0}. | Replace the settings, dock and Start with those in the file? Apps not on this computer that will be left out: {0}. | ¿Reemplazar los ajustes, el Dock e Inicio por los del archivo? Programas que no están aquí y quedan fuera: {0}. | Remplacer les réglages, le Dock et Démarrer par ceux du fichier ? Applications absentes de cet ordinateur et ignorées : {0}. | 用文件中的内容替换设置、程序坞和开始菜单？此电脑上没有而将被忽略的应用：{0}。 | 設定、Dock、スタートをファイルの内容に置き換えますか？このパソコンにないため除外されるアプリ：{0}。 | Заменить настройки, Dock и «Пуск» данными из файла? Программ, которых здесь нет и которые будут пропущены: {0}.
+Trocar os ajustes, a dock e o iniciar pelos do arquivo? | Replace the settings, dock and Start with those in the file? | ¿Reemplazar los ajustes, el Dock e Inicio por los del archivo? | Remplacer les réglages, le Dock et Démarrer par ceux du fichier ? | 用文件中的内容替换设置、程序坞和开始菜单？ | 設定、Dock、スタートをファイルの内容に置き換えますか？ | Заменить настройки, Dock и «Пуск» данными из файла?
+Trocar | Replace | Reemplazar | Remplacer | 替换 | 置き換える | Заменить
+Cancelar | Cancel | Cancelar | Annuler | 取消 | キャンセル | Отмена
+Pronto. Os de antes ficaram na pasta antes-de-importar. | Done. The previous ones are in the antes-de-importar folder. | Listo. Los anteriores quedaron en la carpeta antes-de-importar. | Terminé. Les précédents sont dans le dossier antes-de-importar. | 完成。之前的设置保存在 antes-de-importar 文件夹中。 | 完了しました。以前の設定は antes-de-importar フォルダーにあります。 | Готово. Прежние настройки — в папке antes-de-importar.
+Voltar a dock ao padrão? | Restore the dock to its defaults? | ¿Restaurar los valores del Dock? | Rétablir le Dock par défaut ? | 将程序坞恢复为默认设置？ | Dockを初期設定に戻しますか？ | Сбросить настройки Dock?
+Voltar a barra ao padrão? | Restore the bar to its defaults? | ¿Restaurar los valores de la barra? | Rétablir la barre par défaut ? | 将顶栏恢复为默认设置？ | バーを初期設定に戻しますか？ | Сбросить настройки панели?
+Voltar o iniciar ao padrão? | Restore Start to its defaults? | ¿Restaurar los valores de Inicio? | Rétablir le menu Démarrer par défaut ? | 将开始菜单恢复为默认设置？ | スタートを初期設定に戻しますか？ | Сбросить настройки «Пуска»?
+Escolha uma pasta para a dock | Choose a folder for the dock | Elige una carpeta para el dock | Choisissez un dossier pour le Dock | 选择要放入程序坞的文件夹 | Dockに追加するフォルダーを選択 | Выберите папку для Dock
+Adicionar | Add | Añadir | Ajouter | 添加 | 追加 | Добавить
+Importar ajustes | Import settings | Importar ajustes | Importer des réglages | 导入设置 | 設定を読み込む | Импорт настроек
+Importar | Import | Importar | Importer | 导入 | 読み込む | Импортировать
+Ajustes do MacBar (*.macbar) | MacBar settings (*.macbar) | Ajustes de MacBar (*.macbar) | Réglages MacBar (*.macbar) | MacBar 设置 (*.macbar) | MacBarの設定 (*.macbar) | Настройки MacBar (*.macbar)
+Salvar ajustes | Save settings | Guardar ajustes | Enregistrer les réglages | 保存设置 | 設定を保存 | Сохранить настройки
+Salvo em {0} | Saved to {0} | Guardado en {0} | Enregistré dans {0} | 已保存到 {0} | {0} に保存しました | Сохранено в {0}
+Não deu para salvar: {0} | Could not save: {0} | No se pudo guardar: {0} | Impossible d'enregistrer : {0} | 无法保存：{0} | 保存できませんでした: {0} | Не удалось сохранить: {0}
+Junte com Ctrl, Alt ou Win | Combine with Ctrl, Alt or Win | Combina con Ctrl, Alt o Win | À combiner avec Ctrl, Alt ou Win | 请与 Ctrl、Alt 或 Win 组合 | Ctrl、Alt、Winと組み合わせてください | Добавьте Ctrl, Alt или Win
+{0} já está em uso. Tente outro | {0} is already in use. Try another | {0} ya está en uso. Prueba otro | {0} est déjà utilisé. Essayez-en un autre | {0} 已被占用，请换一个 | {0} は使用中です。別のものをお試しください | {0} уже занято. Выберите другое
+{0} ms | {0} ms | {0} ms | {0} ms | {0} ms | {0} ms | {0} мс
+Aperte o atalho… | Press the shortcut… | Pulsa el atajo… | Appuyez sur le raccourci… | 请按下快捷键… | ショートカットを押してください… | Нажмите сочетание…
+Nenhuma opção encontrada | No settings found | No se encontró ninguna opción | Aucun réglage trouvé | 未找到选项 | 設定が見つかりません | Ничего не найдено
+Resultados | Results | Resultados | Résultats | 结果 | 結果 | Результаты
+Limpar | Clear | Borrar | Effacer | 清除 | 消去 | Очистить
+
+# Ícones dos programas (trocar.rs)
+Todas as categorias | All categories | Todas las categorías | Toutes les catégories | 所有类别 | すべてのカテゴリ | Все категории
+Outros | Other | Otros | Autres | 其他 | その他 | Другое
+Imagem escolhida por você | Image you chose | Imagen elegida por ti | Image choisie par vous | 您选择的图片 | 選択した画像 | Выбранная вами картинка
+Ícone original, escolhido por você | Original icon, chosen by you | Icono original, elegido por ti | Icône d'origine, choisie par vous | 原始图标，由您选择 | 元のアイコン（自分で選択） | Исходный значок, выбран вами
+Escolhido por você: {0} | Chosen by you: {0} | Elegido por ti: {0} | Choisie par vous : {0} | 由您选择：{0} | 自分で選択：{0} | Выбран вами: {0}
+Sem ícone na coleção | No icon in the collection | Sin icono en la colección | Aucune icône dans la collection | 图标库中没有图标 | コレクションにアイコンなし | Нет значка в коллекции
+Ícone original | Original icon | Icono original | Icône d'origine | 原始图标 | 元のアイコン | Исходный значок
+Automático: {0} | Automatic: {0} | Automático: {0} | Automatique : {0} | 自动：{0} | 自動：{0} | Автоматически: {0}
+Ícones dos programas | App icons | Iconos de los programas | Icônes des applications | 应用图标 | アプリのアイコン | Значки программ
+Sugestões | Suggestions | Sugerencias | Suggestions | 建议 | 候補 | Предложения
+Não deu para usar este ícone: {0} | Couldn't use this icon: {0} | No se pudo usar este icono: {0} | Impossible d'utiliser cette icône : {0} | 无法使用此图标：{0} | このアイコンは使えませんでした：{0} | Не удалось использовать этот значок: {0}
+Ícone de {0} | Icon for {0} | Icono de {0} | Icône de {0} | {0} 的图标 | {0} のアイコン | Значок для {0}
+Usar | Use | Usar | Utiliser | 使用 | 使う | Использовать
+Imagens (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp) | Images (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp) | Imágenes (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp) | Images (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp) | 图像 (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp) | 画像 (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp) | Изображения (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp)
+Baixando… | Downloading… | Descargando… | Téléchargement… | 正在下载… | ダウンロード中… | Загрузка…
+Baixando… {0}% | Downloading… {0}% | Descargando… {0}% | Téléchargement… {0} % | 正在下载… {0}% | ダウンロード中… {0}% | Загрузка… {0}%
+Você já tem todos os ícones | You already have all the icons | Ya tienes todos los iconos | Vous avez déjà toutes les icônes | 您已拥有所有图标 | すべてのアイコンがそろっています | У вас уже есть все значки
+1 ícone novo | 1 new icon | 1 icono nuevo | 1 nouvelle icône | 1 个新图标 | 新しいアイコン 1 個 | Новых значков: 1
+{0} ícones novos | {0} new icons | {0} iconos nuevos | {0} nouvelles icônes | {0} 个新图标 | 新しいアイコン {0}個 | Новых значков: {0}
+Não deu para baixar. Confira a internet e tente de novo | Couldn't download. Check your internet and try again | No se pudo descargar. Revisa tu internet e inténtalo de nuevo | Téléchargement impossible. Vérifiez votre connexion et réessayez | 下载失败。请检查网络后重试 | ダウンロードできませんでした。インターネット接続を確認してもう一度お試しください | Не удалось скачать. Проверьте интернет и попробуйте снова
+A pasta de ícones está vazia. Baixe a biblioteca no botão abaixo. | The icon folder is empty. Download the library with the button below. | La carpeta de iconos está vacía. Descarga la biblioteca con el botón de abajo. | Le dossier d'icônes est vide. Téléchargez la bibliothèque avec le bouton ci-dessous. | 图标文件夹是空的。请点击下方按钮下载图标库。 | アイコンフォルダーは空です。下のボタンからライブラリをダウンロードしてください。 | Папка значков пуста. Скачайте библиотеку кнопкой ниже.
+Nenhum ícone com esse nome | No icon with that name | Ningún icono con ese nombre | Aucune icône de ce nom | 没有该名称的图标 | その名前のアイコンはありません | Нет значка с таким именем
+Escolha um programa | Choose an app | Elige un programa | Choisissez une application | 选择一个应用 | アプリを選んでください | Выберите программу
+Automático | Automatic | Automático | Automatique | 自动 | 自動 | Автоматически
+Escolher imagem… | Choose Image… | Elegir imagen… | Choisir une image… | 选择图像… | 画像を選択… | Выбрать изображение…
+Buscar um ícone | Search for an icon | Buscar un icono | Rechercher une icône | 搜索图标 | アイコンを検索 | Найти значок
+Baixar biblioteca | Download Library | Descargar biblioteca | Télécharger la bibliothèque | 下载图标库 | ライブラリをダウンロード | Скачать библиотеку
+Baixar ícones novos | Download New Icons | Descargar iconos nuevos | Télécharger les nouvelles icônes | 下载新图标 | 新しいアイコンをダウンロード | Скачать новые значки
+Abrir pasta | Open folder | Abrir carpeta | Ouvrir le dossier | 打开文件夹 | フォルダーを開く | Открыть папку
+{0} ícones | {0} icons | {0} iconos | {0} icônes | {0} 个图标 | アイコン {0}個 | Значков: {0}
+Buscar um programa | Search for an app | Buscar un programa | Rechercher une application | 搜索应用 | アプリを検索 | Найти программу
+Escolhidos | Chosen | Elegidos | Choisies | 已选择 | 選択済み | Выбранные
+Sem ícone | No icon | Sin icono | Sans icône | 无图标 | アイコンなし | Без значка
+Procurando programas… | Looking for apps… | Buscando programas… | Recherche des applications… | 正在查找应用… | アプリを探しています… | Поиск программ…
+Nenhum programa com esse nome | No app with that name | Ningún programa con ese nombre | Aucune application de ce nom | 没有该名称的应用 | その名前のアプリはありません | Нет программы с таким именем
+Todos os programas têm ícone | Every app has an icon | Todos los programas tienen icono | Toutes les applications ont une icône | 所有应用都有图标 | すべてのアプリにアイコンがあります | У всех программ есть значок
+Nenhum ícone trocado ainda | No icons changed yet | Aún no has cambiado ningún icono | Aucune icône modifiée pour l'instant | 尚未更改任何图标 | 変更したアイコンはまだありません | Вы ещё не меняли значки
+
+# Categorias dos ícones (categorias.txt)
+Genéricos | Generic | Genéricos | Génériques | 通用图标 | 汎用 | Общие значки
+Navegadores | Browsers | Navegadores | Navigateurs | 浏览器 | ブラウザー | Браузеры
+Conversa e redes sociais | Chat and social | Chat y redes sociales | Messagerie et réseaux sociaux | 聊天和社交 | チャットとSNS | Общение и соцсети
+Reuniões e e-mail | Meetings and email | Reuniones y correo | Réunions et e-mail | 会议和邮件 | 会議とメール | Встречи и почта
+IA | AI | IA | IA | 人工智能 | AI | ИИ
+Notas e produtividade | Notes and productivity | Notas y productividad | Notes et productivité | 笔记和效率 | メモと仕事効率化 | Заметки и продуктивность
+Design e imagem | Design and images | Diseño e imagen | Design et image | 设计和图像 | デザインと画像 | Дизайн и изображения
+Edição de vídeo e 3D | Video editing and 3D | Edición de video y 3D | Montage vidéo et 3D | 视频编辑和 3D | 動画編集と3D | Видеомонтаж и 3D
+Música e áudio | Music and audio | Música y audio | Musique et audio | 音乐和音频 | 音楽とオーディオ | Музыка и аудио
+Vídeo e streaming | Video and streaming | Video y streaming | Vidéo et streaming | 视频和流媒体 | 動画と配信 | Видео и стриминг
+Desenvolvimento | Development | Desarrollo | Développement | 开发 | 開発 | Разработка
+Criação de jogos | Game development | Creación de juegos | Création de jeux | 游戏开发 | ゲーム制作 | Создание игр
+Jogos | Games | Juegos | Jeux | 游戏 | ゲーム | Игры
+Lojas e plataformas de jogos | Game stores and platforms | Tiendas y plataformas de juegos | Boutiques et plateformes de jeux | 游戏商店和平台 | ゲームストアとプラットフォーム | Магазины и платформы игр
+Arquivos e nuvem | Files and cloud | Archivos y nube | Fichiers et cloud | 文件和云 | ファイルとクラウド | Файлы и облако
+Segurança e VPN | Security and VPN | Seguridad y VPN | Sécurité et VPN | 安全和 VPN | セキュリティとVPN | Безопасность и VPN
+Sistema e utilitários | System and utilities | Sistema y utilidades | Système et utilitaires | 系统和工具 | システムとユーティリティ | Система и утилиты
+Hardware e periféricos | Hardware and peripherals | Hardware y periféricos | Matériel et périphériques | 硬件和外设 | ハードウェアと周辺機器 | Оборудование и периферия
+Compras, bancos e serviços | Shopping, banks and services | Compras, bancos y servicios | Achats, banques et services | 购物、银行和服务 | 買い物・銀行・サービス | Покупки, банки и сервисы
+
+# Importar e salvar (copia.rs) e nome das teclas (tecla.rs)
+este arquivo não é de ajustes do MacBar | this isn't a MacBar settings file | este archivo no es de ajustes de MacBar | ce fichier n'est pas un fichier de réglages MacBar | 此文件不是 MacBar 设置文件 | MacBarの設定ファイルではありません | это не файл настроек MacBar
+o arquivo está danificado | the file is damaged | el archivo está dañado | le fichier est endommagé | 文件已损坏 | ファイルが壊れています | файл повреждён
+Espaço | Space | Espacio | Espace | 空格 | スペース | Пробел

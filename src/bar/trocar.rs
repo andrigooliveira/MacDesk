@@ -4,6 +4,7 @@ use super::nomes::{self, Fonte};
 use super::{CASA, ajustes, baixar, busca, dock, iniciar, programas};
 use crate::files::campo::{Campo, Fez};
 use crate::files::escolher::Escolha;
+use crate::idioma::{tr, trf};
 use crate::janela::Fazer;
 use crate::menu::{Item, item, risco};
 use crate::snap::peca::*;
@@ -29,10 +30,10 @@ impl App {
     fn ler(chave: String, nome: String) -> App { let (fonte, icone) = nomes::olhar(&chave, &nome); App { chave, nome, fonte, icone } }
     fn estado(&self) -> String {
         match (self.fonte, &self.icone) {
-            (Fonte::Imagem, _) => "Imagem escolhida por você".into(), (Fonte::Original, _) => "Ícone original, escolhido por você".into(),
-            (Fonte::Colecao, i) => format!("Escolhido por você: {}", i.as_deref().unwrap_or("")),
-            (Fonte::Sozinho, None) => if ajustes::sim("IconPack") { "Sem ícone na coleção" } else { "Ícone original" }.into(),
-            (Fonte::Sozinho, Some(i)) => format!("Automático: {i}"),
+            (Fonte::Imagem, _) => tr("Imagem escolhida por você").into(), (Fonte::Original, _) => tr("Ícone original, escolhido por você").into(),
+            (Fonte::Colecao, i) => trf("Escolhido por você: {0}", &[i.as_deref().unwrap_or("")]),
+            (Fonte::Sozinho, None) => if ajustes::sim("IconPack") { tr("Sem ícone na coleção") } else { tr("Ícone original") }.into(),
+            (Fonte::Sozinho, Some(i)) => trf("Automático: {0}", &[i.as_str()]),
         }
     }
 }
@@ -41,7 +42,7 @@ enum Ac { CampoApps, CampoIcones, Filtro(usize), App(usize), Icone(usize), Categ
 enum Fila { Titulo(String), Icones(Vec<usize>) }
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Pede { App(String, String), Colecao(String) }
-struct Trocar { apps: Vec<App>, vistos: Vec<usize>, qual: Option<usize>, quer: Option<(String, String)>, lendo: bool, filtro: usize, de_apps: Campo, de_icones: Campo, foco: Option<bool>, aceso: bool, todos: Arc<Vec<String>>, categoria: String, sugestoes: Vec<String>, filas: Vec<Fila>, colunas: usize, rolou: (f32, f32), sobra: (f32, f32), bot: Botoes<Ac>, figuras: HashMap<Pede, Option<Arc<Icone>>>, pede: Option<Sender<Pede>>, conta: Option<String>, baixando: bool, px: u32 }
+struct Trocar { apps: Vec<App>, vistos: Vec<usize>, qual: Option<usize>, quer: Option<(String, String)>, lendo: bool, filtro: usize, de_apps: Campo, de_icones: Campo, foco: Option<bool>, aceso: bool, todos: Arc<Vec<String>>, /** Em portugues: se traduz ao desenhar. */ categoria: &'static str, sugestoes: Vec<String>, filas: Vec<Fila>, colunas: usize, rolou: (f32, f32), sobra: (f32, f32), bot: Botoes<Ac>, figuras: HashMap<Pede, Option<Arc<Icone>>>, pede: Option<Sender<Pede>>, conta: Option<String>, baixando: bool, px: u32 }
 type Recado = Box<dyn FnOnce(&mut Trocar, Jan)>;
 thread_local! { static ABERTA: Cell<isize> = const { Cell::new(0) }; static RECADOS: RefCell<Vec<Recado>> = const { RefCell::new(vec![]) }; }
 const RECADO: usize = 1; const PISCA: usize = 2; const CONTA: usize = 3;
@@ -58,7 +59,7 @@ pub fn abrir(quem: Option<(String, String)>) {
     crate::casco::em_outra_linha(move || for p in recebe { let i = carregar(&p, px); if !super::entregar(Box::new(move || com(move |t, j| { t.figuras.insert(p, i); j.redesenhar(); }))) { return; } });
     let mut t = Trocar::nova(px);
     t.pede = Some(manda); t.quer = quem;
-    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: "Ícones dos programas".into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (760.0, 480.0), modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
+    let Ok(j) = crate::snap::peca::abrir(Molde { titulo: tr("Ícones dos programas").into(), onde: RECT { left: x, top: y, right: x + l, bottom: y + a }, k: m.k, comum: true, minimo: (760.0, 480.0), modo: Modo::Placa, leve: true, oculta: false, casa: CASA, ..Default::default() }, t) else { return };
     ABERTA.set(j.0);
     unsafe { DragAcceptFiles(j.h(), true); }
     j.mostrar(true);
@@ -105,7 +106,7 @@ fn da_categoria(todos: &[String], c: &str) -> Vec<usize> {
 fn mudou() { nomes::esquecer(); iniciar::esquecer_icones(); dock::acertar(); }
 
 impl Trocar {
-    fn nova(px: u32) -> Trocar { Trocar { apps: vec![], vistos: vec![], qual: None, quer: None, lendo: true, filtro: 0, de_apps: Campo::default(), de_icones: Campo::default(), foco: None, aceso: true, todos: nomes::todos(), categoria: TODAS.into(), sugestoes: vec![], filas: vec![], colunas: 6, rolou: (0.0, 0.0), sobra: (0.0, 0.0), bot: Botoes::default(), figuras: HashMap::new(), pede: None, conta: None, baixando: false, px } }
+    fn nova(px: u32) -> Trocar { Trocar { apps: vec![], vistos: vec![], qual: None, quer: None, lendo: true, filtro: 0, de_apps: Campo::default(), de_icones: Campo::default(), foco: None, aceso: true, todos: nomes::todos(), categoria: TODAS, sugestoes: vec![], filas: vec![], colunas: 6, rolou: (0.0, 0.0), sobra: (0.0, 0.0), bot: Botoes::default(), figuras: HashMap::new(), pede: None, conta: None, baixando: false, px } }
     fn filtrar(&mut self) {
         let t = nomes::simples(self.de_apps.texto().trim());
         self.vistos = (0..self.apps.len()).filter(|i| { let a = &self.apps[*i]; nomes::simples(&a.nome).contains(&t) && match self.filtro { 1 => a.fonte != Fonte::Sozinho, 2 => a.fonte == Fonte::Sozinho && a.icone.is_none(), _ => true } }).collect();
@@ -134,10 +135,10 @@ impl Trocar {
         let n = self.colunas.max(1);
         let mut por = |t: &str, v: Vec<usize>| if !v.is_empty() { f.push(Fila::Titulo(t.into())); f.extend(v.chunks(n).map(|c| Fila::Icones(c.to_vec()))); };
         let texto = self.de_icones.texto();
-        if !texto.trim().is_empty() { por("Resultados", procurar(&self.todos, &texto)); }
+        if !texto.trim().is_empty() { por(tr("Resultados"), procurar(&self.todos, &texto)); }
         else {
-            if self.categoria == TODAS { por("Sugestões", self.sugestoes.iter().filter_map(|s| self.todos.iter().position(|t| t == s)).take(n * 2).collect()); }
-            por(&self.categoria, da_categoria(&self.todos, &self.categoria));
+            if self.categoria == TODAS { por(tr("Sugestões"), self.sugestoes.iter().filter_map(|s| self.todos.iter().position(|t| t == s)).take(n * 2).collect()); }
+            por(tr(self.categoria), da_categoria(&self.todos, self.categoria));
         }
         self.filas = f;
     }
@@ -152,7 +153,7 @@ impl Trocar {
         let Some(a) = self.qual.map(|i| self.apps[i].clone()) else { return };
         // Ler a imagem e o disco pode demorar.
         crate::casco::em_outra_linha(move || { let r = f(&a); nomes::esquecer(); let novo = App::ler(a.chave.clone(), a.nome.clone()); super::entregar(Box::new(move || { mudou(); com(move |t, j| {
-            match r { Ok(()) => t.conta = None, Err(e) => { t.conta = Some(format!("Não deu para usar este ícone: {e}")); j.tempo(CONTA, 7000); } }
+            match r { Ok(()) => t.conta = None, Err(e) => { t.conta = Some(trf("Não deu para usar este ícone: {0}", &[e.as_str()])); j.tempo(CONTA, 7000); } }
             t.figuras.retain(|p, _| !matches!(p, Pede::App(c, _) if *c == novo.chave));
             if let Some(x) = t.apps.iter_mut().find(|x| x.chave == novo.chave) { *x = novo; }
             j.redesenhar();
@@ -168,26 +169,26 @@ impl Trocar {
             Ac::Icone(i) => self.usar(j, i),
             Ac::Sozinho => self.trocar(j, |a| { nomes::escolher(&a.chave, &a.nome, None); Ok(()) }),
             Ac::Original => self.trocar(j, |a| { nomes::escolher(&a.chave, &a.nome, Some("")); Ok(()) }),
-            Ac::Imagem => { let t = format!("Ícone de {}", self.qual.map_or("", |i| &self.apps[i].nome)); adiar(move || super::opcoes::perguntar(j, move || Escolha::de_arquivo(&t, "Usar", "Imagens (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp)", &["*.svg", "*.png", "*.ico", "*.jpg", "*.jpeg", "*.webp", "*.bmp"]), |c| com(move |t, j| t.usar_imagem(j, c)))); }
+            Ac::Imagem => { let t = trf("Ícone de {0}", &[self.qual.map_or("", |i| &self.apps[i].nome)]); adiar(move || super::opcoes::perguntar(j, move || Escolha::de_arquivo(&t, tr("Usar"), tr("Imagens (*.svg;*.png;*.ico;*.jpg;*.webp;*.bmp)"), &["*.svg", "*.png", "*.ico", "*.jpg", "*.jpeg", "*.webp", "*.bmp"]), |c| com(move |t, j| t.usar_imagem(j, c)))); }
             Ac::Pasta => { let p = ajustes::pasta().join("icones"); let _ = std::fs::create_dir_all(&p); crate::casa::pedir_pasta(&p.display().to_string()); }
             Ac::Categoria => {
-                let atual = self.categoria.clone();
+                let atual = self.categoria;
                 adiar(move || {
-                    let nomes: Vec<&str> = [TODAS].into_iter().chain(CATEGORIAS.iter().map(|c| c.0)).chain([OUTRAS]).collect();
-                    let mut v: Vec<Item> = nomes.iter().enumerate().map(|(i, n)| item("", *n, *n == atual, Fazer::Escolha(i))).collect();
+                    let nomes: Vec<&'static str> = [TODAS].into_iter().chain(CATEGORIAS.iter().map(|c| c.0)).chain([OUTRAS]).collect();
+                    let mut v: Vec<Item> = nomes.iter().enumerate().map(|(i, n)| item("", tr(n), *n == atual, Fazer::Escolha(i))).collect();
                     v.insert(1, risco());
                     let r = menu(v);
-                    if let Some(n) = r { let c = nomes[n].to_string(); com(move |t, j| { t.categoria = c; t.de_icones.por(""); t.rolou.1 = 0.0; t.montar(); j.redesenhar(); }); }
+                    if let Some(n) = r { let c = nomes[n]; com(move |t, j| { t.categoria = c; t.de_icones.por(""); t.rolou.1 = 0.0; t.montar(); j.redesenhar(); }); }
                 });
             }
             Ac::Baixar => if !std::mem::replace(&mut self.baixando, true) {
-                self.conta = Some("Baixando…".into());
+                self.conta = Some(tr("Baixando…").into());
                 crate::casco::em_outra_linha(|| {
                     let vez = Cell::new(0);
-                    let r = baixar::rodar(&|p| { let n = (p * 100.0) as i32; if vez.replace(n) != n { super::entregar(Box::new(move || com(move |t, j| { t.conta = Some(format!("Baixando… {n}%")); j.redesenhar(); }))); } });
+                    let r = baixar::rodar(&|p| { let n = (p * 100.0) as i32; if vez.replace(n) != n { super::entregar(Box::new(move || com(move |t, j| { t.conta = Some(trf("Baixando… {0}%", &[&n.to_string()])); j.redesenhar(); }))); } });
                     super::entregar(Box::new(move || { if r.as_ref().is_ok_and(|n| *n > 0) { mudou(); ler_programas(); } com(move |t, j| {
                         t.baixando = false; t.todos = nomes::todos(); t.montar(); t.figuras.clear();
-                        t.conta = Some(match r { Ok(0) => "Você já tem todos os ícones".into(), Ok(1) => "1 ícone novo".into(), Ok(n) => format!("{n} ícones novos"), Err(_) => "Não deu para baixar. Confira a internet e tente de novo".into() });
+                        t.conta = Some(match r { Ok(0) => tr("Você já tem todos os ícones").into(), Ok(1) => tr("1 ícone novo").into(), Ok(n) => trf("{0} ícones novos", &[&n.to_string()]), Err(_) => tr("Não deu para baixar. Confira a internet e tente de novo").into() });
                         j.tempo(CONTA, 7000); j.redesenhar();
                     }); }));
                 });
@@ -246,31 +247,31 @@ impl Peca for Trocar {
             } }
         });
         v.retain(|b| b.0.y + b.0.h > TOPO_D && b.0.y < fim);
-        if self.filas.is_empty() { d.texto(if self.todos.is_empty() { "A pasta de ícones está vazia. Baixe a biblioteca no botão abaixo." } else { "Nenhum ícone com esse nome" }, area(x, TOPO_D, dir - x, 90.0), 13.0, false, Lado::Meio, t.fraco); }
+        if self.filas.is_empty() { d.texto(if self.todos.is_empty() { tr("A pasta de ícones está vazia. Baixe a biblioteca no botão abaixo.") } else { tr("Nenhum ícone com esse nome") }, area(x, TOPO_D, dir - x, 90.0), 13.0, false, Lado::Meio, t.fraco); }
         if self.sobra.1 > 0.0 { let m = fim - TOPO_D; let l = (m * m / (m + self.sobra.1)).max(30.0); d.cheio(area(w - 8.0, TOPO_D + (m - l) * self.rolou.1 / self.sobra.1, 5.0, l), 2.5, t.trilho); }
         // O programa escolhido.
         let a = self.qual.map(|i| self.apps[i].clone());
         if let Some(a) = &a { if let Some(f) = self.figura(Pede::App(a.chave.clone(), a.nome.clone())) { icones::por(d, &f, area(x + 4.0, 46.0, 76.0, 76.0), 1.0); } }
-        d.texto(a.as_ref().map_or("Escolha um programa", |a| &a.nome), area(x + 98.0, 44.0, dir - x - 98.0, 28.0), 18.0, true, Lado::Esq, t.texto);
+        d.texto(a.as_ref().map_or(tr("Escolha um programa"), |a| &a.nome), area(x + 98.0, 44.0, dir - x - 98.0, 28.0), 18.0, true, Lado::Esq, t.texto);
         d.texto(&a.as_ref().map_or(String::new(), |a| a.estado()), area(x + 98.0, 70.0, dir - x - 98.0, 18.0), 12.5, false, Lado::Esq, t.fraco);
         let mut bx = x + 98.0;
-        for (n, ac, vale) in [("Automático", Ac::Sozinho, a.as_ref().is_some_and(|a| a.fonte != Fonte::Sozinho)), ("Ícone original", Ac::Original, a.as_ref().is_some_and(|a| a.fonte != Fonte::Original)), ("Escolher imagem…", Ac::Imagem, a.is_some())] {
+        for (n, ac, vale) in [(tr("Automático"), Ac::Sozinho, a.as_ref().is_some_and(|a| a.fonte != Fonte::Sozinho)), (tr("Ícone original"), Ac::Original, a.as_ref().is_some_and(|a| a.fonte != Fonte::Original)), (tr("Escolher imagem…"), Ac::Imagem, a.is_some())] {
             let l = d.medida(n, 13.0, false).ceil() + 28.0; let q = area(bx, 96.0, l, 28.0);
             pilula(d, &t, q, n, None, em == Some(ac), vale); if vale { v.push((q, ac, "")); } bx += l + 8.0;
         }
-        let nome = format!("{}  ⌄", self.categoria);
+        let nome = format!("{}  ⌄", tr(self.categoria));
         let l = d.medida(&nome, 12.5, false).ceil() + 26.0;
-        self.campo(d, &t, area(x, 142.0, dir - x - l - 10.0, 32.0), true, "Buscar um ícone", &mut v);
+        self.campo(d, &t, area(x, 142.0, dir - x - l - 10.0, 32.0), true, tr("Buscar um ícone"), &mut v);
         let q = area(dir - l, 143.0, l, 30.0); d.cheio(q, 8.0, if em == Some(Ac::Categoria) { t.aberto } else { t.sobre }); d.texto(&nome, q, 12.5, false, Lado::Meio, t.texto); v.push((q, Ac::Categoria, ""));
         d.linha(x, 188.0, dir - x, t.sobre);
         // O pe.
         d.linha(LADO, fim, w - LADO, t.sobre);
         let mut bx = dir;
-        for (n, ac, vale) in [(if self.todos.is_empty() { "Baixar biblioteca" } else { "Baixar ícones novos" }, Ac::Baixar, !self.baixando), ("Abrir pasta", Ac::Pasta, true)] { let l = d.medida(n, 13.0, false).ceil() + 28.0; let q = area(bx - l, fim + 11.0, l, 28.0); pilula(d, &t, q, n, None, em == Some(ac), vale); if vale { v.push((q, ac, "")); } bx -= l + 8.0; }
-        d.texto(&self.conta.clone().unwrap_or_else(|| format!("{} ícones", self.todos.len())), area(x + 6.0, fim + 11.0, bx - x - 14.0, 28.0), 12.5, false, Lado::Esq, t.fraco);
+        for (n, ac, vale) in [(if self.todos.is_empty() { tr("Baixar biblioteca") } else { tr("Baixar ícones novos") }, Ac::Baixar, !self.baixando), (tr("Abrir pasta"), Ac::Pasta, true)] { let l = d.medida(n, 13.0, false).ceil() + 28.0; let q = area(bx - l, fim + 11.0, l, 28.0); pilula(d, &t, q, n, None, em == Some(ac), vale); if vale { v.push((q, ac, "")); } bx -= l + 8.0; }
+        d.texto(&self.conta.clone().unwrap_or_else(|| trf("{0} ícones", &[&self.todos.len().to_string()])), area(x + 6.0, fim + 11.0, bx - x - 14.0, 28.0), 12.5, false, Lado::Esq, t.fraco);
         // Os programas.
         d.cheio(area(0.0, 0.0, LADO, h), 0.0, t.lado); d.cheio(area(LADO - 1.0, 0.0, 1.0, h), 0.0, t.sobre);
-        d.texto("Ícones dos programas", area(18.0, 8.0, 220.0, 30.0), 13.0, true, Lado::Esq, t.fraco);
+        d.texto(tr("Ícones dos programas"), area(18.0, 8.0, 220.0, 30.0), 13.0, true, Lado::Esq, t.fraco);
         self.sobra.0 = (self.vistos.len() as f32 * LINHA + 8.0 - (h - TOPO_L)).max(0.0); self.rolou.0 = self.rolou.0.min(self.sobra.0);
         let de = (self.rolou.0 / LINHA) as usize;
         let ate = (de + ((h - TOPO_L) / LINHA) as usize + 2).min(self.vistos.len());
@@ -286,13 +287,13 @@ impl Peca for Trocar {
         });
         lado.retain(|b| b.0.y + b.0.h > TOPO_L);
         // Em cima, para valerem antes de uma linha cortada ao meio.
-        self.campo(d, &t, area(12.0, 42.0, LADO - 25.0, 30.0), false, "Buscar um programa", &mut lado);
+        self.campo(d, &t, area(12.0, 42.0, LADO - 25.0, 30.0), false, tr("Buscar um programa"), &mut lado);
         let s = if let Some(Ac::Filtro(n)) = em { Some(n) } else { None };
-        for (n, a) in segmentos(d, &t, LADO - 13.0, 95.0, &["Todos", "Escolhidos", "Sem ícone"], Some(self.filtro), s).into_iter().enumerate() { lado.push((a, Ac::Filtro(n), "")); }
+        for (n, a) in segmentos(d, &t, LADO - 13.0, 95.0, &[tr("Todos"), tr("Escolhidos"), tr("Sem ícone")], Some(self.filtro), s).into_iter().enumerate() { lado.push((a, Ac::Filtro(n), "")); }
         v.extend(lado);
-        if self.vistos.is_empty() { let s = if self.lendo { "Procurando programas…" } else if !self.de_apps.vazio() { "Nenhum programa com esse nome" } else if self.filtro == 2 { "Todos os programas têm ícone" } else { "Nenhum ícone trocado ainda" }; d.texto(s, area(8.0, TOPO_L, LADO - 16.0, 80.0), 12.5, false, Lado::Meio, t.fraco); }
+        if self.vistos.is_empty() { let s = if self.lendo { tr("Procurando programas…") } else if !self.de_apps.vazio() { tr("Nenhum programa com esse nome") } else if self.filtro == 2 { tr("Todos os programas têm ícone") } else { tr("Nenhum ícone trocado ainda") }; d.texto(s, area(8.0, TOPO_L, LADO - 16.0, 80.0), 12.5, false, Lado::Meio, t.fraco); }
         if self.sobra.0 > 0.0 { let m = h - TOPO_L; let l = (m * m / (m + self.sobra.0)).max(30.0); d.cheio(area(LADO - 10.0, TOPO_L + (m - l) * self.rolou.0 / self.sobra.0, 5.0, l), 2.5, t.trilho); }
-        for (n, (s, a, nome)) in [("\u{E921}", Ac::Min, "Minimizar"), ("\u{E8BB}", Ac::Fechar, "Fechar")].into_iter().enumerate() {
+        for (n, (s, a, nome)) in [("\u{E921}", Ac::Min, tr("Minimizar")), ("\u{E8BB}", Ac::Fechar, tr("Fechar"))].into_iter().enumerate() {
             let q = area(w - 92.0 + n as f32 * 46.0, 0.0, 46.0, 32.0); let em = em == Some(a);
             if em { d.cheio(q, 0.0, if a == Ac::Fechar { tinta(0xFFC42B1C) } else { t.sobre }); }
             d.simbolo(s, q, 10.0, if em && a == Ac::Fechar { tinta(0xFFFFFFFF) } else { t.texto }); v.push((q, a, nome));

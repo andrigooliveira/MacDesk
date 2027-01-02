@@ -1,6 +1,7 @@
 //! A tecla Windows sozinha e o Ctrl+Esc abrem o nosso iniciar; e o atalho da busca. Win+E, Win+D e os outros ficam em `atalhos`.
 //! So olha se outra tecla veio junto: nada do que se digita e guardado.
 use super::{ajustes, atalhos, iniciar};
+use crate::idioma::tr;
 use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 use windows::Win32::Foundation::*;
@@ -79,7 +80,7 @@ pub fn nome(t: &str) -> String {
     if k == 0 { return String::new(); }
     let antes: String = [(8, "Win+"), (2, "Ctrl+"), (1, "Alt+"), (4, "Shift+")].iter().filter(|x| m & x.0 != 0).map(|x| x.1).collect();
     let tecla = match k {
-        0x20 => "Espaço".into(), 0x13 => "Pause".into(), 0x70..=0x87 => format!("F{}", k - 0x6F),
+        0x20 => tr("Espaço").into(), 0x13 => "Pause".into(), 0x70..=0x87 => format!("F{}", k - 0x6F),
         k => unsafe {
             // Pontuacao e acentos: o simbolo da tecla. O bit alto so avisa que e um acento.
             let s = char::from_u32(MapVirtualKeyW(k, MAPVK_VK_TO_CHAR) & 0xFFFF).filter(|c| *c > ' ' && (0xBA..=0xE2).contains(&k));

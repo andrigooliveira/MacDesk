@@ -3,6 +3,7 @@
 use super::ajustes;
 use crate::files::inflar::soma;
 use crate::files::zip;
+use crate::idioma::tr;
 use crate::json::{self, J};
 use std::io::{Error, ErrorKind, Result, Write};
 use std::path::Path;
@@ -11,7 +12,7 @@ const CASA: &str = "%USERPROFILE%"; const PROPRIOS: &str = "proprios/"; const MA
 const NOMES: [&str; 6] = ["settings.json", "dock.json", "inicio.json", "pastas.json", "icones.json", "idioma.txt"];
 #[derive(Debug)]
 pub struct Pacote { arquivos: Vec<(String, Vec<u8>)>, /** Programas da dock que nao estao aqui. */ pub faltam: usize }
-fn erro(t: &str) -> Error { Error::new(ErrorKind::InvalidData, t) }
+fn erro(t: &'static str) -> Error { Error::new(ErrorKind::InvalidData, tr(t)) }
 fn casa() -> String { std::env::var("USERPROFILE").unwrap_or_default() }
 /// Troca um comeco de caminho em todos os textos, sem diferenca de maiusculas.
 fn trocar(j: J, de: &str, para: &str) -> J {
