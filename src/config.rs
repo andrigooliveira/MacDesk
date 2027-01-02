@@ -2,6 +2,7 @@
 //! Ler e mudar podem demorar: nunca na linha das janelas. Aqui nada se desenha.
 use crate::ajustes::{largo, numero};
 use crate::bar::{estado, redes, som};
+use crate::idioma::{tr, trf};
 use crate::sistema::{self, Atualizacoes, CLASSICAS, DESTAQUES, DNS, Hora, Impressora};
 use crate::task::inicio;
 use std::collections::HashMap;
@@ -24,7 +25,7 @@ pub const PAGINAS: [(Pagina, &str, &str, (u32, u32)); 15] = [
     (Sobre, "Este computador", "\u{E977}", (0xFFA2A7B0, 0xFF6F7580)), (Windows, "Mais do Windows", "\u{E713}", (0xFFA2A7B0, 0xFF6F7580)),
 ];
 impl Pagina {
-    pub fn nome(self) -> &'static str { PAGINAS.iter().find(|p| p.0 == self).map_or("", |p| p.1) }
+    pub fn nome(self) -> &'static str { PAGINAS.iter().find(|p| p.0 == self).map_or("", |p| tr(p.1)) }
     /// A rede e os aparelhos mudam sozinhos: relidas enquanto a vista.
     pub fn viva(self) -> bool { matches!(self, Rede | Dentes | Som | Relogio) }
     /// As que ja existiam se desenham sozinhas.
@@ -63,8 +64,8 @@ pub struct Bloco { pub titulo: String, pub linhas: Vec<Linha>, pub nota: String,
 
 fn l(simbolo: &'static str, nome: impl Into<String>, fim: Fim, ordem: Option<Ordem>) -> Linha { Linha { simbolo, figura: None, nome: nome.into(), nota: String::new(), luz: None, fim, ordem, do_simbolo: None } }
 impl Linha { fn com(mut self, nota: impl Into<String>) -> Linha { self.nota = nota.into(); self } }
-fn b(titulo: &str, linhas: Vec<Linha>) -> Bloco { Bloco { titulo: titulo.into(), linhas, ..Default::default() } }
-fn fora(nome: &str, onde: &'static str) -> Linha { l("", nome, Fim::Fora, Some(Ordem::DoWindows(onde))) }
+fn b(titulo: &'static str, linhas: Vec<Linha>) -> Bloco { Bloco { titulo: tr(titulo).into(), linhas, ..Default::default() } }
+fn fora(nome: &'static str, onde: &'static str) -> Linha { l("", tr(nome), Fim::Fora, Some(Ordem::DoWindows(onde))) }
 
 /// Um aparelho conectado e um a caminho.
 pub const VERDE: u32 = 0xFF30D158; pub const AMARELO: u32 = 0xFFFFCC00;
@@ -123,43 +124,43 @@ pub fn vez(p: Pagina, batida: u32) -> Vez { match (p, batida % 4) { (Rede, 0) =>
 // ---- As paginas ----
 
 const TEMPOS: [u32; 11] = [60, 120, 180, 300, 600, 900, 1800, 2700, 3600, 7200, 0];
-pub fn por_extenso(s: u32) -> String { match s { 0 => "Nunca".into(), 60 => "1 minuto".into(), 3600 => "1 hora".into(), s if s < 60 => format!("{s} segundos"), s if s % 3600 == 0 => format!("{} horas", s / 3600), s => format!("{} minutos", s / 60) } }
+pub fn por_extenso(s: u32) -> String { match s { 0 => tr("Nunca").into(), 60 => tr("1 minuto").into(), 3600 => tr("1 hora").into(), s if s < 60 => trf("{0} segundos", &[&s.to_string()]), s if s % 3600 == 0 => trf("{0} horas", &[&(s / 3600).to_string()]), s => trf("{0} minutos", &[&(s / 60).to_string()]) } }
 pub fn montar(p: Pagina, d: &Dados) -> Vec<Bloco> {
-    if p != Windows && !d.lidas.contains(&p) { return vec![Bloco { nota: if p == Apps { "Lendo os aplicativos…" } else { "Lendo…" }.into(), ..Default::default() }]; }
+    if p != Windows && !d.lidas.contains(&p) { return vec![Bloco { nota: tr(if p == Apps { "Lendo os aplicativos…" } else { "Lendo…" }).into(), ..Default::default() }]; }
     match p { Rede => da_rede(d), Dentes => dos_dentes(d), Som => do_som(d), Aparencia => da_aparencia(d), Mouse => do_mouse(d), Energia => da_energia(d), Apps => dos_apps(d), Inicio => do_inicio(d), Relogio => da_hora(d), Papeis => das_impressoras(d), Novidades => das_novas(d), Sobre => do_computador(d), Windows => do_windows(), _ => vec![] }
 }
 fn da_rede(d: &Dados) -> Vec<Bloco> {
     let mut v = vec![];
     let mut geral = vec![];
-    if let Some(c) = &d.cabo { geral.push(l("\u{E839}", if c.is_empty() { "Cabo de rede" } else { c }, Fim::Valor("Conectado".into()), None).com("Por cabo")); }
+    if let Some(c) = &d.cabo { geral.push(l("\u{E839}", if c.is_empty() { tr("Cabo de rede") } else { c }, Fim::Valor(tr("Conectado").into()), None).com(tr("Por cabo"))); }
     if let Some(sim) = d.radios.sem_fio { geral.push(l("\u{E701}", "Wi-Fi", Fim::Chave(sim), Some(Ordem::SemFio(!sim)))); }
-    if let Some(sim) = d.radios.aviao { geral.push(l("\u{E709}", "Modo avião", Fim::Chave(sim), Some(Ordem::Aviao(!sim))).com("Desliga o Wi-Fi e o Bluetooth")); }
-    if geral.is_empty() { geral.push(l("\u{EB55}", "Sem conexão", Fim::Nada, None)); }
+    if let Some(sim) = d.radios.aviao { geral.push(l("\u{E709}", tr("Modo avião"), Fim::Chave(sim), Some(Ordem::Aviao(!sim))).com(tr("Desliga o Wi-Fi e o Bluetooth"))); }
+    if geral.is_empty() { geral.push(l("\u{EB55}", tr("Sem conexão"), Fim::Nada, None)); }
     v.push(b("", geral));
     if d.radios.sem_fio == Some(true) {
         let mut linhas = vec![];
         for s in &d.sinais {
-            let nota = if d.ligando == s.nome { "Conectando…" } else if s.ligada { "Conectada" } else if s.conhecida() { "Rede salva" } else if s.segura { "Protegida" } else { "Aberta, sem senha" };
+            let nota = tr(if d.ligando == s.nome { "Conectando…" } else if s.ligada { "Conectada" } else if s.conhecida() { "Rede salva" } else if s.segura { "Protegida" } else { "Aberta, sem senha" });
             let onda = ["\u{E872}", "\u{E873}", "\u{E874}", "\u{E701}"][s.barras() as usize - 1];
             linhas.push(l(onda, s.nome.clone(), if s.ligada { Fim::Botao("Desconectar") } else { Fim::Botao("Conectar") }, Some(if s.ligada { Ordem::SairDaRede } else { Ordem::Rede(s.nome.clone()) })).com(nota));
             if d.senha.as_ref().is_some_and(|x| x.0 == s.nome) { linhas.push(l("\u{E72E}", "", Fim::Senha, Some(Ordem::Entrar))); }
         }
         let mut q = b("Redes", linhas);
         q.ponta = Some(("\u{E72C}", (!d.buscando).then_some(Ordem::Atualizar)));
-        q.nota = match d.achou { redes::Achou::Negado => "O Windows só mostra as redes com a localização ligada, em Mais do Windows, Privacidade.", _ if q.linhas.is_empty() => "Procurando redes…", _ => "" }.into();
+        q.nota = match d.achou { redes::Achou::Negado => tr("O Windows só mostra as redes com a localização ligada, em Mais do Windows, Privacidade."), _ if q.linhas.is_empty() => tr("Procurando redes…"), _ => "" }.into();
         v.push(q);
         let salvas: Vec<Linha> = d.sinais.iter().filter(|s| s.conhecida()).map(|s| l("", s.nome.clone(), Fim::Botao("Esquecer"), Some(Ordem::Esquecer(s.perfil.clone())))).collect();
         if !salvas.is_empty() { v.push(b("Redes salvas por perto", salvas)); }
     }
-    if !d.vpns.is_empty() { v.push(b("VPN", d.vpns.iter().map(|(n, sim)| Linha { luz: sim.then_some(VERDE), ..l("\u{E705}", n.clone(), Fim::Botao(if *sim { "Desconectar" } else { "Conectar" }), Some(Ordem::Vpn(n.clone(), !sim))).com(if *sim { "Conectada" } else { "Desconectada" }) }).collect())); }
+    if !d.vpns.is_empty() { v.push(b("VPN", d.vpns.iter().map(|(n, sim)| Linha { luz: sim.then_some(VERDE), ..l("\u{E705}", n.clone(), Fim::Botao(if *sim { "Desconectar" } else { "Conectar" }), Some(Ordem::Vpn(n.clone(), !sim))).com(tr(if *sim { "Conectada" } else { "Desconectada" })) }).collect())); }
     if let Some(e) = &d.endereco {
         let mut x = vec![];
-        let mut um = |n: &str, t: String| if !t.is_empty() { x.push(l("", n, Fim::Valor(t), None)); };
+        let mut um = |n: &'static str, t: String| if !t.is_empty() { x.push(l("", tr(n), Fim::Valor(t), None)); };
         um("Endereço IP", e.ip.clone()); um("IPv6", e.ip6.clone()); um("Roteador", e.roteador.clone()); um("DNS", e.dns.iter().take(2).cloned().collect::<Vec<_>>().join(", ")); um("Endereço da placa", e.fisico.clone());
-        um("Velocidade da conexão", if e.mega == 0 { String::new() } else if e.mega >= 1000 { format!("{} Gb/s", format!("{:.1}", e.mega as f32 / 1000.0).trim_end_matches(".0").replace('.', ",")) } else { format!("{} Mb/s", e.mega) });
+        um("Velocidade da conexão", if e.mega == 0 { String::new() } else if e.mega >= 1000 { trf("{0} Gb/s", &[&format!("{:.1}", e.mega as f32 / 1000.0).trim_end_matches(".0").replace('.', ",")]) } else { trf("{0} Mb/s", &[&e.mega.to_string()]) });
         if e.indice != 0 && !e.ip.is_empty() {
-            x.push(l("", "Como o endereço é escolhido", Fim::Lista(if e.automatico { "Automático" } else { "Fixo" }.into()), Some(Ordem::ModoIp)).com("Fixo segura o endereço de agora. O Windows pede a sua autorização"));
-            x.push(l("", "Servidor DNS", Fim::Lista(sistema::qual_dns(e).map_or("Outro", |n| DNS[n].0).into()), Some(Ordem::Dns)));
+            x.push(l("", tr("Como o endereço é escolhido"), Fim::Lista(if e.automatico { tr("Automático") } else { tr("Fixo") }.into()), Some(Ordem::ModoIp)).com(tr("Fixo segura o endereço de agora. O Windows pede a sua autorização")));
+            x.push(l("", tr("Servidor DNS"), Fim::Lista(tr(sistema::qual_dns(e).map_or("Outro", |n| DNS[n].0)).into()), Some(Ordem::Dns)));
         }
         v.push(b("Esta conexão", x));
     }
@@ -167,31 +168,31 @@ fn da_rede(d: &Dados) -> Vec<Bloco> {
     v
 }
 fn dos_dentes(d: &Dados) -> Vec<Bloco> {
-    let Some(sim) = d.radios.dentes else { return vec![Bloco { nota: "Este computador não tem Bluetooth, ou ele está sem o programa da placa.".into(), ..Default::default() }] };
+    let Some(sim) = d.radios.dentes else { return vec![Bloco { nota: tr("Este computador não tem Bluetooth, ou ele está sem o programa da placa.").into(), ..Default::default() }] };
     let mut v = vec![b("", vec![l("\u{E702}", "Bluetooth", Fim::Chave(sim), Some(Ordem::Dentes(!sim)))])];
     if !sim { return v; }
     let mut q = b("Aparelhos", d.pareados.iter().map(|a| {
         let de_som = matches!(a.simbolo, "\u{E7F5}" | "\u{E7F6}");
-        let carga = a.bateria.map_or(String::new(), |b| format!(" · bateria {b}%"));
+        let carga = a.bateria.map_or(String::new(), |b| format!(" · {}", trf("bateria {0}%", &[&b.to_string()])));
         let indo = d.mexendo.filter(|m| m.0 == a.id && m.1 != a.ligado).map(|m| m.1);
-        let nota = if let Some(liga) = indo { if liga { "Conectando…" } else { "Desconectando…" }.into() } else { format!("{}{carga}", if a.ligado { "Conectado" } else { "Desconectado" }) };
+        let nota = if let Some(liga) = indo { tr(if liga { "Conectando…" } else { "Desconectando…" }).into() } else { format!("{}{carga}", if a.ligado { tr("Conectado") } else { tr("Desconectado") }) };
         // So os de som aceitam ordem de ligar: os outros ligam sozinhos ao serem usados.
         let (fim, o) = if de_som { (Fim::Botao(if a.ligado { "Desconectar" } else { "Conectar" }), Some(Ordem::Fone(a.id, !a.ligado))) } else { (Fim::Nada, None) };
         let luz = match indo { Some(true) => Some(AMARELO), None if a.ligado => Some(VERDE), _ => None };
         Linha { luz, ..l(a.simbolo, a.nome.clone(), fim, o).com(nota) }
     }).collect());
-    if q.linhas.is_empty() { q.nota = "Nenhum aparelho emparelhado.".into(); }
+    if q.linhas.is_empty() { q.nota = tr("Nenhum aparelho emparelhado.").into(); }
     v.push(q);
     // Os que podem ser adicionados.
     let mut q = vec![];
     if let Some(c) = &d.codigo {
-        q.push(if c.confirma { l("\u{E72E}", format!("O código {} é o mesmo no aparelho?", c.numero), Fim::Botao("É o mesmo"), Some(Ordem::Codigo(true))) } else { l("\u{E72E}", format!("Digite {} no aparelho", c.numero), Fim::Nada, None).com("E depois Enter, se for um teclado") });
-        if c.confirma { q.push(l("", "Os códigos são diferentes", Fim::Botao("Cancelar"), Some(Ordem::Codigo(false)))); }
+        q.push(if c.confirma { l("\u{E72E}", trf("O código {0} é o mesmo no aparelho?", &[&c.numero]), Fim::Botao("É o mesmo"), Some(Ordem::Codigo(true))) } else { l("\u{E72E}", trf("Digite {0} no aparelho", &[&c.numero]), Fim::Nada, None).com(tr("E depois Enter, se for um teclado")) });
+        if c.confirma { q.push(l("", tr("Os códigos são diferentes"), Fim::Botao("Cancelar"), Some(Ordem::Codigo(false)))); }
     }
-    q.push(l("\u{E710}", "Adicionar um aparelho", Fim::Botao(if d.procurando { "Parar" } else { "Procurar" }), Some(Ordem::Procurar(!d.procurando))).com(if d.procurando { "Procurando por perto…" } else { "Deixe o aparelho no modo de emparelhar" }));
-    q.extend(d.perto.iter().map(|n| { let este = d.pareando == n.id; l(n.simbolo, n.nome.clone(), if este { Fim::Nada } else { Fim::Botao("Conectar") }, (!este).then(|| Ordem::Parear(n.id.clone()))).com(if este { "Conectando…" } else { "Novo" }) }));
+    q.push(l("\u{E710}", tr("Adicionar um aparelho"), Fim::Botao(if d.procurando { "Parar" } else { "Procurar" }), Some(Ordem::Procurar(!d.procurando))).com(if d.procurando { tr("Procurando por perto…") } else { tr("Deixe o aparelho no modo de emparelhar") }));
+    q.extend(d.perto.iter().map(|n| { let este = d.pareando == n.id; l(n.simbolo, n.nome.clone(), if este { Fim::Nada } else { Fim::Botao("Conectar") }, (!este).then(|| Ordem::Parear(n.id.clone()))).com(tr(if este { "Conectando…" } else { "Novo" })) }));
     v.push(b("Adicionar", q));
-    if !d.pareados.is_empty() { v.push(b("Remover", d.pareados.iter().map(|a| { let certeza = d.tirar == Some(a.id); l(a.simbolo, a.nome.clone(), Fim::Botao(if certeza { "Remover mesmo" } else { "Remover" }), Some(Ordem::Remover(a.id))).com(if certeza { "Para usar de novo, será preciso adicionar outra vez" } else { "" }) }).collect())); }
+    if !d.pareados.is_empty() { v.push(b("Remover", d.pareados.iter().map(|a| { let certeza = d.tirar == Some(a.id); l(a.simbolo, a.nome.clone(), Fim::Botao(if certeza { "Remover mesmo" } else { "Remover" }), Some(Ordem::Remover(a.id))).com(if certeza { tr("Para usar de novo, será preciso adicionar outra vez") } else { "" }) }).collect())); }
     v.push(b("No Windows", vec![fora("Mais opções de Bluetooth", "bluetooth")]));
     v
 }
@@ -199,12 +200,12 @@ fn do_som(d: &Dados) -> Vec<Bloco> {
     let mut v = vec![];
     let barra = |nome: &str, (n, mudo): (f32, bool), o: Ordem, m: Option<Ordem>, s: &'static str| Linha { do_simbolo: m, ..l(if mudo { "\u{E74F}" } else { s }, nome, Fim::Barra(n, mudo), Some(o)) };
     let escolhas = |s: &[som::Saida], f: fn(String) -> Ordem| -> Vec<Linha> { s.iter().map(|s| l("", s.nome.clone(), Fim::Marca(s.atual), (!s.atual).then(|| f(s.id.clone())))).collect() };
-    let mut sai: Vec<Linha> = d.geral.map(|g| barra("Volume", g, Ordem::Volume, Some(Ordem::Mudo), "\u{E767}")).into_iter().collect();
+    let mut sai: Vec<Linha> = d.geral.map(|g| barra(tr("Volume"), g, Ordem::Volume, Some(Ordem::Mudo), "\u{E767}")).into_iter().collect();
     sai.extend(escolhas(&d.saidas, Ordem::Saida));
-    v.push(Bloco { nota: if d.saidas.is_empty() { "Nenhuma saída de som ligada.".into() } else { String::new() }, ..b("Saída", sai) });
-    let mut entra: Vec<Linha> = d.entrada.map(|g| barra("Volume do microfone", g, Ordem::VolumeEntrada, None, "\u{E720}")).into_iter().collect();
+    v.push(Bloco { nota: if d.saidas.is_empty() { tr("Nenhuma saída de som ligada.").into() } else { String::new() }, ..b("Saída", sai) });
+    let mut entra: Vec<Linha> = d.entrada.map(|g| barra(tr("Volume do microfone"), g, Ordem::VolumeEntrada, None, "\u{E720}")).into_iter().collect();
     entra.extend(escolhas(&d.entradas, Ordem::Entrada));
-    v.push(Bloco { nota: if d.entradas.is_empty() { "Nenhum microfone ligado.".into() } else { String::new() }, ..b("Entrada", entra) });
+    v.push(Bloco { nota: if d.entradas.is_empty() { tr("Nenhum microfone ligado.").into() } else { String::new() }, ..b("Entrada", entra) });
     if !d.programas.is_empty() {
         v.push(b("Programas com som", d.programas.iter().map(|p| {
             let figura = p.icone.clone().map(|i| Figura { id: i.id, w: i.w, h: i.h, pontos: Arc::new(move || i.pontos.clone()) });
@@ -216,35 +217,35 @@ fn do_som(d: &Dados) -> Vec<Bloco> {
 }
 fn da_aparencia(d: &Dados) -> Vec<Bloco> {
     vec![
-        b("Tema", vec![l("\u{E706}", "Claro", Fim::Marca(d.claro), (!d.claro).then_some(Ordem::Claro(true))), l("\u{E708}", "Escuro", Fim::Marca(!d.claro), d.claro.then_some(Ordem::Claro(false)))]),
-        b("", vec![l("\u{EF20}", "Transparência nas janelas do Windows", Fim::Chave(d.vidro), Some(Ordem::Vidro(!d.vidro)))]),
-        b("", vec![Linha { luz: Some(0xFF000000 | d.destaque), ..l("\u{E790}", "Cor de destaque", Fim::Lista(DESTAQUES.iter().find(|x| x.1 == d.destaque).map_or("Outra", |x| x.0).into()), Some(Ordem::Destaque)).com("Nos programas do Windows") }]),
+        b("Tema", vec![l("\u{E706}", tr("Claro"), Fim::Marca(d.claro), (!d.claro).then_some(Ordem::Claro(true))), l("\u{E708}", tr("Escuro"), Fim::Marca(!d.claro), d.claro.then_some(Ordem::Claro(false)))]),
+        b("", vec![l("\u{EF20}", tr("Transparência nas janelas do Windows"), Fim::Chave(d.vidro), Some(Ordem::Vidro(!d.vidro)))]),
+        b("", vec![Linha { luz: Some(0xFF000000 | d.destaque), ..l("\u{E790}", tr("Cor de destaque"), Fim::Lista(tr(DESTAQUES.iter().find(|x| x.1 == d.destaque).map_or("Outra", |x| x.0)).into()), Some(Ordem::Destaque)).com(tr("Nos programas do Windows")) }]),
         b("No Windows", vec![fora("Outra cor de destaque", "\0colors"), fora("Tela de bloqueio", "lockscreen"), fora("Fontes", "fonts"), fora("Luz noturna", "nightlight")]),
     ]
 }
 const LINHAS: [u32; 9] = [1, 2, 3, 4, 5, 7, 10, 15, 0]; const DUPLOS: [(u32, &str); 5] = [(200, "Muito rápido"), (350, "Rápido"), (500, "Normal"), (700, "Devagar"), (900, "Muito devagar")]; const ESPERAS: [&str; 4] = ["Curta", "Média", "Longa", "Muito longa"];
-fn linhas_de(n: u32) -> String { match n { 0 => "Uma página".into(), 1 => "1 linha".into(), n => format!("{n} linhas") } }
+fn linhas_de(n: u32) -> String { match n { 0 => tr("Uma página").into(), 1 => tr("1 linha").into(), n => trf("{0} linhas", &[&n.to_string()]) } }
 /// O nome do tempo mais parecido.
 fn duplo_de(ms: u32) -> usize { (0..DUPLOS.len()).min_by_key(|i| DUPLOS[*i].0.abs_diff(ms)).unwrap() }
 fn do_mouse(d: &Dados) -> Vec<Bloco> {
     let m = &d.mouse;
     vec![
         b("Mouse", vec![
-            l("\u{E962}", "Velocidade do ponteiro", Fim::Barra((m.velocidade.max(1) - 1) as f32 / 19.0, false), Some(Ordem::Ponteiro)),
-            l("", "Acelerar com o movimento", Fim::Chave(m.precisao), Some(Ordem::Precisao(!m.precisao))).com("O ponteiro anda mais quando a mão vai rápido. Em jogos, muita gente desliga"),
-            l("", "Rodinha anda", Fim::Lista(linhas_de(m.linhas)), Some(Ordem::Rodinha)),
-            l("", "Duplo clique", Fim::Lista(DUPLOS[duplo_de(m.duplo)].1.into()), Some(Ordem::Duplo)),
-            l("", "Trocar o botão esquerdo pelo direito", Fim::Chave(m.trocado), Some(Ordem::Trocado(!m.trocado))).com("Para quem usa o mouse com a mão esquerda"),
+            l("\u{E962}", tr("Velocidade do ponteiro"), Fim::Barra((m.velocidade.max(1) - 1) as f32 / 19.0, false), Some(Ordem::Ponteiro)),
+            l("", tr("Acelerar com o movimento"), Fim::Chave(m.precisao), Some(Ordem::Precisao(!m.precisao))).com(tr("O ponteiro anda mais quando a mão vai rápido. Em jogos, muita gente desliga")),
+            l("", tr("Rodinha anda"), Fim::Lista(linhas_de(m.linhas)), Some(Ordem::Rodinha)),
+            l("", tr("Duplo clique"), Fim::Lista(tr(DUPLOS[duplo_de(m.duplo)].1).into()), Some(Ordem::Duplo)),
+            l("", tr("Trocar o botão esquerdo pelo direito"), Fim::Chave(m.trocado), Some(Ordem::Trocado(!m.trocado))).com(tr("Para quem usa o mouse com a mão esquerda")),
         ]),
-        b("Teclado", vec![l("\u{E765}", "Rapidez ao segurar uma tecla", Fim::Barra(m.repete.min(31) as f32 / 31.0, false), Some(Ordem::Repeticao)), l("", "Espera antes de repetir", Fim::Lista(ESPERAS[m.espera.min(3) as usize].into()), Some(Ordem::Espera))]),
+        b("Teclado", vec![l("\u{E765}", tr("Rapidez ao segurar uma tecla"), Fim::Barra(m.repete.min(31) as f32 / 31.0, false), Some(Ordem::Repeticao)), l("", tr("Espera antes de repetir"), Fim::Lista(tr(ESPERAS[m.espera.min(3) as usize]).into()), Some(Ordem::Espera))]),
         b("No Windows", vec![fora("Desenho e tamanho do ponteiro", "easeofaccess-mousepointer"), fora("Teclado e digitação", "typing")]),
     ]
 }
 fn da_energia(d: &Dados) -> Vec<Bloco> {
     let mut v = vec![];
-    if let Some((p, tomada)) = d.bateria { v.push(b("", vec![l("\u{E83F}", "Bateria", Fim::Valor(format!("{p}%, na {}", if tomada { "tomada" } else { "bateria" })), None)])); }
-    if !d.planos.is_empty() { v.push(b("", vec![l("\u{E945}", "Plano de energia", Fim::Lista(d.planos.iter().find(|p| p.0 == d.plano).map_or("Outro".into(), |p| p.1.clone())), Some(Ordem::Plano))])); }
-    let par = |titulo: &str, i: usize| b(titulo, vec![l("\u{E7F4}", "Apagar a tela depois de", Fim::Lista(por_extenso(d.tempos.apagar[i])), Some(Ordem::Apagar(i == 1))), l("\u{E708}", "Suspender depois de", Fim::Lista(por_extenso(d.tempos.dormir[i])), Some(Ordem::Dormir(i == 1)))]);
+    if let Some((p, tomada)) = d.bateria { v.push(b("", vec![l("\u{E83F}", tr("Bateria"), Fim::Valor(if tomada { trf("{0}%, na tomada", &[&p.to_string()]) } else { trf("{0}%, na bateria", &[&p.to_string()]) }), None)])); }
+    if !d.planos.is_empty() { v.push(b("", vec![l("\u{E945}", tr("Plano de energia"), Fim::Lista(d.planos.iter().find(|p| p.0 == d.plano).map_or(tr("Outro").into(), |p| p.1.clone())), Some(Ordem::Plano))])); }
+    let par = |titulo: &'static str, i: usize| b(titulo, vec![l("\u{E7F4}", tr("Apagar a tela depois de"), Fim::Lista(por_extenso(d.tempos.apagar[i])), Some(Ordem::Apagar(i == 1))), l("\u{E708}", tr("Suspender depois de"), Fim::Lista(por_extenso(d.tempos.dormir[i])), Some(Ordem::Dormir(i == 1)))]);
     v.push(par(if d.bateria.is_some() { "Na tomada" } else { "Sem uso" }, 0));
     if d.bateria.is_some() { v.push(par("Na bateria", 1)); }
     v.push(b("No Windows", vec![fora("Economia de energia e outros ajustes", "powersleep")]));
@@ -259,41 +260,41 @@ fn dos_apps(d: &Dados) -> Vec<Bloco> {
         let figura = d.icones.get(&a.chave).cloned().map(|i| Figura { id: i.id, w: crate::task::icones::LADO as u32, h: crate::task::icones::LADO as u32, pontos: Arc::new(move || i.pontos.clone()) });
         Linha { figura, ..l("\u{E71D}", a.nome.clone(), Fim::Botao("Desinstalar"), Some(Ordem::Desinstalar(a.chave.clone()))).com(nota.join(" · ")) }
     }).collect());
-    if v.is_empty() { q.nota = if d.apps.is_empty() { "Nenhum aplicativo encontrado.".into() } else { format!("Nada com “{}”.", d.filtro.trim()) }; }
+    if v.is_empty() { q.nota = if d.apps.is_empty() { tr("Nenhum aplicativo encontrado.").into() } else { trf("Nada com “{0}”.", &[d.filtro.trim()]) }; }
     vec![b("", vec![fora("Aplicativos padrão", "defaultapps")]), q]
 }
 fn do_inicio(d: &Dados) -> Vec<Bloco> {
     let mut q = b("", d.inicio.iter().enumerate().map(|(n, i)| {
         let figura = i.icone.clone().map(|i| Figura { id: i.id, w: crate::task::icones::LADO as u32, h: crate::task::icones::LADO as u32, pontos: Arc::new(move || i.pontos.clone()) });
-        Linha { figura, ..l("\u{E7E8}", i.nome.clone(), Fim::Chave(i.ligado), Some(Ordem::Junto(n, !i.ligado))).com(if i.empresa.is_empty() { i.origem.to_string() } else { i.empresa.clone() }) }
+        Linha { figura, ..l("\u{E7E8}", i.nome.clone(), Fim::Chave(i.ligado), Some(Ordem::Junto(n, !i.ligado))).com(if i.empresa.is_empty() { tr(i.origem).to_string() } else { i.empresa.clone() }) }
     }).collect());
-    q.nota = if q.linhas.is_empty() { "Nada abre junto com o Windows." } else { "O que está ligado abre sozinho quando você entra no Windows." }.into();
+    q.nota = tr(if q.linhas.is_empty() { "Nada abre junto com o Windows." } else { "O que está ligado abre sozinho quando você entra no Windows." }).into();
     vec![q]
 }
 fn da_hora(d: &Dados) -> Vec<Bloco> {
     let h = &d.hora;
     vec![
-        b("", vec![l("\u{E823}", "Agora", Fim::Valor(h.agora.clone()), None).com(h.data.clone()), l("", "Acertar o relógio pela internet", Fim::Botao("Acertar"), Some(Ordem::AcertarHora)).com("O Windows pede a sua autorização")]),
-        b("", vec![l("", "Acertar sozinho", Fim::Chave(h.sozinha), Some(Ordem::HoraSozinha(!h.sozinha))), l("", "Fuso", Fim::Lista(h.nome.clone()), Some(Ordem::Fuso)), l("", "Relógio de 24 horas", Fim::Chave(h.de_24), Some(Ordem::De24(!h.de_24)))]),
+        b("", vec![l("\u{E823}", tr("Agora"), Fim::Valor(h.agora.clone()), None).com(h.data.clone()), l("", tr("Acertar o relógio pela internet"), Fim::Botao("Acertar"), Some(Ordem::AcertarHora)).com(tr("O Windows pede a sua autorização"))]),
+        b("", vec![l("", tr("Acertar sozinho"), Fim::Chave(h.sozinha), Some(Ordem::HoraSozinha(!h.sozinha))), l("", tr("Fuso"), Fim::Lista(h.nome.clone()), Some(Ordem::Fuso)), l("", tr("Relógio de 24 horas"), Fim::Chave(h.de_24), Some(Ordem::De24(!h.de_24)))]),
         b("No Windows", vec![fora("Mudar a data e a hora à mão", "\0dateandtime"), fora("Idioma e região", "regionlanguage")]),
     ]
 }
 fn das_impressoras(d: &Dados) -> Vec<Bloco> {
     let mut q = b("", d.impressoras.iter().map(|p| {
-        let nota = [if p.padrao { "Padrão".into() } else { String::new() }, if p.parada { "Parada ou desligada".into() } else { String::new() }, match p.fila { 0 => String::new(), 1 => "1 documento na fila".into(), n => format!("{n} documentos na fila") }].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
-        Linha { do_simbolo: Some(Ordem::Fila(p.nome.clone())), luz: p.padrao.then_some(VERDE), ..l("\u{E749}", p.nome.clone(), Fim::Botao(if p.padrao { "Ver fila" } else { "Usar sempre" }), Some(if p.padrao { Ordem::Fila(p.nome.clone()) } else { Ordem::Padrao(p.nome.clone()) })).com(if nota.is_empty() { "Pronta".into() } else { nota }) }
+        let nota = [if p.padrao { tr("Padrão").into() } else { String::new() }, if p.parada { tr("Parada ou desligada").into() } else { String::new() }, match p.fila { 0 => String::new(), 1 => tr("1 documento na fila").into(), n => trf("{0} documentos na fila", &[&n.to_string()]) }].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
+        Linha { do_simbolo: Some(Ordem::Fila(p.nome.clone())), luz: p.padrao.then_some(VERDE), ..l("\u{E749}", p.nome.clone(), Fim::Botao(if p.padrao { "Ver fila" } else { "Usar sempre" }), Some(if p.padrao { Ordem::Fila(p.nome.clone()) } else { Ordem::Padrao(p.nome.clone()) })).com(if nota.is_empty() { tr("Pronta").into() } else { nota }) }
     }).collect());
-    q.nota = if q.linhas.is_empty() { "Nenhuma impressora." } else { "" }.into();
-    let mut v = vec![q, b("Adicionar", vec![l("\u{E710}", "Adicionar uma impressora", Fim::Botao("Procurar"), Some(Ordem::NovoPapel))])];
+    q.nota = if q.linhas.is_empty() { tr("Nenhuma impressora.") } else { "" }.into();
+    let mut v = vec![q, b("Adicionar", vec![l("\u{E710}", tr("Adicionar uma impressora"), Fim::Botao("Procurar"), Some(Ordem::NovoPapel))])];
     if !d.impressoras.is_empty() { v.push(b("Remover", d.impressoras.iter().map(|p| l("", p.nome.clone(), Fim::Botao(if d.tirar_papel == p.nome { "Remover mesmo" } else { "Remover" }), Some(Ordem::TirarPapel(p.nome.clone())))).collect())); }
     v.push(b("No Windows", vec![fora("Mais opções de impressão", "\0printers")]));
     v
 }
 fn das_novas(d: &Dados) -> Vec<Bloco> {
     let n = &d.novas;
-    let nota = if n.procurando { "Procurando… pode levar um minuto".into() } else { match n.lista.as_ref().map(Vec::len) { None => "Só mostra o que falta: nada é baixado por aqui".into(), Some(0) => "O Windows está em dia".into(), Some(1) => "1 atualização para instalar".into(), Some(q) => format!("{q} atualizações para instalar") } };
-    let mut v = vec![b("", vec![l("\u{E895}", "Atualizações do Windows", if n.procurando { Fim::Nada } else { Fim::Botao("Procurar") }, (!n.procurando).then_some(Ordem::ProcurarNovas)).com(nota)])];
-    if n.reiniciar { v.push(b("", vec![Linha { luz: Some(AMARELO), ..l("\u{E777}", "Falta reiniciar", Fim::Nada, None).com("Uma atualização termina quando o computador reiniciar") }])); }
+    let nota = if n.procurando { tr("Procurando… pode levar um minuto").into() } else { match n.lista.as_ref().map(Vec::len) { None => tr("Só mostra o que falta: nada é baixado por aqui").into(), Some(0) => tr("O Windows está em dia").into(), Some(1) => tr("1 atualização para instalar").into(), Some(q) => trf("{0} atualizações para instalar", &[&q.to_string()]) } };
+    let mut v = vec![b("", vec![l("\u{E895}", tr("Atualizações do Windows"), if n.procurando { Fim::Nada } else { Fim::Botao("Procurar") }, (!n.procurando).then_some(Ordem::ProcurarNovas)).com(nota)])];
+    if n.reiniciar { v.push(b("", vec![Linha { luz: Some(AMARELO), ..l("\u{E777}", tr("Falta reiniciar"), Fim::Nada, None).com(tr("Uma atualização termina quando o computador reiniciar")) }])); }
     if let Some(x) = n.lista.as_ref().filter(|x| !x.is_empty()) { v.push(b("Para instalar", x.iter().map(|t| l("", t.clone(), Fim::Nada, None)).collect())); }
     v.push(b("No Windows", vec![fora("Instalar, pausar e ver o histórico", "\0windowsupdate")]));
     v
@@ -301,8 +302,8 @@ fn das_novas(d: &Dados) -> Vec<Bloco> {
 fn do_computador(d: &Dados) -> Vec<Bloco> {
     let gb = |n: u64| crate::info::curto(n);
     vec![
-        b("", d.computador.iter().map(|(n, v)| l("", n.clone(), Fim::Valor(v.clone()), None)).chain([l("", "Copiar estas informações", Fim::Botao("Copiar"), Some(Ordem::Copiar))]).collect()),
-        b("Discos", d.discos.iter().map(|(n, total, livre)| l("\u{EDA2}", n.clone(), Fim::Valor(format!("{} livres de {}", gb(*livre), gb(*total))), None)).collect()),
+        b("", d.computador.iter().map(|(n, v)| l("", n.clone(), Fim::Valor(v.clone()), None)).chain([l("", tr("Copiar estas informações"), Fim::Botao("Copiar"), Some(Ordem::Copiar))]).collect()),
+        b("Discos", d.discos.iter().map(|(n, total, livre)| l("\u{EDA2}", n.clone(), Fim::Valor(trf("{0} livres de {1}", &[&gb(*livre), &gb(*total)])), None)).collect()),
         b("No Windows", vec![fora("Limpar espaço no disco", "storagesense"), fora("Mudar o nome do computador", "\0about")]),
     ]
 }
@@ -313,8 +314,8 @@ fn do_windows() -> Vec<Bloco> {
         b("Aparelhos", vec![fora("Touchpad", "\0mousetouchpad"), fora("Teclado e digitação", "typing"), fora("Acessibilidade", "easeofaccess")]),
         b("", vec![fora("Todas as Configurações do Windows", "")]),
     ];
-    v.insert(3, b("Painel de Controle", CLASSICAS.iter().enumerate().map(|(n, c)| l("", c.0, Fim::Fora, Some(Ordem::Classica(n)))).collect()));
-    v.last_mut().unwrap().nota = "Estas ainda abrem a janela do Windows.".into();
+    v.insert(3, b("Painel de Controle", CLASSICAS.iter().enumerate().map(|(n, c)| l("", tr(c.0), Fim::Fora, Some(Ordem::Classica(n)))).collect()));
+    v.last_mut().unwrap().nota = tr("Estas ainda abrem a janela do Windows.").into();
     v
 }
 
@@ -324,9 +325,9 @@ fn do_windows() -> Vec<Bloco> {
 pub fn lista(o: &Ordem, d: &Dados) -> (Vec<String>, Option<usize>) {
     let de = |s: u32| (TEMPOS.iter().map(|s| por_extenso(*s)).collect(), TEMPOS.iter().position(|t| *t == s));
     match o { Ordem::Plano => (d.planos.iter().map(|p| p.1.clone()).collect(), d.planos.iter().position(|p| p.0 == d.plano)), Ordem::Apagar(b) => de(d.tempos.apagar[*b as usize]), Ordem::Dormir(b) => de(d.tempos.dormir[*b as usize]),
-        Ordem::Rodinha => (LINHAS.map(linhas_de).to_vec(), LINHAS.iter().position(|n| *n == d.mouse.linhas)), Ordem::Duplo => (DUPLOS.map(|x| x.1.into()).to_vec(), Some(duplo_de(d.mouse.duplo))), Ordem::Espera => (ESPERAS.map(String::from).to_vec(), Some(d.mouse.espera.min(3) as usize)),
-        Ordem::ModoIp => (vec!["Automático".into(), "Fixo, no endereço de agora".into()], d.endereco.as_ref().map(|e| !e.automatico as usize)), Ordem::Dns => (DNS.iter().map(|x| x.0.into()).collect(), d.endereco.as_ref().and_then(sistema::qual_dns)),
-        Ordem::Destaque => (DESTAQUES.iter().map(|x| x.0.into()).collect(), DESTAQUES.iter().position(|x| x.1 == d.destaque)), Ordem::Fuso => (sistema::perto(&d.hora.fuso).into_iter().map(|f| f.1).collect(), Some(0)),
+        Ordem::Rodinha => (LINHAS.map(linhas_de).to_vec(), LINHAS.iter().position(|n| *n == d.mouse.linhas)), Ordem::Duplo => (DUPLOS.map(|x| tr(x.1).into()).to_vec(), Some(duplo_de(d.mouse.duplo))), Ordem::Espera => (ESPERAS.map(|x| tr(x).into()).to_vec(), Some(d.mouse.espera.min(3) as usize)),
+        Ordem::ModoIp => (vec![tr("Automático").into(), tr("Fixo, no endereço de agora").into()], d.endereco.as_ref().map(|e| !e.automatico as usize)), Ordem::Dns => (DNS.iter().map(|x| tr(x.0).into()).collect(), d.endereco.as_ref().and_then(sistema::qual_dns)),
+        Ordem::Destaque => (DESTAQUES.iter().map(|x| tr(x.0).into()).collect(), DESTAQUES.iter().position(|x| x.1 == d.destaque)), Ordem::Fuso => (sistema::perto(&d.hora.fuso).into_iter().map(|f| f.1).collect(), Some(0)),
         _ => (vec![], None) }
 }
 /// Muda o desenho ja; a linha de fora faz o resto e a leitura seguinte confirma.
@@ -348,7 +349,7 @@ pub fn escolher(o: &Ordem, n: usize, d: &mut Dados) -> Option<Chegada2> {
 /// O que fazer fora da linha das janelas. O texto e o que deu errado; vazio: deu certo.
 pub type Chegada2 = Box<dyn FnOnce() -> String + Send>;
 const RECUSOU: &str = "O Windows não aceitou essa mudança.";
-fn certo(sim: bool) -> String { if sim { String::new() } else { RECUSOU.into() } }
+fn certo(sim: bool) -> String { if sim { String::new() } else { tr(RECUSOU).into() } }
 /// O mesmo para um toque comum.
 pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
     let ok = |f: Box<dyn FnOnce() + Send>| -> Option<Chegada2> { Some(Box::new(move || { f(); String::new() })) };
@@ -358,18 +359,18 @@ pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
         Ordem::Dentes(s) => { d.radios.dentes = Some(s); ok(Box::new(move || redes::por_dentes(s))) }
         Ordem::Rede(n) => {
             let s = d.sinais.iter().find(|s| s.nome == n)?.clone();
-            if !s.conhecida() && !s.simples() { return Some(Box::new(|| "Esta rede pede usuário ou certificado: conecte pela barra do Windows.".into())); }
+            if !s.conhecida() && !s.simples() { return Some(Box::new(|| tr("Esta rede pede usuário ou certificado: conecte pela barra do Windows.").into())); }
             if !s.conhecida() && s.pede_senha() { d.senha = if d.senha.as_ref().is_some_and(|x| x.0 == n) { None } else { Some((n, String::new())) }; return None; }
             d.senha = None; d.ligando = n;
-            Some(Box::new(move || if redes::ligar_rede(&s, "", true) { String::new() } else { format!("Não deu para conectar em {}.", s.nome) }))
+            Some(Box::new(move || if redes::ligar_rede(&s, "", true) { String::new() } else { trf("Não deu para conectar em {0}.", &[&s.nome]) }))
         }
         Ordem::Entrar => {
             let (n, senha) = d.senha.clone()?;
             // O menor tamanho que uma rede aceita.
-            if senha.chars().count() < 8 { return Some(Box::new(|| "A senha tem pelo menos 8 letras.".into())); }
+            if senha.chars().count() < 8 { return Some(Box::new(|| tr("A senha tem pelo menos 8 letras.").into())); }
             let s = d.sinais.iter().find(|s| s.nome == n)?.clone();
             d.senha = None; d.ligando = n;
-            Some(Box::new(move || if redes::ligar_rede(&s, &senha, true) { String::new() } else { format!("Não deu para conectar em {}. Confira a senha.", s.nome) }))
+            Some(Box::new(move || if redes::ligar_rede(&s, &senha, true) { String::new() } else { trf("Não deu para conectar em {0}. Confira a senha.", &[&s.nome]) }))
         }
         // A resposta da placa leva uns 3 segundos.
         Ordem::Atualizar => { d.buscando = true; ok(Box::new(|| { redes::procurar(); std::thread::sleep(std::time::Duration::from_secs(3)); })) }
@@ -379,13 +380,13 @@ pub fn tocar(o: Ordem, d: &mut Dados) -> Option<Chegada2> {
             let foi = som::ligar_fone(id, liga);
             // O aparelho leva um instante para responder.
             if foi { std::thread::sleep(std::time::Duration::from_millis(1500)); }
-            if foi { String::new() } else { "O aparelho não respondeu.".into() }
+            if foi { String::new() } else { tr("O aparelho não respondeu.").into() }
         })) }
-        Ordem::Procurar(s) => { d.procurando = s; if s { d.perto.clear(); Some(Box::new(|| if redes::procurar_aparelhos() { String::new() } else { "O Bluetooth não respondeu.".into() })) } else { ok(Box::new(redes::parar_de_procurar)) } }
+        Ordem::Procurar(s) => { d.procurando = s; if s { d.perto.clear(); Some(Box::new(|| if redes::procurar_aparelhos() { String::new() } else { tr("O Bluetooth não respondeu.").into() })) } else { ok(Box::new(redes::parar_de_procurar)) } }
         Ordem::Parear(id) => { if !d.pareando.is_empty() { return None; } d.pareando = id.clone(); Some(Box::new(move || redes::parear(&id))) }
         Ordem::Codigo(s) => { d.codigo = None; ok(Box::new(move || redes::responder(s))) }
         // O primeiro toque so pergunta.
-        Ordem::Remover(id) => { if d.tirar != Some(id) { d.tirar = Some(id); return None; } d.tirar = None; Some(Box::new(move || if redes::remover(id) { String::new() } else { "O Windows não removeu o aparelho.".into() })) }
+        Ordem::Remover(id) => { if d.tirar != Some(id) { d.tirar = Some(id); return None; } d.tirar = None; Some(Box::new(move || if redes::remover(id) { String::new() } else { tr("O Windows não removeu o aparelho.").into() })) }
         Ordem::Vpn(n, s) => Some(Box::new(move || sistema::vpn(&n, s))),
         Ordem::De24(s) => { d.hora.de_24 = s; Some(Box::new(move || sistema::por_24(s))) }
         Ordem::HoraSozinha(s) => Some(Box::new(move || sistema::hora_sozinha(s))), Ordem::AcertarHora => Some(Box::new(sistema::acertar_hora)),
@@ -531,7 +532,7 @@ pub fn icone(chave: &str) -> Option<Arc<crate::task::icones::Icone>> {
 }
 fn desinstalar(c: &Como) -> String {
     match c {
-        Como::Comando(l) => { let a = inicio::Abre::comando(l); if crate::task::acoes::executar(&a.o_que, &a.com, false) { String::new() } else { "O desinstalador não abriu.".into() } }
+        Como::Comando(l) => { let a = inicio::Abre::comando(l); if crate::task::acoes::executar(&a.o_que, &a.com, false) { String::new() } else { tr("O desinstalador não abriu.").into() } }
         Como::Pacote(p) => (|| -> windows::core::Result<()> { windows::Management::Deployment::PackageManager::new()?.RemovePackageAsync(&HSTRING::from(p))?.join().map(|_| ()) })().map_or_else(|e| e.message().trim().to_string(), |_| String::new()),
     }
 }
@@ -545,9 +546,9 @@ fn computador() -> Vec<(String, String)> {
         use windows::Win32::Graphics::Dxgi::*;
         if let Ok(f) = CreateDXGIFactory1::<IDXGIFactory1>() { for i in 0.. { let Ok(a) = f.EnumAdapters1(i) else { break }; let Ok(q) = a.GetDesc1() else { continue }; let n = crate::ajustes::de_largo(&q.Description).trim().to_string(); if q.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 == 0 && !placas.contains(&n) { placas.push(n); } } }
     }
-    if !placas.is_empty() { v.push(("Vídeo".into(), placas.join(" · "))); }
+    if !placas.is_empty() { v.push((tr("Vídeo").into(), placas.join(" · "))); }
     let m = unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } / 60_000;
-    v.push(("Ligado há".into(), match (m / 1440, m / 60 % 24, m % 60) { (0, 0, m) => format!("{m} min"), (0, h, m) => format!("{h} h {m} min"), (d, h, _) => format!("{d} d {h} h") }));
+    v.push((tr("Ligado há").into(), match (m / 1440, m / 60 % 24, m % 60) { (0, 0, m) => trf("{0} min", &[&m.to_string()]), (0, h, m) => trf("{0} h {1} min", &[&h.to_string(), &m.to_string()]), (d, h, _) => trf("{0} d {1} h", &[&d.to_string(), &h.to_string()]) }));
     v
 }
 fn discos() -> Vec<(String, u64, u64)> {
@@ -562,7 +563,7 @@ fn discos() -> Vec<(String, u64, u64)> {
         GetDiskFreeSpaceExW(PCWSTR(l.as_ptr()), None, Some(&mut total), Some(&mut livre)).ok()?;
         let _ = GetVolumeInformationW(PCWSTR(l.as_ptr()), Some(&mut n), None, None, None, None);
         let n = crate::ajustes::de_largo(&n);
-        Some((format!("{} ({}:)", if n.is_empty() { "Disco local" } else { &n }, &r[..1]), total, livre))
+        Some((format!("{} ({}:)", if n.is_empty() { tr("Disco local") } else { &n }, &r[..1]), total, livre))
     }).collect()
 }
 

@@ -1,5 +1,6 @@
 //! Os ajustes de cada monitor. Toda mudanca comeca provisoria: so fica gravada quando a pessoa confirma.
 use crate::ajustes::{de_largo, largo};
+use crate::idioma::tr;
 use std::mem::size_of;
 use windows::Win32::Devices::Display::*;
 use windows::Win32::Foundation::*;
@@ -48,7 +49,7 @@ fn nome_de(r: &DISPLAYCONFIG_PATH_INFO) -> String {
     let mut n = DISPLAYCONFIG_TARGET_DEVICE_NAME::default();
     n.header = cabeca::<DISPLAYCONFIG_TARGET_DEVICE_NAME>(DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, r.targetInfo.adapterId, r.targetInfo.id);
     let t = if unsafe { DisplayConfigGetDeviceInfo(&mut n.header) } == 0 { de_largo(&n.monitorFriendlyDeviceName) } else { String::new() };
-    if t.is_empty() { "Monitor".into() } else { t }
+    if t.is_empty() { tr("Monitor").into() } else { t }
 }
 
 // A escala nao tem funcao publica: estes dois pedidos sao os que a propria pagina de Configuracoes faz.
