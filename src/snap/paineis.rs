@@ -10,6 +10,7 @@ use super::rolagem::Rolagem;
 use super::tomada::{self, Monitor, alt, larg};
 use super::vidro::Vidro;
 use super::{atalhos, icones};
+use crate::idioma::{tr, trf};
 use crate::janela::Fazer;
 use crate::menu::{Item, item, risco};
 use crate::tela::*;
@@ -203,10 +204,11 @@ impl Peca for Cartao {
                 let q = area(if x == 0 { a.x + 6.0 } else { a.x + a.w - 34.0 }, if y == 0 { a.y + 6.0 } else { a.y + a.h - 34.0 }, 28.0, 28.0);
                 d.cheio(q, 14.0, Tinta { a: if self.bot.sobre == Some(b) { f } else { 0.85 * f }, ..BRANCO });
                 if f > 0.4 { d.colorido(i, area(q.x + 5.5, q.y + 5.5, 17.0, 17.0)); }
-                bot.push((q, b, n));
+                bot.push((q, b, tr(n)));
             }
             for (n, (b, t)) in [(Cb::Copiar, "Copiar"), (Cb::Salvar, if self.tiro.salvo { "Ver na pasta" } else { "Salvar" })].into_iter().enumerate() {
-                let l = d.medida(t, 12.0, true).ceil() + 26.0;
+                let t = tr(t);
+                let l = (d.medida(t, 12.0, true).ceil() + 26.0).min(a.w - 12.0);
                 let q = area((mx - l / 2.0).round(), my - 26.0 + n as f32 * 27.0, l, 23.0);
                 d.cheio(q, 11.5, Tinta { a: if self.bot.sobre == Some(b) { f } else { 0.9 * f }, ..BRANCO });
                 d.texto(t, q, 12.0, true, Lado::Meio, Tinta { a: f, ..tinta(0xFF1D1D1F) });
@@ -263,7 +265,7 @@ struct Fixada { tiro: Tiro, i: Rc<Imagem>, base: f32, zoom: f32, forca: f32, pre
 const BORDA: f32 = 16.0;
 pub fn fixar(tiro: Tiro, m: Monitor, i: Option<Rc<Imagem>>) {
     if i.is_none() { tiro.esperar(); }
-    let Some(i) = i.or_else(|| Imagem::abrir(&tiro.caminho).map(Rc::new)) else { return avisar(ATENCAO, "Não deu para abrir a imagem", &tiro.nome(), Some(m)) };
+    let Some(i) = i.or_else(|| Imagem::abrir(&tiro.caminho).map(Rc::new)) else { return avisar(ATENCAO, tr("Não deu para abrir a imagem"), &tiro.nome(), Some(m)) };
     // Do tamanho que tinha na tela, sem passar de dois tercos dela.
     let base = (1.0 / m.k).min(larg(m.livre) as f32 * 0.66 / m.k / i.w as f32).min(alt(m.livre) as f32 * 0.66 / m.k / i.h as f32);
     let r = painel_em(&m, i.w as f32 * base + BORDA * 2.0, i.h as f32 * base + BORDA * 2.0, |r, l, a| (r.left + (larg(r) - l) / 2, r.top + (alt(r) - a) / 2));
@@ -301,7 +303,7 @@ impl Peca for Fixada {
             E::Tecla(VK_ESCAPE) => j.fechar(),
             E::Tecla(VK_C) if teclas().0 => { copiar(j.0, Copia::Foto(&self.i)); }
             E::Direito(x, y) => { let (t, i) = (self.tiro.clone(), self.i.clone()); adiar(move || {
-                let f = |icone, t: &str, n| item(icone, t, false, Fazer::Escolha(n));
+                let f = |icone, t: &'static str, n| item(icone, tr(t), false, Fazer::Escolha(n));
                 match menu(vec![f(COPIAR, "Copiar", 1), f(LAPIS, "Editar", 2), f(AREA, "Tamanho original", 3), risco(), f(FECHAR, "Fechar", 4)]) { Some(1) => { copiar(j.0, Copia::Foto(&i)); } Some(2) => app::editar(t, Some(i)), Some(3) => j.avisar(3), Some(4) => j.fechar(), _ => {} }
             }); let _ = (x, y); }
             E::Tempo(3) => { self.forca = 1.0; j.forca(1.0); self.crescer(j, 1.0, BORDA, BORDA); }
@@ -348,22 +350,22 @@ impl Peca for Inicial {
             let q = area(x + (n % 4) as f32 * l, y + (n / 4) as f32 * 85.0, l - 8.0, 77.0);
             d.cheio(q, 14.0, if self.bot.sobre == Some(Bi::Jeito(j)) { t.aberto } else { t.cartao });
             d.colorido(i, area(q.x + (q.w - 32.0) / 2.0, q.y + 12.0, 32.0, 32.0));
-            d.texto(nome, area(q.x, q.y + 49.0, q.w, 18.0), 12.0, false, Lado::Meio, t.texto);
+            d.texto(tr(nome), area(q.x, q.y + 49.0, q.w, 18.0), 12.0, false, Lado::Meio, t.texto);
             v.push((q, Bi::Jeito(j), ""));
         }
         let g = area(x, y + 170.0, PAG, a.y + a.h - 12.0 - y - 170.0);
         d.cheio(g, 16.0, t.cartao);
-        d.texto("Recentes", area(g.x + 12.0, g.y + 5.0, 150.0, 30.0), 13.0, true, Lado::Esq, t.texto);
-        let lj = d.medida("Ajustes…", 12.5, false).ceil() + 40.0;
+        d.texto(tr("Recentes"), area(g.x + 12.0, g.y + 5.0, 150.0, 30.0), 13.0, true, Lado::Esq, t.texto);
+        let lj = d.medida(tr("Ajustes…"), 12.5, false).ceil() + 40.0;
         let q = area(g.x + g.w - 6.0 - lj, g.y + 5.0, lj, 30.0);
         if self.bot.sobre == Some(Bi::Ajustes) { d.cheio(q, 9.0, t.sobre); }
         d.colorido(AJUSTE, area(q.x + 8.0, q.y + 6.0, 18.0, 18.0));
-        d.texto("Ajustes…", area(q.x + 32.0, q.y, lj - 34.0, 30.0), 12.5, false, Lado::Esq, t.texto);
+        d.texto(tr("Ajustes…"), area(q.x + 32.0, q.y, lj - 34.0, 30.0), 12.5, false, Lado::Esq, t.texto);
         v.push((q, Bi::Ajustes, ""));
         let q = area(q.x - 34.0, q.y, 32.0, 30.0);
         ferramenta(d, &t, q, PASTA, 18.0, false, self.bot.sobre == Some(Bi::Pasta));
-        v.push((q, Bi::Pasta, "Abrir pasta"));
-        if self.tiros.is_empty() { d.texto("Suas capturas aparecem aqui", area(g.x + 12.0, g.y + 36.0, g.w - 24.0, 22.0), 12.5, false, Lado::Esq, t.fraco); }
+        v.push((q, Bi::Pasta, tr("Abrir pasta")));
+        if self.tiros.is_empty() { d.texto(tr("Suas capturas aparecem aqui"), area(g.x + 12.0, g.y + 36.0, g.w - 24.0, 22.0), 12.5, false, Lado::Esq, t.fraco); }
         { let f = self.fotos.lock().unwrap(); for (b, i) in self.bmps.iter_mut().zip(f.iter()) { if b.is_none() { *b = i.as_ref().and_then(|i| d.imagem(i.w, i.h, &i.p)); } } }
         let l = (g.w - 10.0) / 3.0;
         for (n, s) in self.tiros.iter().enumerate() {
@@ -401,7 +403,7 @@ impl Peca for Inicial {
 }
 /// Verdadeiro se a pessoa escolheu algo.
 fn menu_do_tiro(t: Tiro) -> bool {
-    let i = |icone, t: &str, n| item(icone, t, false, Fazer::Escolha(n));
+    let i = |icone, t: &'static str, n| item(icone, tr(t), false, Fazer::Escolha(n));
     let mut v: Vec<Item> = vec![];
     if !t.filme { v.push(i(LAPIS, "Editar", 1)); }
     v.push(i(COPIAR, "Copiar", 2));
@@ -454,8 +456,15 @@ enum Bf { Pausar, Descartar, Parar }
 enum Que { Gravar(Arc<Gravacao>), Rolar(Arc<Rolagem>) }
 pub struct Faixa { q: Que, v: Vidro, bot: Botoes<Bf> }
 fn relogio(s: f64) -> String { let s = s as u64; if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) } }
+/// O botao e o texto mudam de tamanho com a lingua.
+fn largo_da_faixa(q: &Que) -> f32 {
+    let (minimo, botao) = if matches!(q, Que::Gravar(_)) { (246.0, tr("Parar")) } else { (296.0, tr("Concluir")) };
+    let Ok(d) = Tela::nova(true) else { return minimo };
+    let resto = if matches!(q, Que::Gravar(_)) { 170.0 } else { d.medida(&trf("Rolando a página… {0} px", &["99999"]), 13.0, true).ceil() + 24.0 };
+    (resto + d.medida(botao, 13.0, false).ceil() + 41.0).max(minimo)
+}
 fn faixa(q: Que, a: RECT, m: Monitor) -> Jan {
-    let w = if matches!(q, Que::Gravar(_)) { 246.0 } else { 296.0 };
+    let w = largo_da_faixa(&q);
     let r = perto(a, &m, w + HALO * 2.0, 50.0 + HALO * 2.0);
     let j = abrir(Molde { onde: r, k: m.k, ..Default::default() }, Faixa { q, v: Vidro::default(), bot: Botoes::default() }).unwrap_or(Jan(0));
     // Parada: olhar o que passa atras gastaria o tempo da gravacao.
@@ -473,10 +482,11 @@ impl Peca for Faixa {
         fundo(d, a, 24.0, Some(&self.v));
         let y = a.y + 8.0;
         let mut v = vec![];
-        let texto = if matches!(self.q, Que::Gravar(_)) { "Parar" } else { "Concluir" };
+        let grava = matches!(self.q, Que::Gravar(_));
+        let texto = if grava { tr("Parar") } else { tr("Concluir") };
         let l = d.medida(texto, 13.0, false).ceil() + 32.0;
         let q = area(a.x + a.w - 9.0 - l, y + 1.0, l, 32.0);
-        pilula(d, &t, q, texto, Some(if texto == "Parar" { VERMELHO } else { t.destaque }), self.bot.sobre == Some(Bf::Parar), true);
+        pilula(d, &t, q, texto, Some(if grava { VERMELHO } else { t.destaque }), self.bot.sobre == Some(Bf::Parar), true);
         v.push((q, Bf::Parar, ""));
         match &self.q {
             Que::Gravar(g) => {
@@ -485,10 +495,10 @@ impl Peca for Faixa {
                 for (n, (b, i, nome)) in [(Bf::Pausar, if g.em_pausa() { TOCAR } else { PAUSA }, if g.em_pausa() { "Continuar" } else { "Pausar" }), (Bf::Descartar, LIXO, "Descartar a gravação")].into_iter().enumerate() {
                     let p = area(q.x - 78.0 + n as f32 * 36.0, y, 34.0, 34.0);
                     ferramenta(d, &t, p, i, 22.0, false, self.bot.sobre == Some(b));
-                    v.push((p, b, nome));
+                    v.push((p, b, tr(nome)));
                 }
             }
-            Que::Rolar(r) => { let n = r.altura.load(SeqCst); d.texto(&if n == 0 { "Rolando a página…".to_string() } else { format!("Rolando a página… {n} px") }, area(a.x + 16.0, a.y, q.x - a.x - 20.0, a.h), 13.0, true, Lado::Esq, t.texto); }
+            Que::Rolar(r) => { let n = r.altura.load(SeqCst); d.texto(&if n == 0 { tr("Rolando a página…").to_string() } else { trf("Rolando a página… {0} px", &[&n.to_string()]) }, area(a.x + 16.0, a.y, q.x - a.x - 20.0, a.h), 13.0, true, Lado::Esq, t.texto); }
         }
         self.bot.v = v;
     }
@@ -515,7 +525,7 @@ pub fn fotos(destino: &str, k: f32) -> windows::core::Result<()> {
         c.luz = luz;
         foto(&format!("{destino}\\{nome}.bmp"), &mut c, a + HALO * 2.0, b + HALO * 2.0, k, 0xFF808890)?;
     }
-    let mut a = Aviso { icone: icones::CERTO, titulo: "Captura copiada".into(), nota: "Captura 2026-12-31 10.20.30.png".into(), v: Vidro::default(), desde: Instant::now(), saindo: false };
+    let mut a = Aviso { icone: icones::CERTO, titulo: tr("Captura copiada").into(), nota: "Captura 2026-12-31 10.20.30.png".into(), v: Vidro::default(), desde: Instant::now(), saindo: false };
     foto(&format!("{destino}\\aviso.bmp"), &mut a, 300.0 + HALO * 2.0, 52.0 + HALO * 2.0, k, 0xFF808890)?;
     foto(&format!("{destino}\\contagem.bmp"), &mut Contagem { falta: 3, v: Vidro::default(), depois: None }, 114.0 + HALO * 2.0, 114.0 + HALO * 2.0, k, 0xFF808890)?;
     let mut p = Inicial { tiros: vec![Tiro::de_mentira(), Tiro { filme: true, ..Tiro::de_mentira() }, Tiro::de_mentira(), Tiro::de_mentira()], fotos: Arc::new(Mutex::new(vec![Some(i.reduzir(0.2)), Some(i.reduzir(0.2)), None, Some(i.reduzir(0.2))])), bmps: vec![None; 4], ..Inicial::nova() };
@@ -523,8 +533,11 @@ pub fn fotos(destino: &str, k: f32) -> windows::core::Result<()> {
     let (w, h) = p.medida();
     foto(&format!("{destino}\\inicial.bmp"), &mut p, w, h, k, 0xFF808890)?;
     let g = Arc::new(Gravacao::nova(m.area, m, String::new(), false, 30, false, false, false));
-    foto(&format!("{destino}\\faixa.bmp"), &mut Faixa { q: Que::Gravar(g), v: Vidro::default(), bot: Botoes::default() }, 246.0 + HALO * 2.0, 50.0 + HALO * 2.0, k, 0xFF808890)?;
-    foto(&format!("{destino}\\faixa-rolar.bmp"), &mut Faixa { q: Que::Rolar(Arc::new(Rolagem { altura: 12840.into(), ..Default::default() })), v: Vidro::default(), bot: Botoes::default() }, 296.0 + HALO * 2.0, 50.0 + HALO * 2.0, k, 0xFF808890)
+    let q = Que::Gravar(g.clone());
+    foto(&format!("{destino}\\faixa.bmp"), &mut Faixa { q: Que::Gravar(g), v: Vidro::default(), bot: Botoes::default() }, largo_da_faixa(&q) + HALO * 2.0, 50.0 + HALO * 2.0, k, 0xFF808890)?;
+    let q = Que::Rolar(Arc::new(Rolagem { altura: 12840.into(), ..Default::default() }));
+    let w = largo_da_faixa(&q);
+    foto(&format!("{destino}\\faixa-rolar.bmp"), &mut Faixa { q, v: Vidro::default(), bot: Botoes::default() }, w + HALO * 2.0, 50.0 + HALO * 2.0, k, 0xFF808890)
 }
 
 // ---- Pergunta ----
@@ -574,6 +587,6 @@ impl Peca for Pergunta {
     }
 }
 pub fn foto_da_pergunta(destino: &str, k: f32) -> windows::core::Result<()> {
-    let (mut p, h) = montar_pergunta(Jan(0), icones::FOTO, "Quer salvar o que você mudou?", "Captura 2026-12-31 10.20.30.png", &["Salvar", "Não salvar", "Cancelar"], Box::new(|_| {})).unwrap();
+    let (mut p, h) = montar_pergunta(Jan(0), icones::FOTO, tr("Quer salvar o que você mudou?"), "Captura 2026-12-31 10.20.30.png", &[tr("Salvar"), tr("Não salvar"), tr("Cancelar")], Box::new(|_| {})).unwrap();
     foto(&format!("{destino}\\pergunta.bmp"), &mut p, 272.0 + HALO * 2.0, h + HALO * 2.0, k, 0xFF808890)
 }

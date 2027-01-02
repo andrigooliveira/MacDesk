@@ -1,3 +1,184 @@
 # Português | English | Español | Français | 简体中文 | 日本語 | Русский
 # A coluna do português é a que está no código. {0} e {1} são trocados por um nome ou número.
 
+# Avisos e menu do ícone
+Não deu certo | It didn’t work | No funcionó | Ça n’a pas marché | 操作失败 | うまくいきませんでした | Не получилось
+O Windows não entregou a imagem da tela. | Windows didn’t provide the screen image. | Windows no entregó la imagen de la pantalla. | Windows n’a pas fourni l’image de l’écran. | Windows 未提供屏幕图像。 | Windows から画面の画像を取得できませんでした。 | Windows не передала изображение экрана.
+O Windows não tem o leitor de texto do seu idioma | Windows has no text reader for your language | Windows no tiene el lector de texto de tu idioma | Windows n’a pas de lecteur de texte pour votre langue | Windows 没有适合你语言的文字识别 | お使いの言語の文字認識がありません | В Windows нет распознавания текста для вашего языка
+Ele vem com o pacote de idioma, nas Configurações do Windows. | It comes with the language pack, in Windows Settings. | Viene con el paquete de idioma, en Configuración de Windows. | Il est fourni avec le module linguistique, dans les Paramètres Windows. | 它包含在 Windows 设置的语言包中。 | Windows の設定の言語パックに含まれています。 | Оно входит в языковой пакет в параметрах Windows.
+Nenhum texto encontrado | No text found | No se encontró texto | Aucun texte trouvé | 未找到文字 | 文字が見つかりません | Текст не найден
+Texto copiado | Text copied | Texto copiado | Texte copié | 文字已复制 | 文字をコピーしました | Текст скопирован
+Escolha uma área mais alta para rolar | Choose a taller area to scroll | Elige un área más alta para desplazar | Choisissez une zone plus haute pour défiler | 请选择更高的区域来滚动 | スクロールするにはもっと縦長の範囲を選んでください | Для прокрутки выберите область повыше
+Outro programa está usando a área de transferência | Another program is using the clipboard | Otro programa está usando el portapapeles | Un autre programme utilise le presse-papiers | 其他程序正在使用剪贴板 | 別のプログラムがクリップボードを使用中です | Буфер обмена занят другой программой
+Captura copiada | Capture copied | Captura copiada | Capture copiée | 截图已复制 | コピーしました | Снимок скопирован
+Captura guardada | Capture saved | Captura guardada | Capture enregistrée | 截图已保存 | 保存しました | Снимок сохранён
+Gravação guardada | Recording saved | Grabación guardada | Enregistrement sauvegardé | 录制内容已保存 | 録画を保存しました | Запись сохранена
+Não deu para abrir a imagem | Couldn’t open the image | No se pudo abrir la imagen | Impossible d’ouvrir l’image | 无法打开图片 | 画像を開けませんでした | Не удалось открыть изображение
+Parar gravação | Stop recording | Detener grabación | Arrêter l’enregistrement | 停止录制 | 録画を停止 | Остановить запись
+Capturar uma área | Capture an area | Capturar un área | Capturer une zone | 截取区域 | 範囲を撮影 | Снять область
+Capturar uma janela | Capture a window | Capturar una ventana | Capturer une fenêtre | 截取窗口 | ウインドウを撮影 | Снять окно
+Capturar a tela inteira | Capture the whole screen | Capturar toda la pantalla | Capturer tout l’écran | 截取整个屏幕 | 画面全体を撮影 | Снять весь экран
+Gravar a tela | Record the screen | Grabar la pantalla | Enregistrer l’écran | 录制屏幕 | 画面を録画 | Записать экран
+Capturar com rolagem | Scrolling capture | Captura con desplazamiento | Capture avec défilement | 滚动截图 | スクロール撮影 | Снимок с прокруткой
+Copiar o texto de uma área | Copy text from an area | Copiar el texto de un área | Copier le texte d’une zone | 复制区域中的文字 | 範囲内の文字をコピー | Скопировать текст из области
+Todas as opções | All options | Todas las opciones | Toutes les options | 所有选项 | すべてのオプション | Все параметры
+Abrir pasta | Open folder | Abrir carpeta | Ouvrir le dossier | 打开文件夹 | フォルダーを開く | Открыть папку
+Ajustes… | Settings… | Ajustes… | Réglages… | 设置… | 設定… | Настройки…
+Sair | Quit | Salir | Quitter | 退出 | 終了 | Выйти
+
+# Escolha da área
+{0} copiado | {0} copied | {0} copiado | {0} copié | 已复制 {0} | {0} をコピーしました | {0} скопирован
+Gravar | Record | Grabar | Enregistrer | 录制 | 録画 | Записать
+Copiar | Copy | Copiar | Copier | 复制 | コピー | Копировать
+Capturar | Capture | Capturar | Capturer | 截取 | 撮影 | Снять
+Opções | Options | Opciones | Options | 选项 | オプション | Параметры
+Cancelar | Cancel | Cancelar | Annuler | 取消 | キャンセル | Отмена
+Gravar a tela inteira | Record the whole screen | Grabar toda la pantalla | Enregistrer tout l’écran | 录制整个屏幕 | 画面全体を録画 | Записать весь экран
+Gravar uma área | Record an area | Grabar un área | Enregistrer une zone | 录制区域 | 範囲を録画 | Записать область
+Formato | Format | Formato | Format | 格式 | フォーマット | Формат
+Vídeo (MP4) | Video (MP4) | Vídeo (MP4) | Vidéo (MP4) | 视频 (MP4) | ビデオ (MP4) | Видео (MP4)
+GIF, sem som | GIF, no sound | GIF, sin sonido | GIF, sans son | GIF，无声音 | GIF（音声なし） | GIF, без звука
+Som | Sound | Sonido | Son | 声音 | サウンド | Звук
+Som do computador | Computer sound | Sonido del ordenador | Son de l’ordinateur | 电脑声音 | コンピュータの音 | Звук компьютера
+Microfone | Microphone | Micrófono | Microphone | 麦克风 | マイク | Микрофон
+Mostrar o cursor | Show pointer | Mostrar el cursor | Afficher le pointeur | 显示光标 | ポインタを表示 | Показывать курсор
+Temporizador | Timer | Temporizador | Minuteur | 定时器 | タイマー | Таймер
+Nenhum | None | Ninguno | Aucun | 无 | なし | Нет
+3 segundos | 3 seconds | 3 segundos | 3 secondes | 3 秒 | 3 秒 | 3 секунды
+5 segundos | 5 seconds | 5 segundos | 5 secondes | 5 秒 | 5 秒 | 5 секунд
+10 segundos | 10 seconds | 10 segundos | 10 secondes | 10 秒 | 10 秒 | 10 секунд
+Copiar ao capturar | Copy when capturing | Copiar al capturar | Copier à la capture | 截图后复制 | 撮影時にコピー | Копировать при съёмке
+Mostrar a miniatura | Show thumbnail | Mostrar la miniatura | Afficher la miniature | 显示缩略图 | サムネールを表示 | Показывать миниатюру
+Guardar em… | Save to… | Guardar en… | Enregistrer dans… | 保存到… | 保存先… | Сохранять в…
+Atalhos… | Shortcuts… | Atajos… | Raccourcis… | 快捷键… | ショートカット… | Сочетания клавиш…
+
+# Atalhos
+Espaço | Space | Espacio | Espace | 空格 | スペース | Пробел
+Tecla {0} | Key {0} | Tecla {0} | Touche {0} | 按键 {0} | キー {0} | Клавиша {0}
+Junte com Ctrl, Alt ou Win | Combine with Ctrl, Alt or Win | Combina con Ctrl, Alt o Win | À combiner avec Ctrl, Alt ou Win | 请与 Ctrl、Alt 或 Win 组合 | Ctrl、Alt、Winと組み合わせてください | Добавьте Ctrl, Alt или Win
+{0} já está em uso | {0} is already in use | {0} ya está en uso | {0} est déjà utilisé | {0} 已被占用 | {0} は使用中です | {0} уже занято
+
+# Editor
+Quer salvar o que você mudou? | Do you want to save your changes? | ¿Quieres guardar los cambios? | Voulez-vous enregistrer vos modifications ? | 要保存更改吗？ | 変更を保存しますか？ | Сохранить изменения?
+Salvar | Save | Guardar | Enregistrer | 保存 | 保存 | Сохранить
+Não salvar | Don’t save | No guardar | Ne pas enregistrer | 不保存 | 保存しない | Не сохранять
+Imagem inteira | Whole image | Imagen completa | Image entière | 整张图片 | 画像全体 | Всё изображение
+Sem fundo | No background | Sin fondo | Sans fond | 无背景 | 背景なし | Без фона
+Margem | Margin | Margen | Marge | 边距 | 余白 | Отступ
+Cantos | Corners | Esquinas | Coins | 圆角 | 角の丸み | Углы
+Tamanho | Size | Tamaño | Taille | 大小 | サイズ | Размер
+Blocos | Pixels | Bloques | Pixels | 马赛克 | モザイク | Пиксели
+Desfoque | Blur | Desenfoque | Flou | 模糊 | ぼかし | Размытие
+Tarja | Solid bar | Banda sólida | Bande pleine | 纯色遮盖 | 塗りつぶし | Заливка
+Selecionar  V | Select  V | Seleccionar  V | Sélectionner  V | 选择  V | 選択  V | Выбрать  V
+Seta  A | Arrow  A | Flecha  A | Flèche  A | 箭头  A | 矢印  A | Стрелка  A
+Linha  L | Line  L | Línea  L | Ligne  L | 直线  L | 線  L | Линия  L
+Retângulo  R | Rectangle  R | Rectángulo  R | Rectangle  R | 矩形  R | 四角形  R | Прямоугольник  R
+Elipse  O | Ellipse  O | Elipse  O | Ellipse  O | 椭圆  O | 楕円  O | Эллипс  O
+Lápis  P | Pencil  P | Lápiz  P | Crayon  P | 铅笔  P | 鉛筆  P | Карандаш  P
+Marca-texto  H | Highlighter  H | Resaltador  H | Surligneur  H | 荧光笔  H | 蛍光ペン  H | Маркер  H
+Texto  T | Text  T | Texto  T | Texte  T | 文字  T | テキスト  T | Текст  T
+Número  N | Number  N | Número  N | Numéro  N | 序号  N | 番号  N | Номер  N
+Esconder  B | Hide content  B | Ocultar  B | Masquer  B | 遮盖  B | 隠す  B | Скрыть  B
+Recortar  C | Crop  C | Recortar  C | Recadrer  C | 裁剪  C | 切り抜き  C | Обрезать  C
+Fundo  F | Background  F | Fondo  F | Fond  F | 背景  F | 背景  F | Фон  F
+Desfazer  Ctrl+Z | Undo  Ctrl+Z | Deshacer  Ctrl+Z | Annuler  Ctrl+Z | 撤销  Ctrl+Z | 元に戻す  Ctrl+Z | Отменить  Ctrl+Z
+Refazer  Ctrl+Y | Redo  Ctrl+Y | Rehacer  Ctrl+Y | Rétablir  Ctrl+Y | 重做  Ctrl+Y | やり直す  Ctrl+Y | Повторить  Ctrl+Y
+Copiar  Ctrl+C | Copy  Ctrl+C | Copiar  Ctrl+C | Copier  Ctrl+C | 复制  Ctrl+C | コピー  Ctrl+C | Копировать  Ctrl+C
+Copiar o texto da imagem | Copy text from the image | Copiar el texto de la imagen | Copier le texte de l’image | 复制图片中的文字 | 画像の文字をコピー | Скопировать текст с изображения
+Fixar na tela | Pin to screen | Fijar en la pantalla | Épingler à l’écran | 固定在屏幕上 | 画面にピンで固定 | Закрепить на экране
+Minimizar | Minimize | Minimizar | Réduire | 最小化 | 最小化 | Свернуть
+Fechar | Close | Cerrar | Fermer | 关闭 | 閉じる | Закрыть
+
+# Miniatura, tela inicial e controles de gravação
+Recentes | Recent | Recientes | Récents | 最近 | 最近の項目 | Недавние
+Suas capturas aparecem aqui | Your captures appear here | Tus capturas aparecen aquí | Vos captures apparaissent ici | 你的截图会显示在这里 | 撮影したものがここに表示されます | Здесь появятся ваши снимки
+Parar | Stop | Parar | Arrêter | 停止 | 停止 | Стоп
+Concluir | Finish | Terminar | Terminer | 完成 | 完了 | Готово
+Rolando a página… {0} px | Scrolling the page… {0} px | Desplazando la página… {0} px | Défilement de la page… {0} px | 正在滚动页面… {0} px | ページをスクロール中… {0} px | Прокрутка страницы… {0} px
+Rolando a página… | Scrolling the page… | Desplazando la página… | Défilement de la page… | 正在滚动页面… | ページをスクロール中… | Прокрутка страницы…
+Mover para a Lixeira | Move to Recycle Bin | Mover a la Papelera | Placer dans la Corbeille | 移到回收站 | ごみ箱に入れる | Переместить в корзину
+Editar | Edit | Editar | Modifier | 编辑 | 編集 | Изменить
+Ver na pasta | Show in folder | Ver en carpeta | Voir le dossier | 在文件夹中显示 | フォルダーで表示 | Показать в папке
+Tamanho original | Original size | Tamaño original | Taille d’origine | 原始大小 | 元のサイズ | Исходный размер
+Área | Area | Área | Zone | 区域 | 範囲 | Область
+Janela | Window | Ventana | Fenêtre | 窗口 | ウインドウ | Окно
+Tela | Screen | Pantalla | Écran | 屏幕 | 画面 | Экран
+Barra | Toolbar | Barra | Barre | 工具栏 | ツールバー | Панель
+Rolagem | Scrolling | Desplazar | Défilement | 滚动 | スクロール | Прокрутка
+Texto | Text | Texto | Texte | 文字 | テキスト | Текст
+Repetir | Repeat | Repetir | Répéter | 重复 | 繰り返す | Повторить
+Continuar | Resume | Continuar | Reprendre | 继续 | 再開 | Продолжить
+Pausar | Pause | Pausar | Pause | 暂停 | 一時停止 | Пауза
+Descartar a gravação | Discard recording | Descartar la grabación | Supprimer l’enregistrement | 放弃录制 | 録画を破棄 | Удалить запись
+
+# Ajustes do MacSnap
+Outro programa ainda está com a tecla PrtSc | Another program still has the PrtSc key | Otro programa aún tiene la tecla PrtSc | Un autre programme utilise encore la touche PrtSc | 其他程序仍在占用 PrtSc 键 | 別のプログラムが PrtSc キーを使用中です | Клавиша PrtSc занята другой программой
+Se for o Windows, saia da sua conta e entre de novo. | If it’s Windows, sign out and sign in again. | Si es Windows, cierra sesión y vuelve a entrar. | Si c’est Windows, déconnectez-vous puis reconnectez-vous. | 如果是 Windows，请注销后重新登录。 | Windows の場合は、サインアウトして再度サインインしてください。 | Если это Windows, выйдите из системы и войдите снова.
+Trocar… | Change… | Cambiar… | Changer… | 更改… | 変更… | Изменить…
+Aperte o atalho… | Press the shortcut… | Pulsa el atajo… | Appuyez sur le raccourci… | 请按下快捷键… | ショートカットを押してください… | Нажмите сочетание…
+Outro programa já usa este atalho | Another program already uses this shortcut | Otro programa ya usa este atajo | Un autre programme utilise déjà ce raccourci | 其他程序已使用此快捷键 | 別のプログラムがこのショートカットを使用しています | Это сочетание уже занято другой программой
+Escolher… | Choose… | Elegir… | Choisir… | 选择… | 選択… | Выбрать…
+Onde guardar as capturas | Where to save captures | Dónde guardar las capturas | Où enregistrer les captures | 截图保存位置 | 保存先 | Куда сохранять снимки
+Geral | General | General | Général | 通用 | 一般 | Основные
+Captura | Capture | Captura | Capture | 截图 | スクリーンショット | Снимок
+Gravação | Recording | Grabación | Enregistrement | 录制内容 | 録画 | Запись
+Miniatura | Thumbnail | Miniatura | Miniature | 缩略图 | サムネール | Миниатюра
+Painéis | Panels | Paneles | Panneaux | 面板 | パネル | Панели
+Atalhos | Shortcuts | Atajos | Raccourcis | 快捷键 | ショートカット | Сочетания клавиш
+Azul | Blue | Azul | Bleu | 蓝色 | ブルー | Синий
+Roxo | Purple | Morado | Violet | 紫色 | パープル | Фиолетовый
+Rosa | Pink | Rosa | Rose | 粉色 | ピンク | Розовый
+Vermelho | Red | Rojo | Rouge | 红色 | レッド | Красный
+Laranja | Orange | Naranja | Orange | 橙色 | オレンジ | Оранжевый
+Verde | Green | Verde | Vert | 绿色 | グリーン | Зелёный
+Grafite | Graphite | Grafito | Graphite | 石墨色 | グラファイト | Графитовый
+Iniciar com o Windows | Start with Windows | Iniciar con Windows | Lancer avec Windows | 随 Windows 启动 | Windows と同時に起動 | Запускать с Windows
+Aparência | Appearance | Apariencia | Apparence | 外观 | 外観 | Внешний вид
+Tema | Theme | Tema | Thème | 主题 | テーマ | Тема
+Automático | Automatic | Automático | Auto | 自动 | 自動 | Авто
+Claro | Light | Claro | Clair | 浅色 | ライト | Светлая
+Escuro | Dark | Oscuro | Sombre | 深色 | ダーク | Тёмная
+Cor de destaque | Accent color | Color de énfasis | Couleur d’accentuation | 强调色 | アクセントカラー | Цвет акцента
+Salvar sozinho na pasta | Save to the folder automatically | Guardar en la carpeta automáticamente | Enregistrer automatiquement dans le dossier | 自动保存到文件夹 | フォルダーに自動で保存 | Автоматически сохранять в папку
+Guardar em | Save to | Guardar en | Enregistrer dans | 保存到 | 保存先 | Сохранять в
+Sem salvar sozinho, as 30 últimas capturas ficam só nos recentes. | Without automatic saving, only the last 30 captures are kept, in Recent. | Sin guardado automático, solo quedan las 30 últimas capturas en Recientes. | Sans enregistrement automatique, seules les 30 dernières captures restent dans Récents. | 关闭自动保存时，仅在“最近”中保留最近 30 张截图。 | 自動保存がオフの場合、最近の 30 件だけが「最近の項目」に残ります。 | Без автосохранения в «Недавних» остаются только последние 30 снимков.
+Ao capturar | When capturing | Al capturar | Lors de la capture | 截图时 | 撮影時 | При съёмке
+Copiar para colar em seguida | Copy, ready to paste | Copiar para pegar enseguida | Copier pour coller aussitôt | 复制以便直接粘贴 | コピーしてすぐ貼り付け | Копировать для вставки
+Tocar um som | Play a sound | Reproducir un sonido | Émettre un son | 播放声音 | サウンドを鳴らす | Воспроизводить звук
+3 s | 3 s | 3 s | 3 s | 3 秒 | 3 秒 | 3 с
+5 s | 5 s | 5 s | 5 s | 5 秒 | 5 秒 | 5 с
+10 s | 10 s | 10 s | 10 s | 10 秒 | 10 秒 | 10 с
+20 s | 20 s | 20 s | 20 s | 20 秒 | 20 秒 | 20 с
+Na imagem | In the image | En la imagen | Dans l’image | 图片内容 | 画像の内容 | На изображении
+Sombra em volta das janelas | Shadow around windows | Sombra alrededor de las ventanas | Ombre autour des fenêtres | 窗口周围的阴影 | ウインドウの影 | Тень вокруг окон
+Lupa ao escolher a área | Magnifier when choosing an area | Lupa al elegir el área | Loupe lors du choix de la zone | 选择区域时显示放大镜 | 範囲選択時に拡大鏡を表示 | Лупа при выборе области
+Quadros por segundo | Frames per second | Fotogramas por segundo | Images par seconde | 每秒帧数 | フレームレート | Кадров в секунду
+O GIF não tem som, vai a 15 quadros por segundo e tem até 1000 pixels de largura. | GIFs have no sound, run at up to 15 frames per second and are up to 1000 pixels wide. | El GIF no tiene sonido, va a 15 fotogramas por segundo y mide hasta 1000 píxeles de ancho. | Le GIF n’a pas de son, va jusqu’à 15 images par seconde et 1000 pixels de large. | GIF 没有声音，最高每秒 15 帧，宽度最多 1000 像素。 | GIF は音声なし、最大 15 フレーム/秒、幅は最大 1000 ピクセルです。 | GIF без звука, до 15 кадров в секунду и до 1000 пикселей в ширину.
+Mostrar depois de capturar | Show after capturing | Mostrar después de capturar | Afficher après la capture | 截图后显示 | 撮影後に表示 | Показывать после съёмки
+Canto da tela | Screen corner | Esquina de la pantalla | Coin de l’écran | 屏幕角落 | 画面の隅 | Угол экрана
+Tempo na tela | Time on screen | Tiempo en pantalla | Durée d’affichage | 显示时间 | 表示時間 | Время показа
+Até fechar | Until closed | Hasta cerrar | Jusqu’à fermeture | 直到关闭 | 閉じるまで | До закрытия
+Visual | Look | Aspecto | Aspect | 样式 | 見た目 | Вид
+Mostrar amostra | Show sample | Mostrar muestra | Afficher un aperçu | 显示示例 | 見本を表示 | Показать образец
+Fundo | Background | Fondo | Fond | 背景 | 背景 | Фон
+Liso | Solid | Liso | Uni | 纯色 | 単色 | Сплошной
+Vidro | Glass | Cristal | Verre | 玻璃 | ガラス | Стекло
+Contorno | Outline | Contorno | Contour | 轮廓 | 輪郭 | Контур
+Cor por cima | Tint | Tinte | Teinte | 着色 | 色合い | Оттенок
+Refração | Refraction | Refracción | Réfraction | 折射 | 屈折 | Преломление
+Largura da borda | Edge width | Ancho del borde | Largeur du bord | 边缘宽度 | 縁の幅 | Ширина края
+Separação de cores | Color separation | Separación de colores | Séparation des couleurs | 色散 | 色の分離 | Разделение цветов
+Vidro de fábrica | Default glass | Cristal original | Verre d’origine | 默认玻璃效果 | ガラスの初期設定 | Стекло по умолчанию
+Restaurar | Restore | Restaurar | Rétablir | 恢复 | 元に戻す | Восстановить
+Tecla Print Screen | Print Screen key | Tecla Impr Pant | Touche Impr. écran | Print Screen 键 | Print Screen キー | Клавиша Print Screen
+Repetir a última área | Repeat last area | Repetir la última área | Répéter la dernière zone | 重复上次区域 | 前回の範囲を撮影 | Повторить последнюю область
+
+# Gravação
+O Windows recusou ({0}). | Windows refused ({0}). | Windows lo rechazó ({0}). | Windows a refusé ({0}). | Windows 已拒绝（{0}）。 | Windows に拒否されました（{0}）。 | Windows отклонила запрос ({0}).
+O Windows não conseguiu preparar o vídeo ({0}). | Windows couldn’t prepare the video ({0}). | Windows no pudo preparar el vídeo ({0}). | Windows n’a pas pu préparer la vidéo ({0}). | Windows 无法准备视频（{0}）。 | Windows がビデオを準備できませんでした（{0}）。 | Windows не удалось подготовить видео ({0}).
+
+# Imagem
+o SVG é grande demais | the SVG is too large | el SVG es demasiado grande | le SVG est trop volumineux | SVG 文件过大 | SVG が大きすぎます | SVG слишком большой
+o SVG está vazio ou não tem tamanho | the SVG is empty or has no size | el SVG está vacío o no tiene tamaño | le SVG est vide ou n’a pas de taille | SVG 为空或没有尺寸 | SVG が空か、サイズがありません | SVG пуст или не имеет размера
+este SVG usa recursos que não dá para desenhar | this SVG uses features that can’t be drawn | este SVG usa funciones que no se pueden dibujar | ce SVG utilise des fonctions impossibles à dessiner | 此 SVG 使用了无法绘制的功能 | この SVG には描画できない機能が使われています | этот SVG использует функции, которые нельзя отобразить

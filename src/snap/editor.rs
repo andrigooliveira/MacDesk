@@ -9,6 +9,7 @@ use super::peca::*;
 use super::tomada::{self, alt, larg};
 use super::veu::{alcas, entre, esticar, ponteiro_da_alca};
 use super::leitor;
+use crate::idioma::tr;
 use crate::json::J;
 use crate::tela::*;
 use std::rc::Rc;
@@ -112,9 +113,9 @@ impl Editor {
         match a {
             Ac::Fer(f) => self.usar(f),
             Ac::Desfazer => self.voltar(false), Ac::Refazer => self.voltar(true),
-            Ac::Ler => { if let Some(i) = self.pronta() { crate::casa::linha("snap", move || { let t = leitor::ler(&i); na_linha(move || match t { None => avisar(ATENCAO, "O Windows não tem o leitor de texto do seu idioma", "Ele vem com o pacote de idioma, nas Configurações do Windows.", None), Some(t) if t.is_empty() => avisar(LER, "Nenhum texto encontrado", "", None), Some(t) => { copiar(apoio(), Copia::Texto(&t)); avisar(CERTO, "Texto copiado", &t.chars().take(200).collect::<String>(), None) } }); }); } }
+            Ac::Ler => { if let Some(i) = self.pronta() { crate::casa::linha("snap", move || { let t = leitor::ler(&i); na_linha(move || match t { None => avisar(ATENCAO, tr("O Windows não tem o leitor de texto do seu idioma"), tr("Ele vem com o pacote de idioma, nas Configurações do Windows."), None), Some(t) if t.is_empty() => avisar(LER, tr("Nenhum texto encontrado"), "", None), Some(t) => { copiar(apoio(), Copia::Texto(&t)); avisar(CERTO, tr("Texto copiado"), &t.chars().take(200).collect::<String>(), None) } }); }); } }
             Ac::Fixar => if let Some(i) = self.pronta() { let t = self.tiro.clone(); adiar(move || fixar(t, tomada::sob_o_mouse(), Some(Rc::new(i)))); },
-            Ac::Copiar => if let Some(i) = self.pronta() { self.copiou = true; crate::casa::linha("snap", move || { let p = preparar(Copia::Foto(&i), None); na_linha(move || if copiar_pronto(apoio(), &p) { avisar(CERTO, "Captura copiada", "", None) } else { avisar(ATENCAO, "Outro programa está usando a área de transferência", "", None) }); }); },
+            Ac::Copiar => if let Some(i) = self.pronta() { self.copiou = true; crate::casa::linha("snap", move || { let p = preparar(Copia::Foto(&i), None); na_linha(move || if copiar_pronto(apoio(), &p) { avisar(CERTO, tr("Captura copiada"), "", None) } else { avisar(ATENCAO, tr("Outro programa está usando a área de transferência"), "", None) }); }); },
             Ac::Salvar => self.salvar(None),
             Ac::Min => adiar(move || unsafe { let _ = ShowWindow(j.h(), SW_MINIMIZE); }),
             Ac::Max => {}
@@ -143,7 +144,7 @@ impl Editor {
             unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
             let r = match &outro { Some(c) => i.gravar(c).map(|_| String::new()), None => galeria::trocar(&t, &i).and_then(|_| galeria::salvar(&t)).map(|t| t.nome()) };
             let p = (outro.is_none() && r.is_ok() && sim("AutoCopy")).then(|| preparar(Copia::Foto(&i), None));
-            na_linha(move || match r { Ok(n) => { if let Some(p) = p { copiar_pronto(apoio(), &p); } j.fechar(); avisar(CERTO, "Captura guardada", &n, None); } Err(e) => { FALHA.set(e.to_string()); j.avisar(FALHOU); } });
+            na_linha(move || match r { Ok(n) => { if let Some(p) = p { copiar_pronto(apoio(), &p); } j.fechar(); avisar(CERTO, tr("Captura guardada"), &n, None); } Err(e) => { FALHA.set(e.to_string()); j.avisar(FALHOU); } });
         });
     }
     fn fechar(&mut self) {
@@ -151,7 +152,7 @@ impl Editor {
         let j = self.j;
         if !self.sujo || self.copiou { return j.fechar(); }
         let nome = self.tiro.nome();
-        adiar(move || perguntar(j, FOTO, "Quer salvar o que você mudou?", &nome, &["Salvar", "Não salvar", "Cancelar"], move |n| match n { 0 => j.avisar(SALVAR), 1 => j.fechar(), _ => {} }));
+        adiar(move || perguntar(j, FOTO, tr("Quer salvar o que você mudou?"), &nome, &[tr("Salvar"), tr("Não salvar"), tr("Cancelar")], move |n| match n { 0 => j.avisar(SALVAR), 1 => j.fechar(), _ => {} }));
     }
 
     // ---- Texto ----
@@ -298,17 +299,17 @@ impl Editor {
         d.cheio(area(0.0, 0.0, w, TOPO), 0.0, t.lado);
         d.linha(0.0, TOPO - 1.0, w, t.sobre);
         let sobre = self.bot.sobre;
-        let mut plana = |x: f32, i: &str, a: Ac, n: &'static str, vale: bool| { let q = area(x, 13.0, 36.0, 34.0); if sobre == Some(a) && vale { d.cheio(q, 9.0, t.sobre); } let f = || d.colorido(i, area(q.x + 7.5, q.y + 6.5, 21.0, 21.0)); f(); if !vale { d.cheio(q, 9.0, Tinta { a: 0.68, ..t.lado }); } v.push((q, a, n)); };
+        let mut plana = |x: f32, i: &str, a: Ac, n: &'static str, vale: bool| { let q = area(x, 13.0, 36.0, 34.0); if sobre == Some(a) && vale { d.cheio(q, 9.0, t.sobre); } let f = || d.colorido(i, area(q.x + 7.5, q.y + 6.5, 21.0, 21.0)); f(); if !vale { d.cheio(q, 9.0, Tinta { a: 0.68, ..t.lado }); } v.push((q, a, tr(n))); };
         plana(12.0, DESFAZER, Ac::Desfazer, "Desfazer  Ctrl+Z", !self.passado.is_empty());
         plana(50.0, REFAZER, Ac::Refazer, "Refazer  Ctrl+Y", !self.futuro.is_empty());
         // Os botoes do Windows, no lugar em que a mao ja os procura.
-        let ls = d.medida("Salvar", 13.0, false).ceil() + 32.0;
+        let ls = d.medida(tr("Salvar"), 13.0, false).ceil() + 32.0;
         let xs = w - 138.0 - 12.0 - ls;
         plana(xs - 122.0, LER, Ac::Ler, "Copiar o texto da imagem", true);
         plana(xs - 84.0, FIXAR, Ac::Fixar, "Fixar na tela", true);
         plana(xs - 46.0, COPIAR, Ac::Copiar, "Copiar  Ctrl+C", true);
         let q = area(xs, 14.0, ls, 32.0);
-        pilula(d, t, q, "Salvar", Some(t.destaque), sobre == Some(Ac::Salvar), !self.gravando);
+        pilula(d, t, q, tr("Salvar"), Some(t.destaque), sobre == Some(Ac::Salvar), !self.gravando);
         v.push((q, Ac::Salvar, "Ctrl+S"));
         let cheia = unsafe { IsZoomed(self.j.h()).as_bool() };
         for (n, (s, a, nome)) in [("\u{E921}", Ac::Min, "Minimizar"), (if cheia { "\u{E923}" } else { "\u{E922}" }, Ac::Max, ""), ("\u{E8BB}", Ac::Fechar, "Fechar")].into_iter().enumerate() {
@@ -316,14 +317,14 @@ impl Editor {
             let em = sobre == Some(a);
             if em { d.cheio(q, 0.0, if a == Ac::Fechar { tinta(0xFFC42B1C) } else { t.sobre }); }
             d.simbolo(s, q, 10.0, if em && a == Ac::Fechar { BRANCO } else { t.texto });
-            v.push((q, a, nome));
+            v.push((q, a, tr(nome)));
         }
         // As ferramentas ficam no meio enquanto ha espaco; sem ele, cedem para a esquerda.
         let l = 38.0 * 12.0 + 8.0;
         let g = area(((w - l) / 2.0).min(xs - 134.0 - l).max(96.0).round(), 9.0, l, 42.0);
         d.cheio(g, 13.0, t.cartao);
         d.contorno(g, 13.0, t.borda, 1.0);
-        for (n, (f, i, nome, _)) in FERS.into_iter().enumerate() { let q = area(g.x + 4.0 + n as f32 * 38.0, g.y + 4.0, 38.0, 34.0); ferramenta(d, t, area(q.x + 1.0, q.y, 36.0, 34.0), i, 22.0, self.fer == f, sobre == Some(Ac::Fer(f))); v.push((q, Ac::Fer(f), nome)); }
+        for (n, (f, i, nome, _)) in FERS.into_iter().enumerate() { let q = area(g.x + 4.0 + n as f32 * 38.0, g.y + 4.0, 38.0, 34.0); ferramenta(d, t, area(q.x + 1.0, q.y, 36.0, 34.0), i, 22.0, self.fer == f, sobre == Some(Ac::Fer(f))); v.push((q, Ac::Fer(f), tr(nome))); }
         self.ajustes_da_vez(d, t, w, &mut v);
         self.bot.v = v;
     }
@@ -335,21 +336,21 @@ impl Editor {
         let mut o = vec![];
         match tipo {
             Fer::Ponteiro => {}
-            Fer::Recortar => o.extend([Op::Botao("Imagem inteira", Ac::Inteira)]),
+            Fer::Recortar => o.extend([Op::Botao(tr("Imagem inteira"), Ac::Inteira)]),
             Fer::Fundo => {
                 let c = self.doc.cena;
-                o.push(Op::Bola(None, c.is_none(), Ac::Estilo(None), "Sem fundo"));
+                o.push(Op::Bola(None, c.is_none(), Ac::Estilo(None), tr("Sem fundo")));
                 for (n, e) in ESTILOS.iter().enumerate() { o.push(Op::Bola(Some(*e), c.is_some_and(|c| c.estilo == n), Ac::Estilo(Some(n)), "")); }
-                if let Some(c) = c { o.extend([Op::Trilho("Margem", (c.margem - 8.0) / 152.0, Ac::Margem), Op::Trilho("Cantos", c.cantos / 40.0, Ac::Cantos)]); }
+                if let Some(c) = c { o.extend([Op::Trilho(tr("Margem"), (c.margem - 8.0) / 152.0, Ac::Margem), Op::Trilho(tr("Cantos"), c.cantos / 40.0, Ac::Cantos)]); }
             }
             _ => {
                 if tipo == Fer::Esconder { o.push(Op::Nomes); }
                 if tipo != Fer::Esconder || cobre == Cobre::Tarja { if tipo == Fer::Esconder { o.push(Op::Vao); } for (n, c) in TINTAS.iter().enumerate() { let c = ajustes::cor(c); o.push(Op::Bola(Some((c, c)), c == cor, Ac::Cor(n), "")); } }
-                if tipo != Fer::Esconder { o.push(Op::Trilho("Tamanho", (tam - 1.0) / 19.0, Ac::Tamanho)); }
+                if tipo != Fer::Esconder { o.push(Op::Trilho(tr("Tamanho"), (tam - 1.0) / 19.0, Ac::Tamanho)); }
             }
         }
-        const COBRES: [&str; 3] = ["Blocos", "Desfoque", "Tarja"];
-        let nomes: f32 = COBRES.iter().map(|n| d.medida(n, 12.5, false).ceil() + 24.0).sum::<f32>() + 4.0;
+        let cobres = [tr("Blocos"), tr("Desfoque"), tr("Tarja")];
+        let nomes: f32 = cobres.iter().map(|n| d.medida(n, 12.5, false).ceil() + 24.0).sum::<f32>() + 4.0;
         let l = |o: &Op| match o { Op::Dica(s) => d.medida(s, 12.5, false).ceil() + 2.0, Op::Botao(s, _) => d.medida(s, 12.5, false).ceil() + 26.0, Op::Bola(..) => 30.0, Op::Nomes => nomes, Op::Trilho(s, ..) => 16.0 + d.medida(s, 12.0, false).ceil() + 8.0 + 120.0, Op::Vao => 14.0 };
         let mut x = ((w - o.iter().map(l).sum::<f32>()) / 2.0).round();
         for q in &o {
@@ -365,7 +366,7 @@ impl Editor {
                     elipse(d, r, None, Some((t.trilho, 1.0)));
                     v.push((area(x, y + 2.0, 30.0, 30.0), *a, nome));
                 }
-                Op::Nomes => { let c = [Cobre::Blocos, Cobre::Desfoque, Cobre::Tarja]; let i = |b: Option<Cobre>| b.and_then(|b| c.iter().position(|c| *c == b)); let s = if let Some(Ac::Cobre(c)) = self.bot.sobre { Some(c) } else { None }; for (n, a) in segmentos(d, t, x + lq, y + 17.0, &COBRES, i(Some(cobre)), i(s)).into_iter().enumerate() { v.push((a, Ac::Cobre(c[n]), "")); } }
+                Op::Nomes => { let c = [Cobre::Blocos, Cobre::Desfoque, Cobre::Tarja]; let i = |b: Option<Cobre>| b.and_then(|b| c.iter().position(|c| *c == b)); let s = if let Some(Ac::Cobre(c)) = self.bot.sobre { Some(c) } else { None }; for (n, a) in segmentos(d, t, x + lq, y + 17.0, &cobres, i(Some(cobre)), i(s)).into_iter().enumerate() { v.push((a, Ac::Cobre(c[n]), "")); } }
                 Op::Trilho(s, p, a) => { let n = d.medida(s, 12.0, false).ceil(); d.texto(s, area(x + 16.0, y, n + 2.0, 34.0), 12.0, false, Lado::Esq, t.fraco); let r = area(x + 24.0 + n, y + 5.0, 120.0, 24.0); trilho(d, t, r, p.clamp(0.0, 1.0)); v.push((r, *a, "")); }
                 Op::Vao => {}
             }
@@ -438,7 +439,7 @@ impl Peca for Editor {
             E::Tempo(SALVAR) => self.salvar(None),
             E::Tempo(EM_OUTRO) => { let n = self.tiro.nome(); adiar(move || if let Some(c) = modal(|| onde_salvar(j, &n)) { OUTRO.set(Some(c)); j.avisar(5); }); }
             E::Tempo(5) => if let Some(c) = OUTRO.take() { self.salvar(Some(c)); },
-            E::Tempo(FALHOU) => { self.gravando = false; let f = FALHA.take(); adiar(move || perguntar(j, ATENCAO, "Não deu certo", &f, &["OK"], |_| {})); }
+            E::Tempo(FALHOU) => { self.gravando = false; let f = FALHA.take(); adiar(move || perguntar(j, ATENCAO, tr("Não deu certo"), &f, &["OK"], |_| {})); }
             E::Fechar => self.fechar(),
             E::Medida | E::Tema => if self.justo { self.justar(); } else { self.rolar(0.0, 0.0); },
             _ => return false,

@@ -4,6 +4,7 @@ use super::icones::*;
 use super::imagem::{Copia, Imagem, copiar};
 use super::peca::*;
 use super::tomada::{self, Aberta, Monitor, alt, larg, tem};
+use crate::idioma::{tr, trf};
 use crate::json::J;
 use crate::menu::{Item, item, risco};
 use crate::janela::Fazer;
@@ -206,7 +207,7 @@ impl Pano {
         elipse(d, c, None, Some((tinta(0x80000000), 4.0)));
         elipse(d, c, None, Some((BRANCO, 2.0)));
         let cor = s.cor(self.i, x, y);
-        let t = if s.copiou { format!("{cor} copiado") } else if v.area.is_none_or(|a| a.w < 3.0) { format!("{x:.0}, {y:.0}  {cor}") } else { cor.clone() };
+        let t = if s.copiou { trf("{0} copiado", &[cor.as_str()]) } else if v.area.is_none_or(|a| a.w < 3.0) { format!("{x:.0}, {y:.0}  {cor}") } else { cor.clone() };
         let l = d.medida(&t, 11.5, true) + 34.0;
         let e = area(c.x + (TAM - l) / 2.0, c.y + TAM + 8.0, l, 24.0);
         d.cheio(e, 12.0, ESCURO);
@@ -217,8 +218,8 @@ impl Pano {
     fn barra(&mut self, d: &Tela, w: f32, h: f32) {
         let t = ajustes::tema();
         let mut s = self.s.borrow_mut();
-        let vai = if s.pega.grava() { "Gravar" } else if s.pega == Pega::Texto { "Copiar" } else { "Capturar" };
-        let (lo, lv) = (d.medida("Opções", 13.0, false).ceil() + 46.0, d.medida(vai, 13.0, false).ceil() + 32.0);
+        let vai = if s.pega.grava() { tr("Gravar") } else if s.pega == Pega::Texto { tr("Copiar") } else { tr("Capturar") };
+        let (lo, lv) = (d.medida(tr("Opções"), 13.0, false).ceil() + 46.0, d.medida(vai, 13.0, false).ceil() + 32.0);
         const JEITOS: [(Pega, &str, &str); 7] = [(Pega::Tela, TELA, "Capturar a tela inteira"), (Pega::Janela, FOTO_JANELA, "Capturar uma janela"), (Pega::Area, AREA, "Capturar uma área"), (Pega::GravarTela, GRAVAR_TELA, "Gravar a tela inteira"), (Pega::GravarArea, GRAVAR_AREA, "Gravar uma área"), (Pega::Rolar, ROLAR, "Capturar com rolagem"), (Pega::Texto, LER, "Copiar o texto de uma área")];
         let b = barra_em(10.0 + 40.0 + 13.0 * 4.0 + 46.0 * 7.0 + 4.0 + lo + 8.0 + lv + 13.0, w, h);
         // O fundo fosco: a foto esta parada, entao basta borrar uma vez o pedaco de tras.
@@ -233,11 +234,11 @@ impl Pano {
         let (mut x, y) = (b.x + 10.0, b.y + 10.0);
         let mut bota = |x: &mut f32, l: f32, b: Bot, dica: &'static str| { let a = area(*x, y, l, 42.0); *x += l; v.push((a, b, dica)); a };
         let risca = |x: &mut f32| { d.cheio(area(*x + 6.0, y + 7.0, 1.0, 28.0), 0.0, t.sobre); *x += 13.0; };
-        let a = bota(&mut x, 40.0, Bot::Cancelar, "Cancelar");
+        let a = bota(&mut x, 40.0, Bot::Cancelar, tr("Cancelar"));
         ferramenta(d, &t, a, FECHAR, 21.0, false, s.bot.sobre == Some(Bot::Cancelar));
         for (n, (p, icone, dica)) in JEITOS.into_iter().enumerate() {
             if [0, 3, 5].contains(&n) { risca(&mut x); }
-            let a = bota(&mut x, 46.0, Bot::Jeito(p), dica);
+            let a = bota(&mut x, 46.0, Bot::Jeito(p), tr(dica));
             ferramenta(d, &t, area(a.x + 1.0, a.y, a.w - 2.0, a.h), icone, 27.0, s.pega == p, s.bot.sobre == Some(Bot::Jeito(p)));
         }
         risca(&mut x);
@@ -245,7 +246,7 @@ impl Pano {
         let a = bota(&mut x, lo, Bot::Opcoes, "");
         let a = area(a.x, a.y + 5.0, a.w, 32.0);
         d.cheio(a, 16.0, if s.bot.sobre == Some(Bot::Opcoes) || s.menu { t.aberto } else { t.sobre });
-        d.texto("Opções", area(a.x + 15.0, a.y, a.w - 30.0, a.h), 13.0, false, Lado::Esq, t.texto);
+        d.texto(tr("Opções"), area(a.x + 15.0, a.y, a.w - 30.0, a.h), 13.0, false, Lado::Esq, t.texto);
         d.simbolo("\u{E70D}", area(a.x + a.w - 26.0, a.y + 1.0, 14.0, a.h), 9.0, t.fraco);
         x += 8.0;
         let pode = s.pode();
@@ -347,10 +348,10 @@ impl Peca for Pano {
 }
 fn nossa_na_frente() -> bool { unsafe { GetWindowThreadProcessId(GetForegroundWindow(), None) == GetCurrentThreadId() } }
 
-pub fn cabeca(t: &str) -> Item { Item { inativo: true, ..item("", t, false, Fazer::Nada) } }
+pub fn cabeca(t: &'static str) -> Item { Item { inativo: true, ..item("", tr(t), false, Fazer::Nada) } }
 fn opcoes(s: Rc<RefCell<Sessao>>) {
     let grava = s.borrow().pega.grava();
-    let i = |icone, t: &str, marcado, n| item(icone, t, marcado, Fazer::Escolha(n));
+    let i = |icone, t: &'static str, marcado, n| item(icone, tr(t), marcado, Fazer::Escolha(n));
     let mut v = if grava {
         let gif = txt("Movie") == "Gif";
         vec![cabeca("Formato"), i(FILME, "Vídeo (MP4)", !gif, 1), i(FOTO, "GIF, sem som", gif, 2), risco(), cabeca("Som"), i(SOM, "Som do computador", sim("RecordSound"), 3), i(MICROFONE, "Microfone", sim("RecordMic"), 4), risco(), cabeca("Opções"), i(CURSOR, "Mostrar o cursor", sim("RecordCursor"), 5)]

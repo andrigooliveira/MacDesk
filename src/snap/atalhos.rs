@@ -3,6 +3,7 @@ use super::ajustes::{por, txt};
 use super::app::Jeito;
 use super::peca::apoio;
 use crate::ajustes::{TESTE, largo};
+use crate::idioma::{tr, trf};
 use crate::json::J;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -29,21 +30,21 @@ impl Atalho {
     pub fn seguro(self) -> bool { self.mods & 11 != 0 || matches!(self.tecla, 0x70..=0x87 | 0x13 | 0x2C | 0x91 | 0x5D | 0xA6..=0xB7) }
     fn registrar(self, id: i32) -> bool { !self.vazio() && self.seguro() && unsafe { RegisterHotKey(Some(HWND(apoio() as *mut _)), id, HOT_KEY_MODIFIERS(self.mods) | MOD_NOREPEAT, self.tecla).is_ok() } }
     pub fn nome(self) -> String {
-        if self.vazio() { return "Nenhum".into(); }
+        if self.vazio() { return tr("Nenhum").into(); }
         let mut t = String::new();
         for (b, n) in [(8, "Win+"), (2, "Ctrl+"), (1, "Alt+"), (4, "Shift+")] { if self.mods & b != 0 { t += n; } }
         t + &tecla(self.tecla)
     }
 }
 fn tecla(k: u32) -> String {
-    match k { 0x20 => return "Espaço".into(), 0x13 => return "Pause".into(), 0x2C => return "PrtSc".into(), _ => {} }
+    match k { 0x20 => return tr("Espaço").into(), 0x13 => return "Pause".into(), 0x2C => return "PrtSc".into(), _ => {} }
     unsafe {
         // Pontuacao e acentos: o simbolo da tecla, porque o Windows chama algumas de "GRAVE". O bit alto so avisa que e um acento.
         if (0xBA..=0xE2).contains(&k) { if let Some(c) = char::from_u32(MapVirtualKeyW(k, MAPVK_VK_TO_CHAR) & 0xFFFF).filter(|c| *c > ' ') { return c.to_string(); } }
         let longe = matches!(k, 0x21..=0x2E | 0x5D | 0x6F);
         let mut b = [0u16; 64];
         let n = GetKeyNameTextW((MapVirtualKeyW(k, MAPVK_VK_TO_VSC) << 16) as i32 | if longe { 1 << 24 } else { 0 }, &mut b);
-        if n > 0 { String::from_utf16_lossy(&b[..n as usize]) } else { format!("Tecla {k}") }
+        if n > 0 { String::from_utf16_lossy(&b[..n as usize]) } else { trf("Tecla {0}", &[&k.to_string()]) }
     }
 }
 pub fn de(nome: &str) -> Atalho { Atalho::ler(&txt(nome)) }
@@ -72,9 +73,9 @@ pub fn qual(id: usize) -> Option<Jeito> { if id == ID_PRINT as usize { return So
 pub fn trocar(nome: &str, a: Atalho) -> Result<(), String> {
     if a == de(nome) { return Ok(()); }
     if !a.vazio() {
-        if !a.seguro() { return Err("Junte com Ctrl, Alt ou Win".into()); }
+        if !a.seguro() { return Err(tr("Junte com Ctrl, Alt ou Win").into()); }
         if a == PRINT { tomar_print(true); }
-        if usado(a) || !a.registrar(PROVA) { return Err(format!("{} já está em uso", a.nome())); }
+        if usado(a) || !a.registrar(PROVA) { return Err(trf("{0} já está em uso", &[&a.nome()])); }
         unsafe { let _ = UnregisterHotKey(Some(HWND(apoio() as *mut _)), PROVA); }
     }
     por(nome, J::Txt(a.escrever()));

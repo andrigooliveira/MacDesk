@@ -6,6 +6,7 @@ use super::icones::*;
 use super::paineis::{acertar_cartoes, amostra, perguntar};
 use super::peca::*;
 use crate::central::{self, App, LINHA, Secao, TOPO};
+use crate::idioma::tr;
 use crate::json::J;
 use crate::tela::*;
 use std::sync::Mutex;
@@ -78,7 +79,7 @@ static RESPOSTA: Mutex<Option<(&'static str, Result<(), String>)>> = Mutex::new(
 pub fn abrir(aba: usize) { central::abrir(App::Snap, Some(aba as u32)); }
 pub fn nova() -> impl central::Pagina { if !super::app::aberto() { ajustes::abrir(); } Opcoes::nova() }
 impl central::Pagina for Opcoes {
-    fn secoes(&self) -> Vec<Secao> { ABAS.iter().map(|a| central::secao(a.0, a.1)).collect() }
+    fn secoes(&self) -> Vec<Secao> { ABAS.iter().map(|a| central::secao(tr(a.0), a.1)).collect() }
     fn aba(&self) -> usize { self.aba }
     fn rolar_para(&mut self, y: f32) { self.rolou = y.clamp(0.0, self.sobra); }
     fn ir(&mut self, _: Jan, n: usize) { self.parar_de_ouvir(); self.recado = None; (self.aba, self.rolou) = (n, 0.0); }
@@ -90,7 +91,7 @@ impl Opcoes {
         if c.starts_with("Key") { na_linha(|| { atalhos::registrar(); central::mudou(App::Snap); }); }
         if c == "KeyPrint" {
             atalhos::tomar_print(txt(c) != "Off");
-            na_linha(move || if atalhos::recusado(c) { central::entregar(Box::new(move || perguntar(j, ATENCAO, "Outro programa ainda está com a tecla PrtSc", "Se for o Windows, saia da sua conta e entre de novo.", &["OK"], |_| {}))); });
+            na_linha(move || if atalhos::recusado(c) { central::entregar(Box::new(move || perguntar(j, ATENCAO, tr("Outro programa ainda está com a tecla PrtSc"), tr("Se for o Windows, saia da sua conta e entre de novo."), &["OK"], |_| {}))); });
         }
     }
     fn arrastar(&mut self, j: Jan, x: f32) {
@@ -133,13 +134,13 @@ impl Opcoes {
         match c {
             Chave(c) => { let q = area(dir - 38.0, meio - 11.0, 38.0, 22.0); chave(d, t, q, sim(c)); v.push((q.folga(4.0), Ac::Chave(c), "")); }
             C::Inicio => { let q = area(dir - 38.0, meio - 11.0, 38.0, 22.0); chave(d, t, q, self.inicio); v.push((q.folga(4.0), Ac::Inicio, "")); }
-            Escolha(c, e) => { let n: Vec<&str> = e.iter().map(|e| e.0).collect(); let em = if let Some(Ac::Escolha(k, i)) = s { (k == c).then_some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &n, e.iter().position(|e| e.1.vale(c)), em).into_iter().enumerate() { v.push((a, Ac::Escolha(c, i), "")); } }
+            Escolha(c, e) => { let n: Vec<&str> = e.iter().map(|e| tr(e.0)).collect(); let em = if let Some(Ac::Escolha(k, i)) = s { (k == c).then_some(i) } else { None }; for (i, a) in segmentos(d, t, dir, meio, &n, e.iter().position(|e| e.1.vale(c)), em).into_iter().enumerate() { v.push((a, Ac::Escolha(c, i), "")); } }
             Trilho(c, de, ate, _, f) => { let x = num(c); d.texto(&f(x), area(dir - 52.0, meio - 14.0, 52.0, 28.0), 12.0, false, Lado::Dir, t.fraco); let q = area(dir - 58.0 - 186.0, meio - 12.0, 186.0, 24.0); trilho(d, t, q, ((x - de) / (ate - de)).clamp(0.0, 1.0) as f32); v.push((q, Ac::Trilho(c), "")); }
-            C::Botao(n, a) => { botao(v, n, a, false); }
-            C::Pasta => { let l = botao(v, "Trocar…", Ac::Pasta, false); d.texto(&galeria::pasta(), area(dir - l - 12.0 - livre.min(360.0), meio - 14.0, livre.min(360.0), 28.0), 12.0, false, Lado::Dir, t.fraco); }
-            Cores => { let a = txt("Accent"); for (n, (c, nome)) in CORES.iter().enumerate() { let q = area(dir - (CORES.len() - n) as f32 * 30.0, meio - 12.0, 24.0, 24.0); if *c == a { elipse(d, q, None, Some((t.destaque, 2.0))); } elipse(d, q.folga(-4.0), Some(tinta(ajustes::cor(c))), Some((t.trilho, 1.0))); v.push((q, Ac::Cor(n), nome)); } }
-            Tecla(c) => { let recado = self.recado.as_ref().filter(|r| r.0 == c); let mau = atalhos::recusado(c); let n = if let Some(r) = recado { r.1.clone() } else if self.ouvindo == Some(c) { "Aperte o atalho…".into() } else { format!("{}{}", if mau { "⚠ " } else { "" }, atalhos::de(c).nome()) }; botao(v, &n, Ac::Tecla(c), mau || recado.is_some()); if mau { if let Some(u) = v.last_mut() { u.2 = "Outro programa já usa este atalho"; } } }
-            C::Recorte => { botao(v, if self.recorte { "MacSnap ✓" } else { "Escolher…" }, Ac::Recorte, false); }
+            C::Botao(n, a) => { botao(v, tr(n), a, false); }
+            C::Pasta => { let l = botao(v, tr("Trocar…"), Ac::Pasta, false); d.texto(&galeria::pasta(), area(dir - l - 12.0 - livre.min(360.0), meio - 14.0, livre.min(360.0), 28.0), 12.0, false, Lado::Dir, t.fraco); }
+            Cores => { let a = txt("Accent"); for (n, (c, nome)) in CORES.iter().enumerate() { let q = area(dir - (CORES.len() - n) as f32 * 30.0, meio - 12.0, 24.0, 24.0); if *c == a { elipse(d, q, None, Some((t.destaque, 2.0))); } elipse(d, q.folga(-4.0), Some(tinta(ajustes::cor(c))), Some((t.trilho, 1.0))); v.push((q, Ac::Cor(n), tr(*nome))); } }
+            Tecla(c) => { let recado = self.recado.as_ref().filter(|r| r.0 == c); let mau = atalhos::recusado(c); let n = if let Some(r) = recado { r.1.clone() } else if self.ouvindo == Some(c) { tr("Aperte o atalho…").into() } else { format!("{}{}", if mau { "⚠ " } else { "" }, atalhos::de(c).nome()) }; botao(v, &n, Ac::Tecla(c), mau || recado.is_some()); if mau { if let Some(u) = v.last_mut() { u.2 = tr("Outro programa já usa este atalho"); } } }
+            C::Recorte => { botao(v, if self.recorte { "MacSnap ✓" } else { tr("Escolher…") }, Ac::Recorte, false); }
         }
     }
 }
@@ -150,7 +151,7 @@ fn escolher_pasta(j: Jan) -> Option<String> {
     unsafe {
         let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let _ = d.SetOptions(d.GetOptions().ok()? | FOS_PICKFOLDERS);
-        let _ = d.SetTitle(windows::core::w!("Onde guardar as capturas"));
+        let _ = d.SetTitle(&windows::core::HSTRING::from(tr("Onde guardar as capturas")));
         if let Ok(p) = crate::casco::item(&galeria::pasta()) { let _ = d.SetFolder(&p); }
         d.Show(Some(j.h())).ok()?;
         let n = d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
@@ -166,13 +167,13 @@ impl Peca for Opcoes {
         let (x, dir) = central::margens(w);
         let mut y = TOPO - self.rolou;
         d.cortar(area(x - 4.0, TOPO, dir - x + 8.0, h - TOPO), || for p in pagina(self.aba) { match p {
-            Parte::Titulo(s) => central::titulo(d, &t, s, x, &mut y),
-            Parte::Nota(s) => central::nota(d, &t, s, x, dir, &mut y),
-            Parte::Botao(s, a) => { let l = d.medida(s, 12.5, false).ceil() + 28.0; let q = area(x, y, l, 30.0); d.cheio(q, 8.0, if self.bot.sobre == Some(a) { t.aberto } else { t.sobre }); d.texto(s, q, 12.5, false, Lado::Meio, t.texto); v.push((q, a, "")); y += 44.0; }
+            Parte::Titulo(s) => central::titulo(d, &t, tr(s), x, &mut y),
+            Parte::Nota(s) => central::nota(d, &t, tr(s), x, dir, &mut y),
+            Parte::Botao(s, a) => { let s = tr(s); let l = d.medida(s, 12.5, false).ceil() + 28.0; let q = area(x, y, l, 30.0); d.cheio(q, 8.0, if self.bot.sobre == Some(a) { t.aberto } else { t.sobre }); d.texto(s, q, 12.5, false, Lado::Meio, t.texto); v.push((q, a, "")); y += 44.0; }
             Parte::Grupo(g) => {
                 let a = area(x, y, dir - x, g.len() as f32 * LINHA + 4.0);
                 central::cartao(d, &t, a);
-                for (n, (s, c)) in g.into_iter().enumerate() { let (dir, meio) = central::linha(d, &t, a, n, s); self.controle(d, &t, c, dir, meio, a.w - d.medida(s, 13.0, false).ceil() - 140.0, &mut v); }
+                for (n, (s, c)) in g.into_iter().enumerate() { let s = tr(s); let (dir, meio) = central::linha(d, &t, a, n, s); self.controle(d, &t, c, dir, meio, a.w - d.medida(s, 13.0, false).ceil() - 140.0, &mut v); }
                 y += a.h + 14.0;
             }
         } });
@@ -181,7 +182,7 @@ impl Peca for Opcoes {
         // O que rolou para fora nao recebe o clique.
         v.retain(|b| b.0.y + b.0.h > TOPO);
         central::rolagem(d, &t, w, h, self.rolou, self.sobra);
-        central::nome_da_pagina(d, &t, ABAS[self.aba].0);
+        central::nome_da_pagina(d, &t, tr(ABAS[self.aba].0));
         self.bot.v = v;
     }
     fn evento(&mut self, j: Jan, e: E) -> bool {

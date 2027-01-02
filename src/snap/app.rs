@@ -11,6 +11,7 @@ use super::tomada::{self, Monitor, alt, cruzar};
 use super::veu::{self, Escolha, Pega, Sessao};
 use super::{atalhos, leitor, som};
 use crate::ajustes::TESTE;
+use crate::idioma::tr;
 use crate::janela::Fazer;
 use crate::menu::{item, risco};
 use crate::tela::{area, tinta};
@@ -36,7 +37,7 @@ thread_local! { static APP: RefCell<App> = const { RefCell::new(App { anfitria: 
 fn com<T>(f: impl FnOnce(&mut App) -> T) -> T { APP.with_borrow_mut(f) }
 fn ocupar(sim: bool) { com(|a| a.ocupado = sim); }
 fn linha(f: impl FnOnce() + Send + 'static) { crate::casa::linha("snap", move || { unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); } f(); }); }
-fn falhou(m: Monitor, porque: &str) { avisar(ATENCAO, "Não deu certo", porque, Some(m)); }
+fn falhou(m: Monitor, porque: &str) { avisar(ATENCAO, tr("Não deu certo"), porque, Some(m)); }
 
 // ---- Os jeitos de capturar ----
 
@@ -62,7 +63,7 @@ fn esperar(m: Monitor, f: impl FnOnce(bool) + 'static) {
     ocupar(true);
     paineis::contar(m, s, Box::new(move || { ocupar(false); f(true); }));
 }
-fn direto(r: RECT, m: Monitor) { esperar(m, move |_| match tomada::pegar(r, sim("Cursor")) { Some(i) => entregar(Arc::new(i), m), None => falhou(m, "O Windows não entregou a imagem da tela.") }); }
+fn direto(r: RECT, m: Monitor) { esperar(m, move |_| match tomada::pegar(r, sim("Cursor")) { Some(i) => entregar(Arc::new(i), m), None => falhou(m, tr("O Windows não entregou a imagem da tela.")) }); }
 /// O que foi escolhido vira captura, texto ou gravacao.
 fn tomar(e: Escolha) {
     let (m, a) = (e.mon, e.area);
@@ -71,17 +72,17 @@ fn tomar(e: Escolha) {
         Pega::Texto => {
             let i = corte(a);
             linha(move || { let t = leitor::ler(&i); na_linha(move || match t {
-                None => avisar(ATENCAO, "O Windows não tem o leitor de texto do seu idioma", "Ele vem com o pacote de idioma, nas Configurações do Windows.", Some(m)),
-                Some(t) if t.is_empty() => avisar(LER, "Nenhum texto encontrado", "", Some(m)),
-                Some(t) => if copiar(apoio(), Copia::Texto(&t)) { avisar(CERTO, "Texto copiado", &t.chars().take(200).collect::<String>(), Some(m)); } else { ocupada(m); },
+                None => avisar(ATENCAO, tr("O Windows não tem o leitor de texto do seu idioma"), tr("Ele vem com o pacote de idioma, nas Configurações do Windows."), Some(m)),
+                Some(t) if t.is_empty() => avisar(LER, tr("Nenhum texto encontrado"), "", Some(m)),
+                Some(t) => if copiar(apoio(), Copia::Texto(&t)) { avisar(CERTO, tr("Texto copiado"), &t.chars().take(200).collect::<String>(), Some(m)); } else { ocupada(m); },
             }); });
         }
         Pega::Rolar => {
-            if alt(a) < 60 { return avisar(ROLAR, "Escolha uma área mais alta para rolar", "", Some(m)); }
+            if alt(a) < 60 { return avisar(ROLAR, tr("Escolha uma área mais alta para rolar"), "", Some(m)); }
             let r = Arc::new(Rolagem::default());
             let (c, f) = (paineis::contorno(a, m.k, false), paineis::faixa_de_rolar(r.clone(), a, m));
             ocupar(true);
-            linha(move || { let i = rolagem::rodar(a, m, &r); na_linha(move || { c.fechar(); f.fechar(); ocupar(false); match i { Some(i) => entregar(Arc::new(i), m), None => falhou(m, "O Windows não entregou a imagem da tela.") } }); });
+            linha(move || { let i = rolagem::rodar(a, m, &r); na_linha(move || { c.fechar(); f.fechar(); ocupar(false); match i { Some(i) => entregar(Arc::new(i), m), None => falhou(m, tr("O Windows não entregou a imagem da tela.")) } }); });
         }
         Pega::GravarTela | Pega::GravarArea => gravar(a, m),
         Pega::Janela => {
@@ -103,7 +104,7 @@ fn tomar(e: Escolha) {
         }
     }
 }
-fn ocupada(m: Monitor) { avisar(ATENCAO, "Outro programa está usando a área de transferência", "", Some(m)); }
+fn ocupada(m: Monitor) { avisar(ATENCAO, tr("Outro programa está usando a área de transferência"), "", Some(m)); }
 /// Copia, guarda, faz o som e mostra a miniatura.
 fn entregar(i: Arc<Imagem>, m: Monitor) {
     let t = match galeria::nova_foto(&i, m.k) { Ok(t) => t, Err(e) => return falhou(m, &e.to_string()) };
@@ -119,7 +120,7 @@ fn entregar(i: Arc<Imagem>, m: Monitor) {
         na_linha(move || {
             let copiou = p.is_none_or(|p| copiar_pronto(apoio(), &p));
             if let Err(e) = gravou { galeria::esquecer(&t.caminho); let _ = std::fs::remove_file(&t.caminho); return falhou(m, &e); }
-            if !copiou { ocupada(m); } else if !mostra { avisar(CERTO, if copia { "Captura copiada" } else { "Captura guardada" }, &t.nome(), Some(m)); }
+            if !copiou { ocupada(m); } else if !mostra { avisar(CERTO, if copia { tr("Captura copiada") } else { tr("Captura guardada") }, &t.nome(), Some(m)); }
         });
     });
 }
@@ -140,7 +141,7 @@ fn gravar(a: RECT, m: Monitor) {
             match r {
                 Ok(None) => {}
                 Err(e) => falhou(m, &e),
-                Ok(Some(i)) => { let t = galeria::novo_filme(c); if sim("ShowCard") { paineis::cartao(&t, &i, m); } else { avisar(CERTO, "Gravação guardada", &t.nome(), Some(m)); } }
+                Ok(Some(i)) => { let t = galeria::novo_filme(c); if sim("ShowCard") { paineis::cartao(&t, &i, m); } else { avisar(CERTO, tr("Gravação guardada"), &t.nome(), Some(m)); } }
             }
         });
     });
@@ -151,12 +152,12 @@ fn gravar(a: RECT, m: Monitor) {
 pub fn editar(t: Tiro, i: Option<Rc<Imagem>>) {
     if t.filme { return crate::casa::abrir_no_view(&t.caminho); }
     t.esperar();
-    match i.or_else(|| Imagem::abrir(&t.caminho).map(Rc::new)) { Some(i) => super::editor::abrir(t, i), None => avisar(ATENCAO, "Não deu para abrir a imagem", &t.nome(), None) }
+    match i.or_else(|| Imagem::abrir(&t.caminho).map(Rc::new)) { Some(i) => super::editor::abrir(t, i), None => avisar(ATENCAO, tr("Não deu para abrir a imagem"), &t.nome(), None) }
 }
 pub fn copiar_tiro(t: Tiro, m: Monitor) {
-    linha(move || { t.esperar(); let p = if t.filme { Some(preparar(Copia::Arquivo(&t.caminho), None)) } else { Imagem::abrir(&t.caminho).map(|i| preparar(Copia::Foto(&i), None)) }; na_linha(move || match p { Some(p) => if !copiar_pronto(apoio(), &p) { ocupada(m); }, None => avisar(ATENCAO, "Não deu para abrir a imagem", &t.nome(), Some(m)) }); });
+    linha(move || { t.esperar(); let p = if t.filme { Some(preparar(Copia::Arquivo(&t.caminho), None)) } else { Imagem::abrir(&t.caminho).map(|i| preparar(Copia::Foto(&i), None)) }; na_linha(move || match p { Some(p) => if !copiar_pronto(apoio(), &p) { ocupada(m); }, None => avisar(ATENCAO, tr("Não deu para abrir a imagem"), &t.nome(), Some(m)) }); });
 }
-pub fn salvar(t: Tiro, m: Monitor) { match galeria::salvar(&t) { Ok(t) => avisar(CERTO, "Captura guardada", &t.nome(), Some(m)), Err(e) => falhou(m, &e.to_string()) } }
+pub fn salvar(t: Tiro, m: Monitor) { match galeria::salvar(&t) { Ok(t) => avisar(CERTO, tr("Captura guardada"), &t.nome(), Some(m)), Err(e) => falhou(m, &e.to_string()) } }
 pub fn ver_na_pasta(t: Tiro) { linha(move || { t.esperar(); crate::task::acoes::abrir_local(&t.caminho); }); }
 pub fn apagar(t: &Tiro) { t.esperar(); galeria::esquecer(&t.caminho); if std::path::Path::new(&t.caminho).exists() { unsafe { crate::andamento::comecar(crate::obra::Obra::Lixeira, vec![t.caminho.clone()], false); } } }
 pub fn abrir_pasta() { let p = galeria::pasta(); let _ = std::fs::create_dir_all(&p); crate::casco::abrir(&p); }
@@ -181,7 +182,7 @@ fn bandeja(o_que: NOTIFY_ICON_MESSAGE) {
         let (h, grava) = com(|a| (a.anfitria, a.gravacao.is_some()));
         let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: h.h(), uID: 2, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: BANDEJA, ..Default::default() };
         n.hIcon = if grava { let v = com(|a| a.vermelho); let v = if v == 0 { bolinha() } else { v }; com(|a| a.vermelho = v); HICON(v as *mut _) } else { GetModuleHandleW(None).ok().and_then(|e| LoadIconW(Some(e.into()), PCWSTR(5 as *const u16)).ok()).unwrap_or_default() };
-        for (d, c) in n.szTip.iter_mut().zip(if grava { "Parar gravação" } else { "MacSnap" }.encode_utf16()) { *d = c; }
+        for (d, c) in n.szTip.iter_mut().zip(if grava { tr("Parar gravação") } else { "MacSnap" }.encode_utf16()) { *d = c; }
         let _ = Shell_NotifyIconW(o_que, &n);
     }
 }
@@ -195,8 +196,8 @@ fn mostrar_inicial() {
 }
 fn menu_da_bandeja() {
     let v = [(Jeito::Area, AREA, "Capturar uma área"), (Jeito::Janela, FOTO_JANELA, "Capturar uma janela"), (Jeito::Tela, TELA, "Capturar a tela inteira"), (Jeito::Gravar, GRAVAR_TELA, "Gravar a tela"), (Jeito::Rolar, ROLAR, "Capturar com rolagem"), (Jeito::Texto, LER, "Copiar o texto de uma área"), (Jeito::Barra, BARRA, "Todas as opções")];
-    let mut m: Vec<_> = v.iter().enumerate().map(|(n, (j, i, t))| crate::menu::Item { ponta: atalhos::texto(*j), ..item(i, *t, false, Fazer::Escolha(n)) }).collect();
-    let i = |icone, t: &str, n| item(icone, t, false, Fazer::Escolha(n));
+    let mut m: Vec<_> = v.iter().enumerate().map(|(n, (j, i, t))| crate::menu::Item { ponta: atalhos::texto(*j), ..item(i, tr(*t), false, Fazer::Escolha(n)) }).collect();
+    let i = |icone, t: &'static str, n| item(icone, tr(t), false, Fazer::Escolha(n));
     m.extend([risco(), i(PASTA, "Abrir pasta", 20), i(AJUSTE, "Ajustes…", 21), risco(), i(FORCA, "Sair", 22)]);
     match menu(m) { Some(20) => abrir_pasta(), Some(21) => super::opcoes::abrir(0), Some(22) => { crate::casa::ligar("snap", false); sair() } Some(n) => if let Some(j) = v.get(n) { depois(j.0) }, None => {} }
 }

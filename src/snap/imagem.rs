@@ -2,6 +2,7 @@
 use crate::ajustes::{TESTE, largo};
 use crate::tela::{Tela, quadro};
 use std::sync::atomic::Ordering::SeqCst;
+use crate::idioma::tr;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
@@ -127,8 +128,8 @@ unsafe fn comprimir(f: &IWICImagingFactory, i: &Imagem, jpg: bool) -> Result<Vec
 /// Um SVG, desenhado ja no tamanho pedido para nao perder nitidez. So vale o que esta nele: o Direct2D nao busca nada de fora.
 pub fn vetor(arquivo: &str, maior: u32) -> std::result::Result<Imagem, String> {
     let b = std::fs::read(arquivo).map_err(|e| e.to_string())?;
-    if b.len() > 8 << 20 { return Err("o SVG é grande demais".into()); }
-    let (w, h) = medida_do_vetor(&String::from_utf8_lossy(&b)).ok_or("o SVG está vazio ou não tem tamanho")?;
+    if b.len() > 8 << 20 { return Err(tr("o SVG é grande demais").into()); }
+    let (w, h) = medida_do_vetor(&String::from_utf8_lossy(&b)).ok_or(tr("o SVG está vazio ou não tem tamanho"))?;
     let k = maior as f32 / w.max(h);
     let feito = std::cell::Cell::new(false);
     let i = Imagem::desenhar(((w * k).round() as u32).max(1), ((h * k).round() as u32).max(1), true, |t| unsafe {
@@ -139,7 +140,7 @@ pub fn vetor(arquivo: &str, maior: u32) -> std::result::Result<Imagem, String> {
         t.em(0.0, 0.0, k, || c.DrawSvgDocument(&v));
         feito.set(true);
     });
-    i.filter(|i| feito.get() && i.p.chunks_exact(4).any(|p| p[3] != 0)).ok_or("este SVG usa recursos que não dá para desenhar".into())
+    i.filter(|i| feito.get() && i.p.chunks_exact(4).any(|p| p[3] != 0)).ok_or(tr("este SVG usa recursos que não dá para desenhar").into())
 }
 /// Largura e altura, ou as do quadro que ele diz mostrar.
 fn medida_do_vetor(t: &str) -> Option<(f32, f32)> {

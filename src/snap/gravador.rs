@@ -7,6 +7,7 @@ use super::tomada::{Monitor, alt, larg};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
+use crate::idioma::{tr, trf};
 use windows::Foundation::{TimeSpan, TypedEventHandler};
 use windows::Graphics::DirectX::Direct3D11::IDirect3DSurface;
 use windows::Media::Core::*;
@@ -56,13 +57,13 @@ impl Gravacao {
         r
     }
     fn gravar(self: &Arc<Self>) -> std::result::Result<Option<Imagem>, String> {
-        let texto = |e: windows::core::Error| if e.message().is_empty() { format!("O Windows recusou ({:#x}).", e.code().0) } else { e.message() };
+        let texto = |e: windows::core::Error| if e.message().is_empty() { trf("O Windows recusou ({0}).", &[&format!("{:#x}", e.code().0)]) } else { e.message() };
         // Sem o Explorer, o Windows recusa a captura de monitores.
         let o = Grafica::nova().and_then(|g| Olho::monitor(&g, self.mon.h, self.cursor).map(|o| Vista::Windows(g, o))).or_else(|e| Espelho::novo(self.mon.h, self.cursor).map(|e| Vista::Direta(Box::new(e))).map_err(|_| e)).map_err(texto)?;
         let mut f = Fonte { o, x: (self.area.left - self.mon.area.left).clamp(0, larg(self.mon.area) - self.w as i32) as u32, y: (self.area.top - self.mon.area.top).clamp(0, alt(self.mon.area) - self.h as i32) as u32, w: self.w, h: self.h };
         let fim = Instant::now() + Duration::from_secs(3);
         let primeiro = loop { if let Some(s) = f.novo() { break Some(s); } if self.fim() || Instant::now() > fim { break None; } dormir(5); };
-        let Some(primeiro) = primeiro else { return if self.desistiu.load(SeqCst) { Ok(None) } else { Err("O Windows não entregou a imagem da tela.".into()) } };
+        let Some(primeiro) = primeiro else { return if self.desistiu.load(SeqCst) { Ok(None) } else { Err(tr("O Windows não entregou a imagem da tela.").into()) } };
         let capa = f.grafica().ler(&primeiro, self.w, self.h).map_err(texto)?;
         self.correr(true);
         if self.gif { self.fazer_gif(&mut f, capa.clone()).map_err(texto)?; } else { self.fazer_mp4(f, primeiro)?; }
@@ -121,7 +122,7 @@ impl Gravacao {
             let m = MediaTranscoder::new()?;
             m.SetHardwareAccelerationEnabled(true)?;
             let t = m.PrepareMediaStreamSourceTranscodeAsync(&fonte, &para, &perfil)?.join()?;
-            if !t.CanTranscode()? { return Ok(Some(format!("O Windows não conseguiu preparar o vídeo ({}).", t.FailureReason()?.0))); }
+            if !t.CanTranscode()? { return Ok(Some(trf("O Windows não conseguiu preparar o vídeo ({0}).", &[&t.FailureReason()?.0.to_string()]))); }
             t.TranscodeAsync()?.join()?;
             para.Close()?;
             Ok(None)
