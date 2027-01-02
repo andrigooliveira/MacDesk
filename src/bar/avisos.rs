@@ -1,4 +1,5 @@
 //! Os avisos que estao na central do Windows, e o mes do calendario.
+use crate::idioma::{tr, trf};
 use super::icones::{self, Icone};
 use std::sync::Arc;
 use windows::UI::Notifications::Management::*;
@@ -16,7 +17,7 @@ fn um(n: &UserNotification) -> Result<Option<Aviso>> {
     let nome = i.ok().and_then(|i| i.DisplayInfo().ok()).and_then(|d| d.DisplayName().ok()).unwrap_or_default().to_string();
     if textos.is_empty() && nome.is_empty() { return Ok(None); }
     let mut t = textos.into_iter();
-    Ok(Some(Aviso { id: n.Id()?, app, nome: if nome.is_empty() { "Outros".into() } else { nome }, titulo: t.next().unwrap_or("Nova notificação".into()), corpo: t.collect::<Vec<_>>().join(" ").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(600).collect(), quando: n.CreationTime()?.UniversalTime, icone: None }))
+    Ok(Some(Aviso { id: n.Id()?, app, nome: if nome.is_empty() { tr("Outros").into() } else { nome }, titulo: t.next().unwrap_or(tr("Nova notificação").into()), corpo: t.collect::<Vec<_>>().join(" ").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(600).collect(), quando: n.CreationTime()?.UniversalTime, icone: None }))
 }
 /// Do mais novo para o mais velho. Nada quando o Windows nao deixa ler. `sabidos`: para nao ler os icones de novo.
 pub fn ler(sabidos: &[Aviso]) -> Option<Vec<Aviso>> {
@@ -59,7 +60,7 @@ pub fn resumo() -> Vec<(String, String, i64)> {
 /// Tira da central do Windows tambem. Sempre um por um: limpar tudo de uma vez falha em programas de fora da loja.
 pub fn tirar(ids: &[u32]) { if let Ok(l) = UserNotificationListener::Current() { for i in ids { let _ = l.RemoveNotification(*i); } } }
 /// Ha quanto tempo, em segundos ate agora.
-pub fn faz(agora: i64, quando: i64) -> String { let s = (agora - quando).max(0) / 10_000_000; match s { 0..60 => "agora".into(), 60..3600 => format!("{} min", s / 60), 3600..86400 => format!("{} h", s / 3600), _ => format!("{} d", s / 86400) } }
+pub fn faz(agora: i64, quando: i64) -> String { let s = (agora - quando).max(0) / 10_000_000; match s { 0..60 => tr("agora").into(), 60..3600 => trf("{0} min", &[&(s / 60).to_string()]), 3600..86400 => trf("{0} h", &[&(s / 3600).to_string()]), _ => trf("{0} d", &[&(s / 86400).to_string()]) } }
 
 // ---- O calendario ----
 

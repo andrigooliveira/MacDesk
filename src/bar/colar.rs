@@ -1,5 +1,6 @@
 //! O nosso Win+V: o historico da area de transferencia que o proprio Windows guarda. Escolher um cola onde a pessoa estava.
 //! O Windows so mostra o historico a quem esta na frente, por isso a leitura comeca depois que o painel aparece. Nada e guardado aqui.
+use crate::idioma::tr;
 use super::icones::{self, Icone};
 use super::{CASA, ajustes, programas, tecla};
 use crate::snap::peca::{self, Botoes, E, HALO, Jan, Molde, Peca, pilula};
@@ -123,17 +124,17 @@ impl Peca for Colar {
         let c = area(HALO, HALO, LARGO, ALTO);
         super::fundo(d, c, 16.0);
         let mut b = vec![];
-        d.texto("Área de transferência", area(c.x + 18.0, c.y + 8.0, 220.0, 32.0), 13.5, true, Lado::Esq, t.texto);
+        d.texto(tr("Área de transferência"), area(c.x + 18.0, c.y + 8.0, 220.0, 32.0), 13.5, true, Lado::Esq, t.texto);
         let dentro = area(c.x + MARGEM, c.y + TOPO, c.w - MARGEM * 2.0, c.h - TOPO - MARGEM);
         let recado = |s: &str| for (i, l) in d.quebrar_em(s, dentro.w - 20.0, 13.0, 4).iter().enumerate() { d.texto(l, area(dentro.x + 10.0, dentro.y + 30.0 + i as f32 * 20.0, dentro.w - 20.0, 20.0), 13.0, false, Lado::Meio, t.fraco); };
         match LIDO.with_borrow(|l| l.clone()) {
-            Lido::Lendo => recado("Lendo…"),
-            Lido::Negado => recado("O Windows não liberou o histórico agora. Feche e tente de novo."),
-            Lido::Desligado => { recado("O histórico está desligado. Ligado, o Windows guarda o que você copia para colar depois."); let q = area(dentro.x + dentro.w / 2.0 - 75.0, dentro.y + 104.0, 150.0, 30.0); pilula(d, &t, q, "Ligar o histórico", Some(t.destaque), self.b.sobre == Some(A::Ligar), true); b.push((q, A::Ligar, "")); }
-            Lido::Itens(v) if v.is_empty() => recado("Nada copiado ainda"),
+            Lido::Lendo => recado(tr("Lendo…")),
+            Lido::Negado => recado(tr("O Windows não liberou o histórico agora. Feche e tente de novo.")),
+            Lido::Desligado => { recado(tr("O histórico está desligado. Ligado, o Windows guarda o que você copia para colar depois.")); let n = tr("Ligar o histórico"); let l = (d.medida(n, 13.0, false).ceil() + 28.0).max(150.0); let q = area(dentro.x + (dentro.w - l) / 2.0, dentro.y + 104.0, l, 30.0); pilula(d, &t, q, n, Some(t.destaque), self.b.sobre == Some(A::Ligar), true); b.push((q, A::Ligar, "")); }
+            Lido::Itens(v) if v.is_empty() => recado(tr("Nada copiado ainda")),
             Lido::Itens(v) => {
                 let q = area(c.x + c.w - MARGEM - 66.0, c.y + 11.0, 66.0, 26.0);
-                pilula(d, &t, q, "Limpar", None, self.b.sobre == Some(A::Limpar), true); b.push((q, A::Limpar, ""));
+                pilula(d, &t, q, tr("Limpar"), None, self.b.sobre == Some(A::Limpar), true); b.push((q, A::Limpar, ""));
                 let textos: Vec<Vec<String>> = v.iter().map(|u| if let Que::Texto(x) = &u.que { linhas(d, x) } else { vec![] }).collect();
                 let altos: Vec<f32> = v.iter().zip(&textos).map(|(u, l)| match u.que { Que::Texto(_) => l.len().max(1) as f32 * LINHA + 18.0, Que::Figura(_) => 96.0, Que::Arquivos => LINHA + 18.0 }).collect();
                 self.resta = (altos.iter().map(|a| a + VAO).sum::<f32>() - VAO - dentro.h).max(0.0);
@@ -150,10 +151,10 @@ impl Peca for Colar {
                     match &u.que {
                         Que::Texto(_) => for (n, l) in textos[i].iter().enumerate() { d.texto(l, area(q.x + 12.0, q.y + 9.0 + n as f32 * LINHA, q.w - 44.0, LINHA), 12.5, false, Lado::Esq, t.texto); },
                         Que::Figura(f) => icones::por(d, f, area(q.x + 12.0, q.y + 8.0, q.w - 56.0, q.h - 16.0), 1.0),
-                        Que::Arquivos => d.texto("Arquivos", area(q.x + 12.0, q.y + 9.0, q.w - 44.0, LINHA), 12.5, false, Lado::Esq, t.fraco),
+                        Que::Arquivos => d.texto(tr("Arquivos"), area(q.x + 12.0, q.y + 9.0, q.w - 44.0, LINHA), 12.5, false, Lado::Esq, t.fraco),
                     }
                     nela.push((q, A::Item(i), ""));
-                    if sobre { let x = area(q.x + q.w - 28.0, q.y + 5.0, 22.0, 22.0); if self.b.sobre == Some(A::Tirar(i)) { d.cheio(x, 11.0, t.sobre); } d.simbolo("\u{E8BB}", x, 8.5, t.fraco); nela.push((x, A::Tirar(i), "Tirar da lista")); }
+                    if sobre { let x = area(q.x + q.w - 28.0, q.y + 5.0, 22.0, 22.0); if self.b.sobre == Some(A::Tirar(i)) { d.cheio(x, 11.0, t.sobre); } d.simbolo("\u{E8BB}", x, 8.5, t.fraco); nela.push((x, A::Tirar(i), tr("Tirar da lista"))); }
                 });
                 // O que passou da borda nao se clica.
                 for (q, a, s) in nela { let (de, ate) = (q.y.max(dentro.y), (q.y + q.h).min(dentro.y + dentro.h)); if ate > de { b.push((area(q.x, de, q.w, ate - de), a, s)); } }

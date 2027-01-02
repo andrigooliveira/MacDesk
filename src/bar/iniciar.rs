@@ -1,5 +1,6 @@
 //! O menu iniciar e a busca: uma janela com um campo no topo, que some ao perder o foco.
 //! Setas escolhem, Enter abre, Ctrl+Enter mostra o arquivo na pasta, digitar busca e Esc volta ou fecha.
+use crate::idioma::tr;
 use super::ajustes::{self, Fixo};
 use super::busca::{self, Achado, App, Tipo};
 use super::icones::{self, Icone};
@@ -176,7 +177,7 @@ impl Janela {
     fn rodape(&self) -> f32 { if self.q.conta || !self.q.lados.is_empty() { RODAPE } else { 10.0 } }
     fn achado(&self, a: A) -> Option<Achado> {
         match a {
-            A::Fixo(i) => self.fixos.get(i).map(|f| { let c = busca::certa(&f.chave); Achado { tipo: Tipo::App, nome: if f.nome.is_empty() || programas::e_explorer(&c) { programas::nome(&c) } else { f.nome.clone() }, chave: c, detalhe: "Aplicativo".into() } }),
+            A::Fixo(i) => self.fixos.get(i).map(|f| { let c = busca::certa(&f.chave); Achado { tipo: Tipo::App, nome: if f.nome.is_empty() || programas::e_explorer(&c) { programas::nome(&c) } else { f.nome.clone() }, chave: c, detalhe: tr("Aplicativo").into() } }),
             A::App(i) => self.apps.get(i).map(|a| a.a.clone()), A::Arquivo(i) => self.recentes.get(i).cloned(), A::Achado(i) => self.achados.get(i).map(|a| a.1.clone()), _ => None,
         }
     }
@@ -191,8 +192,8 @@ impl Janela {
                     if i > 0 { y += 8.0; }
                     g = a.0;
                     if g == "Recentes" { y += 2.0; }
-                    v.push((area(LADO, y, 300.0, 18.0), Que::Titulo(g.into())));
-                    if g == "Recentes" { v.push((area(w - 14.0 - 66.0, y - 2.0, 66.0, 23.0), Que::Botao("Limpar", A::Limpar))); y += 5.0; }
+                    v.push((area(LADO, y, 300.0, 18.0), Que::Titulo(tr(g).into())));
+                    if g == "Recentes" { v.push((area(w - 14.0 - 66.0, y - 2.0, 66.0, 23.0), Que::Botao(tr("Limpar"), A::Limpar))); y += 5.0; }
                     y += 20.0;
                 }
                 v.push((area(8.0, y, w - 16.0, LINHA), Que::Linha(A::Achado(i)))); y += LINHA;
@@ -206,7 +207,7 @@ impl Janela {
             *y += n.len().div_ceil(colunas) as f32 * h;
         };
         if self.todos {
-            topo(&mut v, "Todos os aplicativos", "Voltar aos fixados", A::Todos(false), 132.0);
+            topo(&mut v, tr("Todos os aplicativos"), tr("Voltar aos fixados"), A::Todos(false), 132.0);
             y = 29.0;
             let (linhas, letras) = (q.lista == "Rows", q.lista == "Letters");
             let n: Vec<(usize, char)> = self.apps.iter().enumerate().filter(|a| !a.1.desinstala()).map(|(i, a)| (i, if letras { busca::letra(&a.a.nome) } else { ' ' })).collect();
@@ -215,10 +216,10 @@ impl Janela {
                 grade(&mut v, &mut y, g.iter().map(|a| A::App(a.0)).collect(), if !linhas { q.colunas } else if w > 640.0 { 3 } else { 2 }, if linhas { 44.0 } else { q.azulejo() }, linhas);
             }
         } else {
-            topo(&mut v, "Fixados", "Todos os aplicativos", A::Todos(true), 144.0);
+            topo(&mut v, tr("Fixados"), tr("Todos os aplicativos"), A::Todos(true), 144.0);
             y = 29.0;
             grade(&mut v, &mut y, (0..self.fixos.len()).map(A::Fixo).collect(), q.colunas, q.azulejo(), false);
-            if !self.recentes.is_empty() { y += 10.0; v.push((area(LADO + 6.0, y, 300.0, 18.0), Que::Titulo("Arquivos recentes".into()))); y += 21.0; grade(&mut v, &mut y, (0..self.recentes.len()).map(A::Arquivo).collect(), 2, LINHA, true); }
+            if !self.recentes.is_empty() { y += 10.0; v.push((area(LADO + 6.0, y, 300.0, 18.0), Que::Titulo(tr("Arquivos recentes").into()))); y += 21.0; grade(&mut v, &mut y, (0..self.recentes.len()).map(A::Arquivo).collect(), 2, LINHA, true); }
         }
         (v, y + 6.0)
     }
@@ -315,7 +316,7 @@ impl Janela {
     }
     fn energia(&mut self, _: Jan) {
         let l = |d, t: &str, n| item(desenhos::de(d), t, false, Fazer::Escolha(n));
-        self.com_menu(move || vec![Item { ponta: "Win+L".into(), ..l("lock", "Bloquear Tela", 0) }, l("moon", "Repouso", 1), risco(), l("restart", "Reiniciar…", 2), l("power", "Desligar…", 3), risco(), l("signout", "Finalizar Sessão…", 4)], |_, _, n| sair(move || super::topo::energia(n)));
+        self.com_menu(move || vec![Item { ponta: "Win+L".into(), ..l("lock", tr("Bloquear Tela"), 0) }, l("moon", tr("Repouso"), 1), risco(), l("restart", tr("Reiniciar…"), 2), l("power", tr("Desligar…"), 3), risco(), l("signout", tr("Finalizar Sessão…"), 4)], |_, _, n| sair(move || super::topo::energia(n)));
     }
     fn opcoes(&mut self, a: A, _: Jan) {
         let Some(x) = self.achado(a) else { return };
@@ -328,16 +329,16 @@ impl Janela {
         let (e2, y) = (exe.clone(), x.clone());
         self.com_menu(move || {
             let l = |d, t: &str, n| item(desenhos::de(d), t, false, Fazer::Escolha(n));
-            let mut v = vec![l("open", "Abrir", 0)];
-            if y.tipo == Tipo::Arquivo { v.push(l("picture", "Abrir Local do Arquivo", 1)); }
+            let mut v = vec![l("open", tr("Abrir"), 0)];
+            if y.tipo == Tipo::Arquivo { v.push(l("picture", tr("Abrir Local do Arquivo"), 1)); }
             if app {
                 let e = busca::alvo(&y.chave);
-                if e.as_ref().is_some_and(|e| [".exe", ".msc", ".bat", ".cmd"].iter().any(|x| e.to_lowercase().ends_with(x))) { v.push(l("unlock", "Abrir como Administrador", 2)); }
+                if e.as_ref().is_some_and(|e| [".exe", ".msc", ".bat", ".cmd"].iter().any(|x| e.to_lowercase().ends_with(x))) { v.push(l("unlock", tr("Abrir como Administrador"), 2)); }
                 v.push(risco());
-                v.push(if preso { l("unpin", "Desafixar do Iniciar", 3) } else { l("pin", "Fixar no Iniciar", 3) });
+                v.push(if preso { l("unpin", tr("Desafixar do Iniciar"), 3) } else { l("pin", tr("Fixar no Iniciar"), 3) });
                 let c = e.clone().unwrap_or(y.chave.clone());
-                if !ajustes::fixos().iter().any(|f| f.chave.eq_ignore_ascii_case(&c) || mesmo(f, &y)) { v.push(l("dock", "Manter no Dock", 4)); }
-                if !y.chave.starts_with("macdesk:") && !programas::e_explorer(&y.chave) { v.push(risco()); if e.is_some() { v.push(l("picture", "Abrir Local do Arquivo", 1)); } v.push(l("trash", "Desinstalar…", 5)); }
+                if !ajustes::fixos().iter().any(|f| f.chave.eq_ignore_ascii_case(&c) || mesmo(f, &y)) { v.push(l("dock", tr("Manter no Dock"), 4)); }
+                if !y.chave.starts_with("macdesk:") && !programas::e_explorer(&y.chave) { v.push(risco()); if e.is_some() { v.push(l("picture", tr("Abrir Local do Arquivo"), 1)); } v.push(l("trash", tr("Desinstalar…"), 5)); }
                 *e2.borrow_mut() = e;
             }
             v
@@ -458,7 +459,7 @@ impl Peca for Janela {
         let tam = if self.inicio { 17.0 } else { 22.0 };
         d.simbolo("\u{E721}", area(c.x + 18.0, c.y, tam, campo), tam - 1.0, t.fraco);
         let q = area(c.x + 30.0 + tam, c.y + 6.0, c.w - 48.0 - tam, campo - 12.0);
-        if self.campo.vazio() { d.texto(if self.inicio { "Buscar apps, arquivos e ajustes" } else { "Busca" }, area(q.x + 3.0, q.y, q.w, q.h), tam, false, Lado::Esq, t.fraco); }
+        if self.campo.vazio() { d.texto(if self.inicio { tr("Buscar apps, arquivos e ajustes") } else { tr("Busca") }, area(q.x + 3.0, q.y, q.w, q.h), tam, false, Lado::Esq, t.fraco); }
         self.campo.pintar(d, &t, q, tam, true, self.aceso, false);
         b.push((area(c.x, c.y, c.w, campo), A::Campo, ""));
         if ve > 0.0 { d.linha(c.x + LADO, c.y + campo, c.w - 2.0 * LADO, tinta(if claro { 0x22000000 } else { 0x30FFFFFF })); }
@@ -494,7 +495,7 @@ impl Peca for Janela {
                 let f = area(r.x + 6.0, r.y + 5.0, 30.0, 30.0);
                 match &self.foto { Some(i) => icones::redondo(d, i, f, 15.0), None => { d.bola(f.x + 15.0, f.y + 15.0, 15.0, redondo); d.simbolo("\u{E77B}", f, 14.0, t.texto); } }
                 d.texto(&self.conta, area(r.x + 46.0, r.y, r.w - 50.0, r.h), 13.0, false, Lado::Esq, t.texto);
-                b.push((r, A::Conta, "Sua conta"));
+                b.push((r, A::Conta, tr("Sua conta")));
             }
             let mut x = c.x + c.w - 14.0;
             for n in self.q.lados.iter().rev() {
@@ -502,7 +503,7 @@ impl Peca for Janela {
                 let r = area(x, y + 12.0, 34.0, 34.0);
                 if self.b.sobre == Some(A::Lado(*n)) { d.bola(x + 17.0, y + 29.0, 17.0, t.sobre); }
                 d.simbolo(LADOS[*n].0, r, 15.3, t.texto);
-                b.push((r, A::Lado(*n), LADOS[*n].1));
+                b.push((r, A::Lado(*n), tr(LADOS[*n].1)));
                 x -= 4.0;
             }
         }

@@ -1,4 +1,5 @@
 //! O nosso Win+H: o que se fala vira texto na janela em uso. Quem entende a fala e o servico do Windows, o mesmo do ditado dele.
+use crate::idioma::tr;
 use super::{letreiro, tecla};
 use std::sync::Mutex;
 use std::sync::mpsc::{Sender, channel};
@@ -23,10 +24,10 @@ pub fn alternar() {
     drop(p);
     crate::casa::linha("bar", move || {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
-        dizer("Preparando o microfone…".into(), 0);
+        dizer(tr("Preparando o microfone…").into(), 0);
         let fim = (|| -> Result<()> {
             let (o, s) = ouvir(manda)?;
-            dizer("Ouvindo…".into(), 0);
+            dizer(tr("Ouvindo…").into(), 0);
             while let Ok(f) = r.recv() {
                 match f { Fala::Ouvi(t) => { let t = t.trim(); if !t.is_empty() { tecla::escrever(&format!("{t} ")); dizer(cauda(t), 0); } } Fala::Talvez(t) => dizer(cauda(&t), 0), Fala::Fim => break }
             }
@@ -41,7 +42,7 @@ pub fn alternar() {
     });
 }
 fn explicar(c: u32) -> &'static str {
-    match c { 0x80045509 => "Ligue a fala online em Privacidade, no Windows", 0x80070005 | 0x800455A0 => "O Windows não liberou o microfone", 0x80070490 | 0x80131505 | 0x800455BC => "Falta instalar a fala em português em Idioma e região", _ => "O ditado do Windows não respondeu" }
+    match c { 0x80045509 => tr("Ligue a fala online em Privacidade, no Windows"), 0x80070005 | 0x800455A0 => tr("O Windows não liberou o microfone"), 0x80070490 | 0x80131505 | 0x800455BC => tr("Falta instalar a fala em português em Idioma e região"), _ => tr("O ditado do Windows não respondeu") }
 }
 fn preparar() -> Result<SpeechRecognizer> {
     let o = Language::CreateLanguage(&HSTRING::from("pt-BR")).and_then(|l| SpeechRecognizer::Create(&l)).or_else(|_| SpeechRecognizer::new())?;

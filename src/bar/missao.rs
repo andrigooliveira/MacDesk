@@ -1,6 +1,7 @@
 //! Mission Control: todas as janelas abertas lado a lado, ao vivo, cada uma no seu monitor. Clique ou Enter escolhe; Esc ou o fundo volta.
 //! Sao duas janelas por monitor: atras, a area de trabalho escurecida e as miniaturas, que o proprio Windows desenha por cima de tudo
 //! o que houver ali; na frente, os nomes, o contorno e o mouse.
+use crate::idioma::tr;
 use super::icones::{self, Icone};
 use super::{CASA, ajustes, previas, programas};
 use crate::files::alheias::{self, classe, h};
@@ -224,7 +225,7 @@ impl Peca for Palco {
         // Quase nada, mas o bastante para o clique nao atravessar.
         d.cheio(area(0.0, 0.0, w, h), 0.0, tinta(0x01000000));
         let branco = tinta(0xFFFFFFFF);
-        if self.v.is_empty() { d.texto("Nenhuma janela aberta", area(0.0, 0.0, w, h), 17.0, false, Lado::Meio, tinta(0xCCFFFFFF)); }
+        if self.v.is_empty() { d.texto(tr("Nenhuma janela aberta"), area(0.0, 0.0, w, h), 17.0, false, Lado::Meio, tinta(0xCCFFFFFF)); }
         let mut botoes = vec![];
         for (i, c) in self.v.iter().enumerate() {
             let (a, sim) = (self.aqui(c.para), self.escolhido == Some(i));

@@ -1,4 +1,5 @@
 //! O nosso Win+ponto: emojis e simbolos, com busca em portugues. Escolher escreve onde a pessoa estava, sem passar pela area de transferencia.
+use crate::idioma::tr;
 use super::nomes::simples;
 use super::{CASA, ajustes, colar, tecla};
 use crate::files::campo::{Campo, Fez};
@@ -61,10 +62,10 @@ impl Emojis {
     fn nova(antes: isize, recentes: Vec<&'static str>) -> Emojis { let mut e = Emojis { antes, campo: Campo::default(), aceso: true, partes: vec![], v: vec![], qual: 0, rola: 0.0, resta: 0.0, b: Botoes::default(), recentes, saiu: false }; e.montar(); e }
     fn montar(&mut self) {
         (self.qual, self.rola) = (0, 0.0);
-        if !self.campo.texto().trim().is_empty() { self.v = procurar(&self.campo.texto()); self.partes = if self.v.is_empty() { vec![] } else { vec![("Encontrados".into(), self.v.len())] }; return; }
+        if !self.campo.texto().trim().is_empty() { self.v = procurar(&self.campo.texto()); self.partes = if self.v.is_empty() { vec![] } else { vec![(tr("Encontrados").into(), self.v.len())] }; return; }
         self.v = self.recentes.clone();
-        self.partes = if self.v.is_empty() { vec![] } else { vec![("Usados há pouco".into(), self.v.len())] };
-        for (t, p) in TODOS.iter() { self.partes.push((t.to_string(), p.len())); self.v.extend(p.iter().map(|u| u.o)); }
+        self.partes = if self.v.is_empty() { vec![] } else { vec![(tr("Usados há pouco").into(), self.v.len())] };
+        for (t, p) in TODOS.iter() { self.partes.push((tr(*t).to_string(), p.len())); self.v.extend(p.iter().map(|u| u.o)); }
     }
     /// Onde comeca cada parte, e a altura de tudo.
     fn altos(&self) -> (Vec<f32>, f32) { let mut y = 0.0; let v = self.partes.iter().map(|p| { let a = y; y += TITULO + p.1.div_ceil(COLUNAS) as f32 * PECA; a }).collect(); (v, y) }
@@ -106,7 +107,7 @@ impl Peca for Emojis {
         let q = area(c.x + MARGEM, c.y + 13.0, c.w - MARGEM * 2.0, 32.0);
         d.cheio(q, 9.0, t.sobre); d.contorno(q, 9.0, t.destaque, 1.5);
         d.simbolo("\u{E721}", area(q.x + 7.0, q.y, 22.0, q.h), 12.0, t.fraco);
-        if self.campo.vazio() { d.texto("Buscar emoji ou símbolo", area(q.x + 35.0, q.y, q.w - 42.0, q.h), 13.0, false, Lado::Esq, t.fraco); }
+        if self.campo.vazio() { d.texto(tr("Buscar emoji ou símbolo"), area(q.x + 35.0, q.y, q.w - 42.0, q.h), 13.0, false, Lado::Esq, t.fraco); }
         self.campo.pintar(d, &t, area(q.x + 34.0, q.y, q.w - 44.0, q.h), 13.0, true, self.aceso, false);
         b.push((q, A::Campo, ""));
         let dentro = area(c.x + MARGEM, c.y + TOPO, c.w - MARGEM * 2.0, c.h - TOPO - PE);
@@ -114,6 +115,8 @@ impl Peca for Emojis {
         self.resta = (total - dentro.h).max(0.0); self.rola = self.rola.clamp(0.0, self.resta);
         let em = self.b.sobre;
         let mut nela = vec![];
+        // Os nomes de cada um so existem em portugues: nas outras linguas, sem dica.
+        let em_portugues = tr("Usados há pouco") == "Usados há pouco";
         d.cortar(dentro, || { let mut i = 0; for ((titulo, n), y0) in self.partes.iter().zip(&altos) {
             let y = dentro.y + y0 - self.rola;
             if y + TITULO > dentro.y && y < dentro.y + dentro.h { d.texto(titulo, area(dentro.x + 4.0, y + 4.0, dentro.w, TITULO - 6.0), 11.5, true, Lado::Esq, t.fraco); }
@@ -124,13 +127,13 @@ impl Peca for Emojis {
                     if em == Some(A::Um(i)) { d.cheio(f, 9.0, t.aberto); }
                     if self.qual == i { d.contorno(f, 9.0, t.destaque, 1.8); }
                     d.emoji(self.v[i], q, 22.0, t.texto);
-                    nela.push((q, A::Um(i), nome(self.v[i])));
+                    nela.push((q, A::Um(i), if em_portugues { nome(self.v[i]) } else { "" }));
                 }
                 i += 1;
             }
         } });
         for (q, a, s) in nela { let (de, ate) = (q.y.max(dentro.y), (q.y + q.h).min(dentro.y + dentro.h)); if ate > de { b.push((area(q.x, de, q.w, ate - de), a, s)); } }
-        if self.v.is_empty() { d.texto("Nada com esse nome", area(dentro.x, dentro.y, dentro.w, 90.0), 13.0, false, Lado::Meio, t.fraco); }
+        if self.v.is_empty() { d.texto(tr("Nada com esse nome"), area(dentro.x, dentro.y, dentro.w, 90.0), 13.0, false, Lado::Meio, t.fraco); }
         // As partes, para ir direto.
         let y = c.y + c.h - PE;
         d.linha(c.x + 1.0, y, c.w - 2.0, t.sobre);
@@ -140,7 +143,7 @@ impl Peca for Emojis {
             let q = area(c.x + MARGEM + i as f32 * PECA, y + 5.0, PECA, PE - 10.0);
             if aba == Some(i) && vale { d.cheio(q.folga(-2.0), 8.0, t.aberto); } else if em == Some(A::Aba(i)) { d.cheio(q.folga(-2.0), 8.0, t.sobre); }
             d.emoji(s, q, 16.0, if vale { t.texto } else { t.trilho });
-            if vale { b.push((q, A::Aba(i), if i == 0 { "Usados há pouco" } else { TODOS[i - 1].0 })); }
+            if vale { b.push((q, A::Aba(i), if i == 0 { tr("Usados há pouco") } else { tr(TODOS[i - 1].0) })); }
         }
         self.b.v = b;
     }

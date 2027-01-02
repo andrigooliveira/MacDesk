@@ -1,4 +1,5 @@
 //! O conteudo de uma pasta da dock, em leque ou em grade. Fecha ao clicar fora, abrir algo ou apertar Esc.
+use crate::idioma::{tr, trf};
 use super::icones::{self, Icone};
 use super::{CASA, ajustes, desenhos, nomes, programas};
 use crate::janela::Fazer;
@@ -101,7 +102,7 @@ impl Pilha {
             let p = 1.0 - (1.0 - (passou / (190.0 + 18.0 * f)).min(1.0)).powi(3);
             let (cx, cy) = (self.origem() + curva * p, h - 12.0 - f * DEGRAU - IMG / 2.0 + (f * DEGRAU + 20.0) * (1.0 - p));
             let c = if let A::Coisa(q) = a { self.v.as_ref().and_then(|v| v.get(q)) } else { None };
-            let nome = c.map_or_else(|| if total > n { format!("Mais {} na pasta", total - n) } else { "Abrir pasta".into() }, |c| c.nome.clone());
+            let nome = c.map_or_else(|| if total > n { trf("Mais {0} na pasta", &[&(total - n).to_string()]) } else { tr("Abrir pasta").into() }, |c| c.nome.clone());
             let l = d.medida(&nome, 13.0, false).min(230.0).ceil() + 21.0;
             let rotulo = if self.vira { area(cx + IMG / 2.0 + 10.0, cy - 14.0, l, 28.0) } else { area(cx - IMG / 2.0 - 10.0 - l, cy - 14.0, l, 28.0) };
             let img = area(cx - IMG / 2.0, cy - IMG / 2.0, IMG, IMG);
@@ -122,14 +123,15 @@ impl Pilha {
         super::fundo(d, a, 14.0);
         let mut b = vec![];
         let mut x = a.x + 18.0;
-        if !self.trilha.is_empty() { let v = area(x - 6.0, a.y + 12.0, 26.0, 26.0); d.cheio(v, 13.0, if self.b.sobre == Some(A::Voltar) { t.aberto } else { t.sobre }); d.simbolo("\u{E76B}", v, 11.0, t.texto); b.push((v, A::Voltar, "Voltar")); x += 28.0; }
+        if !self.trilha.is_empty() { let v = area(x - 6.0, a.y + 12.0, 26.0, 26.0); d.cheio(v, 13.0, if self.b.sobre == Some(A::Voltar) { t.aberto } else { t.sobre }); d.simbolo("\u{E76B}", v, 11.0, t.texto); b.push((v, A::Voltar, tr("Voltar"))); x += 28.0; }
         d.texto(&if self.trilha.is_empty() { self.nome.clone() } else { crate::obra::nome(&self.caminho) }, area(x, a.y + 12.0, 320.0, 26.0), 14.0, true, Lado::Esq, t.texto);
-        let q = area(a.x + a.w - 112.0, a.y + 12.0, 98.0, 26.0);
-        peca::pilula(d, &t, q, "Abrir pasta", None, self.b.sobre == Some(A::Pasta), true);
+        let l = (d.medida(tr("Abrir pasta"), 13.0, false).ceil() + 24.0).max(98.0);
+        let q = area(a.x + a.w - 14.0 - l, a.y + 12.0, l, 26.0);
+        peca::pilula(d, &t, q, tr("Abrir pasta"), None, self.b.sobre == Some(A::Pasta), true);
         b.push((q, A::Pasta, ""));
         let corpo = area(a.x + 12.0, a.y + 48.0, COLUNAS as f32 * PECA, self.corpo());
         match self.v.as_ref().filter(|v| !v.is_empty()) {
-            None => d.texto(if self.v.is_none() { "Não deu para ler esta pasta" } else { "Pasta vazia" }, corpo, 13.0, false, Lado::Meio, t.fraco),
+            None => d.texto(if self.v.is_none() { tr("Não deu para ler esta pasta") } else { tr("Pasta vazia") }, corpo, 13.0, false, Lado::Meio, t.fraco),
             Some(v) => {
                 d.cortar(corpo, || for (i, c) in v.iter().take(GRADE).enumerate() {
                     let q = area(corpo.x + (i % COLUNAS) as f32 * PECA, corpo.y + (i / COLUNAS) as f32 * LINHA - self.rola, PECA, LINHA);
@@ -139,7 +141,7 @@ impl Pilha {
                     for (n, l) in d.quebrar(&c.nome, PECA - 10.0, 11.5).iter().take(2).enumerate() { d.texto(l, area(q.x + 5.0, q.y + 58.0 + n as f32 * 15.0, PECA - 10.0, 15.0), 11.5, false, Lado::Meio, t.texto); }
                     b.push((area(q.x, q.y.max(corpo.y), q.w, (q.y + q.h).min(corpo.y + corpo.h) - q.y.max(corpo.y)), A::Coisa(i), ""));
                 });
-                if v.len() > GRADE { d.texto(&format!("Mais {} na pasta", v.len() - GRADE), area(corpo.x, corpo.y + corpo.h, corpo.w, 24.0), 11.5, false, Lado::Meio, t.fraco); }
+                if v.len() > GRADE { d.texto(&trf("Mais {0} na pasta", &[&(v.len() - GRADE).to_string()]), area(corpo.x, corpo.y + corpo.h, corpo.w, 24.0), 11.5, false, Lado::Meio, t.fraco); }
                 let alto = self.mostradas().div_ceil(COLUNAS) as f32 * LINHA;
                 if alto > corpo.h { let q = corpo.h / alto; d.cheio(area(a.x + a.w - 8.0, corpo.y + self.rola * q, 4.0, corpo.h * q), 2.0, t.trilho); }
             }
@@ -185,7 +187,7 @@ impl Peca for Pilha {
             E::Saiu => if self.b.sair() { j.redesenhar(); },
             E::Desce(x, y, _) => if self.b.descer(x, y).is_none() { fechar(); },
             E::Sobe(x, y) => if let Some(a) = self.b.subir(x, y) { self.fazer(a, j); j.redesenhar(); },
-            E::Direito(x, y) => if let Some(A::Coisa(i)) = self.b.em(x, y) { peca::adiar(move || { if let Some(0) = menu(vec![item(desenhos::de("open"), "Abrir", false, Fazer::Escolha(0)), risco(), item(desenhos::de("folder"), "Abrir a pasta", false, Fazer::Escolha(1))]).inspect(|n| if *n == 1 { VOLTA.set(Some(A::Pasta)); j.avisar(FAZER); }) { VOLTA.set(Some(A::Coisa(i))); j.avisar(FAZER); } }); },
+            E::Direito(x, y) => if let Some(A::Coisa(i)) = self.b.em(x, y) { peca::adiar(move || { if let Some(0) = menu(vec![item(desenhos::de("open"), tr("Abrir"), false, Fazer::Escolha(0)), risco(), item(desenhos::de("folder"), tr("Abrir a pasta"), false, Fazer::Escolha(1))]).inspect(|n| if *n == 1 { VOLTA.set(Some(A::Pasta)); j.avisar(FAZER); }) { VOLTA.set(Some(A::Coisa(i))); j.avisar(FAZER); } }); },
             E::Tempo(FAZER) => if let Some(a) = VOLTA.take() { self.fazer(a, j); },
             E::Roda(n, ..) => if self.leque.is_none() { let alto = self.mostradas().div_ceil(COLUNAS) as f32 * LINHA; self.rola = (self.rola - n * LINHA * 0.75).clamp(0.0, (alto - self.corpo()).max(0.0)); j.redesenhar(); },
             E::Tecla(VK_ESCAPE) | E::Foco(false) => { if let Some((_, a)) = ABERTA.take() { a.fechar(); } else { j.fechar(); } }

@@ -1,5 +1,6 @@
 //! Os avisos que aparecem no canto da tela quando chegam, enquanto o Explorer esta fechado: os do Windows e os baloes antigos da bandeja.
 //! Ele e quem os mostraria; sem ele, chegam a central em silencio. Com ele aberto, nada disto trabalha.
+use crate::idioma::{tr, trf};
 use super::avisos::{self, Aviso};
 use super::bandeja::{self, Sinal};
 use super::icones::{self, Icone};
@@ -94,7 +95,7 @@ pub fn ocupada() -> bool { crate::snap::tomada::monitores().iter().any(|m| progr
 pub fn atualizacao(versao: &str) {
     soar("");
     let icone = std::env::current_exe().ok().and_then(|e| icones::ler(&e.display().to_string(), "MacDesk", 64));
-    mostrar(Faixa { nome: "MacDesk".into(), titulo: "Atualização disponível".into(), corpo: format!("A versão {versao} está pronta para instalar."), icone, simbolo: "\u{E896}", de: De::Versao });
+    mostrar(Faixa { nome: "MacDesk".into(), titulo: tr("Atualização disponível").into(), corpo: trf("A versão {0} está pronta para instalar.", &[versao]), icone, simbolo: "\u{E896}", de: De::Versao });
 }
 
 // ---- Na tela ----

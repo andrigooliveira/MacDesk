@@ -1,4 +1,5 @@
 //! O Alt+F4 na area de trabalho: desligar, reiniciar, repouso, sair da conta ou bloquear, no meio da tela.
+use crate::idioma::tr;
 use super::{CASA, ajustes, colar, desenhos, dock, emojis, iniciar, painel, topo};
 use crate::snap::peca::{self, Botoes, E, HALO, Jan, Molde, Peca};
 use crate::tela::*;
@@ -54,7 +55,7 @@ impl Peca for Sair {
             let q = area(c.x + MARGEM + i as f32 * (UM + VAO), c.y + TOPO, UM, ALTA);
             if i == self.qual { d.cheio(q, 14.0, t.aberto); } else if self.b.sobre == Some(i) { d.cheio(q, 14.0, t.sobre); }
             d.colorido(desenhos::de(s), area(q.x + (UM - 38.0) / 2.0, q.y + 18.0, 38.0, 38.0));
-            d.texto(n, area(q.x, q.y + 68.0, UM, 20.0), 13.0, i == self.qual, Lado::Meio, t.texto);
+            d.texto(tr(n), area(q.x, q.y + 68.0, UM, 20.0), 13.0, i == self.qual, Lado::Meio, t.texto);
             self.b.v.push((q, i, ""));
         }
     }
