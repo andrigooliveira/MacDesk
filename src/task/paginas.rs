@@ -411,10 +411,10 @@ impl Estado {
         if tempo {
             let s = PONTOS as u32 * self.aj.ritmo / 1000;
             if s > 0 { l.texto(&if s >= 120 { trf("{0} minutos", &[&(s / 60).to_string()]) } else { trf("{0} segundos", &[&s.to_string()]) }, area(q.x + 2.0, q.y + q.h, 120.0, 16.0), 11.0, false, Lado::Esq, t.fraco); }
-            l.texto(tr("agora"), area(q.x + q.w - 82.0, q.y + q.h, 80.0, 16.0), 11.0, false, Lado::Dir, t.fraco);
+            l.texto(tr("agora§gráfico"), area(q.x + q.w - 82.0, q.y + q.h, 80.0, 16.0), 11.0, false, Lado::Dir, t.fraco);
         }
         if g.series.len() == 2 {
-            let nomes = if g.titulo.starts_with("Leitura") { ["Leitura", "Gravação"] } else { ["Recebendo", "Enviando"] };
+            let nomes = if g.titulo.starts_with("Leitura") { ["Leitura", "Gravação§disco"] } else { ["Recebendo", "Enviando"] };
             let mut x = a.x + 10.0;
             for (i, n) in nomes.map(tr).iter().enumerate() { l.bola(x + 4.0, q.y + 14.0, 4.0, clarear(cor, i)); l.texto(n, area(x + 13.0, q.y + 5.0, 90.0, 18.0), 11.0, false, Lado::Esq, t.fraco); x += 26.0 + l.medida(n, 11.0, false); }
         }

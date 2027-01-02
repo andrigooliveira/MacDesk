@@ -178,7 +178,7 @@ fn fatos_mem() -> (String, Vec<(&'static str, String)>) {
         }
         if vel > 0 { v.push(("Velocidade", format!("{} MT/s", num(vel as f64, 0)))); }
         if total > 0 { v.push(("Slots usados", trf("{0} de {1}", &[&usados.to_string(), &total.to_string()]))); }
-        if !forma.is_empty() { v.push(("Formato", forma.into())); }
+        if !forma.is_empty() { v.push(("Formato§peça", forma.into())); }
         let (mut kb, mut m) = (0, MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() });
         if GetPhysicallyInstalledSystemMemory(&mut kb).is_ok() && GlobalMemoryStatusEx(&mut m).is_ok() {
             v.push(("Reservada p/ hardware", format!("{} MB", num((kb * 1024).saturating_sub(m.ullTotalPhys) as f64 / 1048576.0, 0))));
@@ -321,7 +321,7 @@ impl Medidor {
             let topo = escala(d.le.iter().chain(&d.grava));
             v.push(Recurso { id: format!("disco{}", d.n), nome: if d.letras.is_empty() { trf("Disco {0}", &[&d.n.to_string()]) } else { trf("Disco {0} ({1})", &[&d.n.to_string(), &d.letras]) }, modelo: d.modelo.clone(), resumo: format!("{}%", num(ocupado as f64, 0)), cor: 0xFF30D158,
                 graficos: vec![Grafico { titulo: "Tempo ativo", topo: "100%".into(), max: 100.0, series: vec![d.uso.clone()] }, Grafico { titulo: "Leitura e gravação", topo: format!("{} MB/s", num(topo as f64, if topo < 1.0 { 1 } else { 0 })), max: topo, series: vec![d.le.clone(), d.grava.clone()] }], nucleos: vec![],
-                dados: vec![("Tempo ativo", format!("{}%", num(ocupado as f64, 0))), ("Resposta média", format!("{} ms", num(resposta, 1))), ("Leitura", por_segundo(le)), ("Gravação", por_segundo(grava))], fixos: d.fixos.clone() });
+                dados: vec![("Tempo ativo", format!("{}%", num(ocupado as f64, 0))), ("Resposta média", format!("{} ms", num(resposta, 1))), ("Leitura", por_segundo(le)), ("Gravação§disco", por_segundo(grava))], fixos: d.fixos.clone() });
             true
         });
     }

@@ -21,8 +21,12 @@ fn linha(l: &'static str) -> Option<(&'static str, [&'static str; 6])> {
     let v: Vec<_> = c.collect();
     Some((k, v.try_into().ok()?))
 }
-/// O texto na lingua de agora. Sem traducao, em portugues.
-pub fn tr(t: &'static str) -> &'static str { match AGORA.load(SeqCst) { 0 => t, n => tabela().get(t).map(|v| v[n - 1]).filter(|v| !v.is_empty()).unwrap_or(t) } }
+/// O texto na lingua de agora. Sem traducao, em portugues. Uma palavra de dois sentidos leva o sentido depois de "§", que nao aparece.
+pub fn tr(t: &'static str) -> &'static str {
+    let n = AGORA.load(SeqCst);
+    if n > 0 && let Some(v) = tabela().get(t).map(|v| v[n - 1]).filter(|v| !v.is_empty()) { return v; }
+    t.split('§').next().unwrap_or(t)
+}
 /// O mesmo, com {0}, {1}… trocados pelos valores.
 pub fn trf(t: &'static str, v: &[&str]) -> String { preencher(tr(t), v) }
 /// De uma vez so: um valor com "{1}" dentro, como um nome de arquivo, fica como esta.
@@ -56,6 +60,7 @@ pub fn escolher(n: Option<usize>) {
 mod testes {
     use super::*;
     #[test] fn valores_no_lugar() { assert_eq!(preencher("{1} de {0} {x}", &["a{1}", "b"]), "b de a{1} {x}"); assert_eq!(preencher("{5} {", &[]), "{5} {"); }
+    #[test] fn sentido_nao_aparece() { assert_eq!([tr("Gravação§disco"), tr("Gravação")], ["Gravação", "Gravação"]); }
     #[test] fn lingua_do_windows() { assert_eq!([0x0416, 0x0409, 0x0C0A, 0x0804, 0x0411, 0x0419, 0x0407].map(do_windows), [0, 1, 2, 4, 5, 6, 1]); }
     #[test] fn tabelas_inteiras() { for l in TABELAS.iter().flat_map(|t| t.lines()).filter(|l| !l.is_empty() && !l.starts_with('#')) { assert!(linha(l).is_some_and(|(_, v)| v.iter().all(|v| !v.is_empty())), "{l}"); } }
 }

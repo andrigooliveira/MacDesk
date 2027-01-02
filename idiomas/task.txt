@@ -174,12 +174,12 @@ Pool paginável | Paged pool | Bloque paginado | Pool paginé | 分页缓冲池 
 Pool não paginável | Non-paged pool | Bloque no paginado | Pool non paginé | 非分页缓冲池 | 非ページ プール | Невыгруж. пул
 Slots usados | Slots used | Ranuras usadas | Emplacements utilisés | 已用插槽 | スロット使用数 | Занято слотов
 {0} de {1} | {0} of {1} | {0} de {1} | {0} sur {1} | {0}/{1} | {0}/{1} | {0} из {1}
-Formato | Form factor | Formato | Format | 外形规格 | フォーム ファクター | Форм-фактор
+Formato§peça | Form factor | Formato | Format | 外形规格 | フォーム ファクター | Форм-фактор
 Reservada p/ hardware | Hardware reserved | Reserv. hardware | Réservée au matériel | 为硬件保留 | ハードウェア予約済み | Для оборудования
 Tempo ativo | Active time | Tiempo de actividad | Temps d'activité | 活动时间 | アクティブな時間 | Активное время
 Leitura e gravação | Read and write | Lectura y escritura | Lecture et écriture | 读取和写入 | 読み取りと書き込み | Чтение и запись
 Leitura | Read | Lectura | Lecture | 读取 | 読み取り | Чтение
-Gravação | Write | Escritura | Écriture | 写入 | 書き込み | Запись
+Gravação§disco | Write | Escritura | Écriture | 写入 | 書き込み | Запись
 Resposta média | Avg. response | Respuesta media | Réponse moyenne | 平均响应 | 平均応答時間 | Средний отклик
 Tipo | Type | Tipo | Type | 类型 | 種類 | Тип
 Capacidade | Capacity | Capacidad | Capacité | 容量 | 容量 | Ёмкость
@@ -202,7 +202,7 @@ Temperatura | Temperature | Temperatura | Température | 温度 | 温度 | Те�
 Versão do driver | Driver version | Versión del driver | Version du pilote | 驱动程序版本 | ドライバーのバージョン | Версия драйвера
 {0} minutos | {0} minutes | {0} minutos | {0} minutes | {0} 分钟 | {0} 分 | {0} мин
 {0} segundos | {0} seconds | {0} segundos | {0} secondes | {0} 秒 | {0} 秒 | {0} с
-agora | now | ahora | maintenant | 现在 | 現在 | сейчас
+agora§gráfico | now | ahora | maintenant | 现在 | 現在 | сейчас
 
 # MacTask: ajustes
 Geral | General | General | Général | 通用 | 一般 | Общие
