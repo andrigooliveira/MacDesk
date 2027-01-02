@@ -1,4 +1,5 @@
 //! O desenho de cada pagina e as linhas das listas.
+use crate::idioma::{tr, trf};
 use crate::task::comum::*;
 use crate::task::desempenho::*;
 use crate::task::janela::*;
@@ -19,11 +20,11 @@ const AZULEJOS: [(&str, (u32, u32)); 7] = [("\u{ECAA}", (0xFF4FD8EB, 0xFF0079B8)
 pub struct Coluna { pub nome: &'static str, pub largura: f32, pub numero: bool, cabe: f32 }
 const fn col(nome: &'static str, largura: f32, numero: bool, cabe: f32) -> Coluna { Coluna { nome, largura, numero, cabe } }
 static COLUNAS: [&[Coluna]; 7] = [
-    &[col("Nome", 0.0, false, 0.0), col("Status", 104.0, false, 800.0), col("CPU", 70.0, true, 0.0), col("Memória", 94.0, true, 0.0), col("Disco", 86.0, true, 0.0), col("Rede", 86.0, true, 0.0), col("GPU", 70.0, true, 0.0), col("VRAM", 94.0, true, 0.0)],
+    &[col("Nome", 0.0, false, 0.0), col("Status", 116.0, false, 800.0), col("CPU", 70.0, true, 0.0), col("Memória", 94.0, true, 0.0), col("Disco", 86.0, true, 0.0), col("Rede", 86.0, true, 0.0), col("GPU", 70.0, true, 0.0), col("VRAM", 94.0, true, 0.0)],
     &[],
     &[col("Nome", 0.0, false, 0.0), col("Editor", 210.0, false, 0.0), col("Origem", 130.0, false, 0.0), col("Abre com o Windows", 150.0, true, 0.0)],
-    &[col("Usuário", 0.0, false, 0.0), col("Status", 104.0, false, 800.0), col("CPU", 70.0, true, 0.0), col("Memória", 94.0, true, 0.0), col("Disco", 86.0, true, 0.0), col("Rede", 86.0, true, 0.0), col("GPU", 70.0, true, 0.0), col("VRAM", 94.0, true, 0.0)],
-    &[col("Nome", 0.0, false, 0.0), col("PID", 62.0, true, 0.0), col("Status", 92.0, false, 0.0), col("Usuário", 92.0, false, 0.0), col("CPU", 58.0, true, 0.0), col("Memória", 92.0, true, 0.0), col("Threads", 66.0, true, 780.0), col("Identif.", 66.0, true, 780.0), col("Tempo CPU", 92.0, true, 860.0), col("Arq.", 50.0, false, 860.0), col("Descrição", 220.0, false, 1060.0)],
+    &[col("Usuário", 0.0, false, 0.0), col("Status", 116.0, false, 800.0), col("CPU", 70.0, true, 0.0), col("Memória", 94.0, true, 0.0), col("Disco", 86.0, true, 0.0), col("Rede", 86.0, true, 0.0), col("GPU", 70.0, true, 0.0), col("VRAM", 94.0, true, 0.0)],
+    &[col("Nome", 0.0, false, 0.0), col("PID", 62.0, true, 0.0), col("Status", 110.0, false, 0.0), col("Usuário", 92.0, false, 0.0), col("CPU", 58.0, true, 0.0), col("Memória", 92.0, true, 0.0), col("Threads", 72.0, true, 780.0), col("Identif.", 74.0, true, 780.0), col("Tempo CPU", 92.0, true, 860.0), col("Arq.", 50.0, false, 860.0), col("Descrição", 220.0, false, 1060.0)],
     &[col("Descrição", 0.0, false, 0.0), col("Nome", 190.0, false, 0.0), col("PID", 70.0, true, 0.0), col("Status", 110.0, false, 0.0), col("Grupo", 170.0, false, 760.0)],
     &[],
 ];
@@ -39,7 +40,9 @@ impl Soma {
     }
     fn ordem(&self, c: usize) -> f64 { match c { 2 => self.cpu as f64, 3 => self.mem as f64, 4 => self.disco, 5 => self.rede, 6 => self.gpu as f64, _ => self.vram as f64 } }
 }
-fn status(p: &Proc) -> &'static str { if p.travado { "Não responde" } else if p.suspenso { "Suspenso" } else if p.eficiente { "Eficiência" } else { "" } }
+/// Ligar um servico. A marca vazia separa esta chave da do menu Iniciar da barra, que em outras linguas e outra palavra.
+pub fn iniciar() -> String { trf("Iniciar{0}", &[""]) }
+fn status(p: &Proc) -> &'static str { if p.travado { tr("Não responde") } else if p.suspenso { tr("Suspenso") } else if p.eficiente { tr("Eficiência") } else { "" } }
 
 /// Uma linha e as filhas dela andam juntas na ordenacao.
 struct Bloco { texto: String, valor: f64, desempate: String, linhas: Vec<Linha> }
@@ -50,7 +53,7 @@ fn ordenar(v: &mut [Bloco], desce: bool) {
 impl Estado {
     pub fn colunas(&self) -> &'static [Coluna] { COLUNAS[self.pagina] }
     /// Sem administrador o Windows so conta leitura e escrita de todo tipo, nao so as do disco.
-    fn nome_coluna(&self, i: usize) -> &'static str { let n = self.colunas()[i].nome; if n == "Disco" && !self.admin { "E/S" } else { n } }
+    fn nome_coluna(&self, i: usize) -> &'static str { let n = self.colunas()[i].nome; tr(if n == "Disco" && !self.admin { "E/S" } else { n }) }
     pub fn tem_busca(&self) -> bool { !self.colunas().is_empty() }
     pub fn altura_linha(&self) -> f32 { if [DETALHES, SERVICOS].contains(&self.pagina) { 28.0 } else { 32.0 } }
 
@@ -74,23 +77,23 @@ impl Estado {
                     let Some(raiz) = ps.iter().find(|p| p.pid == *g) else { continue };
                     let s = Soma::de(ps.iter().copied());
                     let aberta = (ps.len() > 1).then(|| self.abertos.contains(g));
-                    let st = if ps.iter().any(|p| p.travado) { "Não responde" } else if ps.iter().all(|p| p.suspenso) { "Suspenso" } else if raiz.eficiente { "Eficiência" } else { "" };
+                    let st = if ps.iter().any(|p| p.travado) { tr("Não responde") } else if ps.iter().all(|p| p.suspenso) { tr("Suspenso") } else if raiz.eficiente { tr("Eficiência") } else { "" };
                     let mut cel = vec![txt(&if ps.len() > 1 { format!("{} ({})", raiz.descricao, ps.len()) } else { raiz.descricao.clone() }), txt(st)];
                     cel.extend(s.celulas());
-                    let mut linhas = vec![Linha { quem: Quem::Grupo(*g), nivel: 0, aberta, icone: raiz.icone.clone(), celulas: cel, chave: None, fraca: st == "Suspenso" }];
+                    let mut linhas = vec![Linha { quem: Quem::Grupo(*g), nivel: 0, aberta, icone: raiz.icone.clone(), celulas: cel, chave: None, fraca: st == tr("Suspenso") }];
                     if aberta == Some(true) { let mut fs: Vec<Bloco> = ps.iter().map(|p| bloco_de(p, 1)).collect(); ordenar(&mut fs, desce); linhas.extend(fs.into_iter().flat_map(|b| b.linhas)); }
                     tipos[if self.aj.agrupar { raiz.tipo as usize } else { 0 }].push(Bloco { texto: if c == 0 { raiz.descricao.to_lowercase() } else if c == 1 { st.into() } else { String::new() }, valor: if c < 2 { 0.0 } else { s.ordem(c) }, desempate: format!("{}{:010}", raiz.descricao.to_lowercase(), g), linhas });
                 }
                 for (mut b, nome) in tipos.into_iter().zip(["Aplicativos", "Em segundo plano", "Windows"]) {
                     if b.is_empty() { continue; }
                     ordenar(&mut b, desce);
-                    if self.aj.agrupar { self.linhas.push(Linha { quem: Quem::Titulo(nome), nivel: 0, aberta: None, icone: None, celulas: vec![txt(&format!("{nome} ({})", b.len()))], chave: None, fraca: false }); }
+                    if self.aj.agrupar { self.linhas.push(Linha { quem: Quem::Titulo(nome), nivel: 0, aberta: None, icone: None, celulas: vec![txt(&format!("{} ({})", tr(nome), b.len()))], chave: None, fraca: false }); }
                     self.linhas.extend(b.into_iter().flat_map(|b| b.linhas));
                 }
             }
             INICIO => {
-                let mut v: Vec<Bloco> = f.inicio.iter().flat_map(|v| v.iter()).filter(|i| acha(&[&i.nome, &i.empresa])).map(|i| Bloco { texto: match c { 0 => i.nome.to_lowercase(), 1 => i.empresa.to_lowercase(), 2 => i.origem.into(), _ => String::new() }, valor: if c == 3 { i.ligado as u8 as f64 } else { 0.0 }, desempate: i.nome.to_lowercase(),
-                    linhas: vec![Linha { quem: Quem::Inicio(i.chave.clone()), nivel: 0, aberta: None, icone: i.icone.clone(), celulas: vec![txt(&i.nome), txt(&i.empresa), txt(i.origem), txt("")], chave: Some(i.ligado), fraca: false }] }).collect();
+                let mut v: Vec<Bloco> = f.inicio.iter().flat_map(|v| v.iter()).filter(|i| acha(&[&i.nome, &i.empresa])).map(|i| Bloco { texto: match c { 0 => i.nome.to_lowercase(), 1 => i.empresa.to_lowercase(), 2 => tr(i.origem).into(), _ => String::new() }, valor: if c == 3 { i.ligado as u8 as f64 } else { 0.0 }, desempate: i.nome.to_lowercase(),
+                    linhas: vec![Linha { quem: Quem::Inicio(i.chave.clone()), nivel: 0, aberta: None, icone: i.icone.clone(), celulas: vec![txt(&i.nome), txt(&i.empresa), txt(tr(i.origem)), txt("")], chave: Some(i.ligado), fraca: false }] }).collect();
                 ordenar(&mut v, desce);
                 self.linhas = v.into_iter().flat_map(|b| b.linhas).collect();
             }
@@ -99,7 +102,7 @@ impl Estado {
                     let ps: Vec<&Proc> = f.procs.iter().filter(|p| p.sessao == s.id && p.pid != 0).collect();
                     let soma = Soma::de(ps.iter().copied());
                     let aberta = self.abertos.contains(&sessao(s.id));
-                    let mut cel = vec![txt(&format!("{} ({})", s.nome, ps.len())), txt(if s.ativa { "" } else { "Desconectado" })];
+                    let mut cel = vec![txt(&format!("{} ({})", s.nome, ps.len())), txt(if s.ativa { "" } else { tr("Desconectado") })];
                     cel.extend(soma.celulas());
                     let mut linhas = vec![Linha { quem: Quem::Sessao(s.id), nivel: 0, aberta: Some(aberta), icone: None, celulas: cel, chave: None, fraca: !s.ativa }];
                     if aberta { let mut fs: Vec<Bloco> = ps.iter().map(|p| bloco_de(p, 1)).collect(); ordenar(&mut fs, desce); linhas.extend(fs.into_iter().flat_map(|b| b.linhas)); }
@@ -110,7 +113,7 @@ impl Estado {
             }
             DETALHES => {
                 let mut v: Vec<Bloco> = f.procs.iter().filter(|p| acha(&[&p.nome, &p.descricao, &p.pid.to_string(), &p.usuario])).map(|p| {
-                    let st = if p.travado { "Não responde" } else if p.suspenso { "Suspenso" } else { "Em execução" };
+                    let st = if p.travado { tr("Não responde") } else if p.suspenso { tr("Suspenso") } else { tr("Em execução") };
                     let seg = (p.tempo / 10_000_000) as u64;
                     let nums = [0.0, p.pid as f64, 0.0, 0.0, p.cpu as f64, p.mem as f64, p.threads as f64, p.handles as f64, p.tempo as f64, 0.0, 0.0];
                     let cel = vec![txt(&p.nome), txt(&p.pid.to_string()), txt(st), txt(&p.usuario), txt(&num(p.cpu as f64, 1)), txt(&mb(p.mem)), txt(&p.threads.to_string()), txt(&num(p.handles as f64, 0)), txt(&format!("{}:{:02}:{:02}", seg / 3600, seg / 60 % 60, seg % 60)), txt(p.arq), txt(&p.descricao)];
@@ -146,7 +149,8 @@ impl Estado {
         let (l, t) = (self.tela.clone(), self.tema);
         self.lateral(&l, &t);
         let a = area(LATERAL, 0.0, self.larg - LATERAL, self.alt);
-        l.texto(PAGINAS[self.pagina], area(a.x + 20.0, 0.0, 180.0, FAIXA), 20.0, true, Lado::Esq, t.texto);
+        let nome = tr(PAGINAS[self.pagina]);
+        l.texto(nome, area(a.x + 20.0, 0.0, (l.medida(nome, 20.0, true).ceil() + 4.0).max(180.0), FAIXA), 20.0, true, Lado::Esq, t.texto);
         self.ferramentas(&l, &t);
         let corpo = area(a.x, FAIXA, a.w, a.h - FAIXA);
         match self.pagina { DESEMPENHO => self.desempenho(&l, &t, corpo), _ => self.tabela(&l, &t, corpo) }
@@ -176,14 +180,14 @@ impl Estado {
             let s = self.alvo(r, Acao::Pagina(i));
             if self.pagina == i { l.cheio(r, 8.0, t.aberto); } else if s { l.cheio(r, 8.0, t.sobre); }
             l.azulejo(area(r.x + 9.0, y + 7.0, 20.0, 20.0), AZULEJOS[i].1, AZULEJOS[i].0);
-            l.texto(PAGINAS[i], area(r.x + 39.0, y, r.w - 44.0, 34.0), 13.0, self.pagina == i, Lado::Esq, t.texto);
+            l.texto(tr(PAGINAS[i]), area(r.x + 39.0, y, r.w - 44.0, 34.0), 13.0, self.pagina == i, Lado::Esq, t.texto);
         }
         if !self.admin {
             let r = area(10.0, self.alt - 82.0, LATERAL - 20.0, 34.0);
             self.botoes.push(Cmd::Admin);
             if self.alvo(r, Acao::Botao(0)) { l.cheio(r, 8.0, t.sobre); }
             l.simbolo("\u{EA18}", area(r.x + 9.0, r.y + 7.0, 20.0, 20.0), 15.0, t.fraco);
-            l.texto("Abrir como admin", area(r.x + 39.0, r.y, r.w - 44.0, 34.0), 13.0, false, Lado::Esq, t.fraco);
+            l.texto(tr("Abrir como admin"), area(r.x + 39.0, r.y, r.w - 44.0, 34.0), 13.0, false, Lado::Esq, t.fraco);
         }
     }
 
@@ -200,7 +204,7 @@ impl Estado {
     fn ferramentas(&mut self, l: &Tela, t: &Tema) {
         if self.pagina == DESEMPENHO {
             let mut x = self.larg - 138.0 - 14.0;
-            for (n, c) in [("Liberar VRAM", Cmd::VerVram), ("Liberar RAM", Cmd::LiberarRam)] { let w = l.medida(n, 12.5, true) + 28.0; x -= w + 8.0; self.botao(l, t, area(x + 8.0, 11.0, w, 30.0), n, Some(c), false); }
+            for (n, c) in [(tr("Liberar VRAM"), Cmd::VerVram), (tr("Liberar RAM"), Cmd::LiberarRam)] { let w = l.medida(n, 12.5, true) + 28.0; x -= w + 8.0; self.botao(l, t, area(x + 8.0, 11.0, w, 30.0), n, Some(c), false); }
         }
         if !self.tem_busca() { return; }
         let mut x = self.larg - 138.0 - 14.0;
@@ -217,7 +221,7 @@ impl Estado {
             if campo.texto() != self.busca { campo.por(&self.busca); }
             campo.arrumar(dentro, false, |s| l.medida(s, 13.0, false))
         };
-        if self.busca.is_empty() { l.texto("Buscar", dentro, 13.0, false, Lado::Esq, t.fraco); }
+        if self.busca.is_empty() { l.texto(tr("Buscar"), dentro, 13.0, false, Lado::Esq, t.fraco); }
         else {
             l.recorte(dentro, || {
                 if let Some((i, f)) = c.sel.filter(|_| self.na_busca) { l.cheio(area(i, r.y + 6.0, f - i, 18.0), 3.0, Tinta { a: 0.45, ..t.destaque }); }
@@ -230,16 +234,17 @@ impl Estado {
         if self.na_busca { l.cheio(area(c.cursor.round() - if self.busca.is_empty() { 2.0 } else { 0.0 }, r.y + 7.0, 1.0, 16.0), 0.0, t.texto); }
 
         let q = self.escolhido().cloned();
+        let iniciar = iniciar();
         let v: Vec<(&str, Option<Cmd>, bool)> = match self.pagina {
             PROCESSOS | DETALHES | USUARIOS => {
                 let explorer = q.as_ref().and_then(|q| self.principal(q)).is_some_and(|p| p.nome.eq_ignore_ascii_case("explorer.exe"));
-                vec![(if explorer { "Reiniciar" } else { "Encerrar tarefa" }, q.filter(|q| self.principal(q).is_some_and(|p| p.pid > 4)).map(Cmd::Encerrar), true), ("Nova tarefa", Some(Cmd::NovaTarefa), false)]
+                vec![(if explorer { tr("Reiniciar") } else { tr("Encerrar tarefa") }, q.filter(|q| self.principal(q).is_some_and(|p| p.pid > 4)).map(Cmd::Encerrar), true), (tr("Nova tarefa"), Some(Cmd::NovaTarefa), false)]
             }
-            INICIO => { let l = self.linhas.iter().find(|l| Some(&l.quem) == q.as_ref()).and_then(|l| l.chave); vec![(if l == Some(true) { "Desativar" } else { "Ativar" }, match (q, l) { (Some(Quem::Inicio(c)), Some(l)) => Some(Cmd::Inicio(c, !l)), _ => None }, true)] }
+            INICIO => { let l = self.linhas.iter().find(|l| Some(&l.quem) == q.as_ref()).and_then(|l| l.chave); vec![(if l == Some(true) { tr("Desativar") } else { tr("Ativar") }, match (q, l) { (Some(Quem::Inicio(c)), Some(l)) => Some(Cmd::Inicio(c, !l)), _ => None }, true)] }
             SERVICOS => {
                 let s = match &q { Some(Quem::Servico(n)) => self.foto.as_ref().and_then(|f| f.servicos.as_ref()).and_then(|v| v.iter().find(|s| s.nome == *n)).map(|s| (s.nome.clone(), s.estado)), _ => None };
                 use crate::task::servicos::Ordem::*;
-                vec![(if matches!(s, Some((_, 4))) { "Parar" } else { "Iniciar" }, s.clone().and_then(|(n, e)| match e { 4 => Some(Cmd::Servico(n, Parar)), 1 => Some(Cmd::Servico(n, Iniciar)), _ => None }), true), ("Reiniciar", s.filter(|s| s.1 == 4).map(|s| Cmd::Servico(s.0, Reiniciar)), false)]
+                vec![(if matches!(s, Some((_, 4))) { tr("Parar") } else { iniciar.as_str() }, s.clone().and_then(|(n, e)| match e { 4 => Some(Cmd::Servico(n, Parar)), 1 => Some(Cmd::Servico(n, Iniciar)), _ => None }), true), (tr("Reiniciar"), s.filter(|s| s.1 == 4).map(|s| Cmd::Servico(s.0, Reiniciar)), false)]
             }
             _ => vec![],
         };
@@ -312,7 +317,7 @@ impl Estado {
                         }
                         l.texto(&c.texto, area(x0, y, x + w - x0 - 8.0, alto), 13.0, false, Lado::Esq, tinta_texto);
                     } else {
-                        let cor = if c.texto == "Não responde" { t.alerta } else if cols[k].numero && larga && c.calor > 0.02 { t.texto } else { t.fraco };
+                        let cor = if c.texto == tr("Não responde") { t.alerta } else if cols[k].numero && larga && c.calor > 0.02 { t.texto } else { t.fraco };
                         l.texto(&c.texto, area(x + 10.0, y, w - 20.0, alto), 12.5, false, if cols[k].numero { Lado::Dir } else { Lado::Esq }, cor);
                     }
                 }
@@ -322,15 +327,15 @@ impl Estado {
         self.linhas = linhas;
         if self.linhas.is_empty() {
             let espera = match (&self.foto, self.pagina) { (None, _) => true, (Some(f), INICIO) => f.inicio.is_none(), (Some(f), SERVICOS) => f.servicos.is_none(), (Some(f), USUARIOS) => f.sessoes.is_empty(), _ => false };
-            l.texto(if espera { "Lendo…" } else { "Nada encontrado" }, area(b.x, b.y + 40.0, b.w, 30.0), 13.0, false, Lado::Meio, t.fraco);
+            l.texto(if espera { tr("Lendo…") } else { tr("Nada encontrado") }, area(b.x, b.y + 40.0, b.w, 30.0), 13.0, false, Lado::Meio, t.fraco);
         }
         let p = self.polegar();
         if p.h > 0.0 { let s = self.alvo(area(p.x - 4.0, b.y, 14.0, b.h), Acao::Rolagem); l.cheio(if s { area(p.x - 1.0, p.y, 8.0, p.h) } else { p }, 4.0, t.trilho); }
     }
 
     fn desempenho(&mut self, l: &Tela, t: &Tema, a: Area) {
-        let Some(f) = self.foto.take() else { l.texto("Lendo…", area(a.x, a.y + 60.0, a.w, 30.0), 13.0, false, Lado::Meio, t.fraco); return };
-        if f.recursos.is_empty() { l.texto("Lendo…", area(a.x, a.y + 60.0, a.w, 30.0), 13.0, false, Lado::Meio, t.fraco); }
+        let Some(f) = self.foto.take() else { l.texto(tr("Lendo…"), area(a.x, a.y + 60.0, a.w, 30.0), 13.0, false, Lado::Meio, t.fraco); return };
+        if f.recursos.is_empty() { l.texto(tr("Lendo…"), area(a.x, a.y + 60.0, a.w, 30.0), 13.0, false, Lado::Meio, t.fraco); }
         let eu = f.recursos.iter().position(|r| r.id == self.recurso).unwrap_or(0);
         let largo = 232.0;
         // Com muitos discos e redes, os cartoes encolhem para todos caberem.
@@ -352,7 +357,7 @@ impl Estado {
             l.texto(&r.nome, area(d.x, d.y, d.w * 0.5, 28.0), 20.0, true, Lado::Esq, t.texto);
             let fim = if cpu { 178.0 } else { 0.0 };
             l.texto(&r.modelo, area(d.x + 150.0, d.y + 2.0, d.w - 150.0 - fim, 26.0), 12.5, false, Lado::Dir, t.fraco);
-            if cpu { self.segmento(l, t, d.x + d.w, d.y, &[("Total", Cmd::PorNucleo(false), !self.por_nucleo), ("Núcleos", Cmd::PorNucleo(true), self.por_nucleo)]); }
+            if cpu { self.segmento(l, t, d.x + d.w, d.y, &[(tr("Total"), Cmd::PorNucleo(false), !self.por_nucleo), (tr("Núcleos"), Cmd::PorNucleo(true), self.por_nucleo)]); }
             let n = r.dados.len() + r.fixos.len();
             let por = ((d.w / 142.0) as usize).max(2);
             let base = n.div_ceil(por) as f32 * 46.0 + 12.0;
@@ -383,7 +388,7 @@ impl Estado {
             for (i, (nome, v)) in r.dados.iter().chain(&r.fixos).enumerate() {
                 let w = d.w / por as f32;
                 let (x, y) = (d.x + (i % por) as f32 * w, d.y + d.h - base + 12.0 + (i / por) as f32 * 46.0);
-                l.texto(nome, area(x, y, w - 8.0, 16.0), 11.5, false, Lado::Esq, t.fraco);
+                l.texto(tr(*nome), area(x, y, w - 8.0, 16.0), 11.5, false, Lado::Esq, t.fraco);
                 // Endereco de rede longo nao cabe em letra grande.
                 let grande = l.medida(v, 16.0, true) <= w - 8.0;
                 l.texto(v, area(x, y + 16.0, w - 8.0, 24.0), if grande { 16.0 } else { 11.5 }, grande, Lado::Esq, t.texto);
@@ -393,7 +398,7 @@ impl Estado {
     }
 
     fn grafico(&self, l: &Tela, t: &Tema, a: Area, g: &Grafico, cor: u32, tempo: bool) {
-        l.texto(&g.titulo, area(a.x + 2.0, a.y, a.w - 90.0, 18.0), 11.5, false, Lado::Esq, t.fraco);
+        l.texto(tr(g.titulo), area(a.x + 2.0, a.y, a.w - 90.0, 18.0), 11.5, false, Lado::Esq, t.fraco);
         l.texto(&g.topo, area(a.x + a.w - 120.0, a.y, 118.0, 18.0), 11.5, false, Lado::Dir, t.fraco);
         let q = area(a.x, a.y + 20.0, a.w, a.h - 20.0 - if tempo { 16.0 } else { 0.0 });
         l.cheio(q, 10.0, t.cartao);
@@ -405,13 +410,13 @@ impl Estado {
         l.contorno(q, 10.0, t.borda, 1.0);
         if tempo {
             let s = PONTOS as u32 * self.aj.ritmo / 1000;
-            if s > 0 { l.texto(&if s >= 120 { format!("{} minutos", s / 60) } else { format!("{s} segundos") }, area(q.x + 2.0, q.y + q.h, 120.0, 16.0), 11.0, false, Lado::Esq, t.fraco); }
-            l.texto("agora", area(q.x + q.w - 82.0, q.y + q.h, 80.0, 16.0), 11.0, false, Lado::Dir, t.fraco);
+            if s > 0 { l.texto(&if s >= 120 { trf("{0} minutos", &[&(s / 60).to_string()]) } else { trf("{0} segundos", &[&s.to_string()]) }, area(q.x + 2.0, q.y + q.h, 120.0, 16.0), 11.0, false, Lado::Esq, t.fraco); }
+            l.texto(tr("agora"), area(q.x + q.w - 82.0, q.y + q.h, 80.0, 16.0), 11.0, false, Lado::Dir, t.fraco);
         }
         if g.series.len() == 2 {
             let nomes = if g.titulo.starts_with("Leitura") { ["Leitura", "Gravação"] } else { ["Recebendo", "Enviando"] };
             let mut x = a.x + 10.0;
-            for (i, n) in nomes.iter().enumerate() { l.bola(x + 4.0, q.y + 14.0, 4.0, clarear(cor, i)); l.texto(n, area(x + 13.0, q.y + 5.0, 90.0, 18.0), 11.0, false, Lado::Esq, t.fraco); x += 26.0 + l.medida(n, 11.0, false); }
+            for (i, n) in nomes.map(tr).iter().enumerate() { l.bola(x + 4.0, q.y + 14.0, 4.0, clarear(cor, i)); l.texto(n, area(x + 13.0, q.y + 5.0, 90.0, 18.0), 11.0, false, Lado::Esq, t.fraco); x += 26.0 + l.medida(n, 11.0, false); }
         }
     }
 
@@ -460,9 +465,8 @@ impl Estado {
         let todos = d.caixas.map_or(0, |c| c.1.count_ones());
         let lista = if d.vram.is_empty() { 0.0 } else { d.vram.len() as f32 * 34.0 + 10.0 };
         let (w, extra) = (440.0, if todos > 0 { todos.div_ceil(8) as f32 * 30.0 + 10.0 } else { 0.0 });
-        // O texto quebra em ate tres linhas, a mao, para nao depender de outro formato.
-        let mut partes: Vec<String> = vec![String::new()];
-        for p in d.texto.split(' ') { let u = partes.last_mut().unwrap(); let novo = if u.is_empty() { p.to_string() } else { format!("{u} {p}") }; if l.medida(&novo, 13.0, false) > w - 48.0 { partes.push(p.into()); } else { *u = novo; } }
+        // Quebra pelo DirectWrite: chines e japones nao tem espacos entre as palavras.
+        let partes = l.quebrar_em(&d.texto, w - 48.0, 13.0, 6);
         let h = 118.0 + partes.len() as f32 * 20.0 + extra + lista;
         self.alvos.clear();
         l.cheio(area(0.0, 0.0, self.larg, self.alt), 0.0, tinta(0x70000000));
@@ -486,7 +490,7 @@ impl Estado {
             l.cheio(k, 5.0, if o.marcado { t.destaque } else { t.sobre });
             if o.marcado { l.simbolo("\u{E73E}", k, 11.0, BRANCO); } else { l.contorno(k, 5.0, t.trilho, 1.0); }
             l.texto(&o.nome, area(r.x + 36.0, r.y, 186.0, 32.0), 13.0, false, Lado::Esq, t.texto);
-            l.texto(if o.renasce { "reabre o vídeo" } else { "fecha o programa" }, area(r.x + 226.0, r.y, 106.0, 32.0), 12.0, false, Lado::Esq, if o.renasce { t.fraco } else { t.alerta });
+            l.texto(if o.renasce { tr("reabre o vídeo") } else { tr("fecha o programa") }, area(r.x + 226.0, r.y, 106.0, 32.0), 12.0, false, Lado::Esq, if o.renasce { t.fraco } else { t.alerta });
             l.texto(&tamanho(o.bytes), area(r.x + r.w - 78.0, r.y, 70.0, 32.0), 12.5, false, Lado::Dir, t.texto);
         }
         let larg = l.medida(d.sim, 13.0, true) + 36.0;
@@ -494,7 +498,7 @@ impl Estado {
         let nao = area(sim.x - 102.0, sim.y, 94.0, 32.0);
         let (s1, s2) = (self.alvo(nao, Acao::Nao), self.alvo(sim, Acao::Sim));
         l.cheio(nao, 16.0, if s1 { t.aberto } else { t.sobre });
-        l.texto("Cancelar", nao, 13.0, false, Lado::Meio, t.texto);
+        l.texto(tr("Cancelar"), nao, 13.0, false, Lado::Meio, t.texto);
         let c = if d.perigo { tinta(0xFFE0352B) } else { t.destaque };
         l.cheio(sim, 16.0, Tinta { a: if s2 { 0.85 } else { 1.0 }, ..c });
         l.texto(d.sim, sim, 13.0, true, Lado::Meio, BRANCO);

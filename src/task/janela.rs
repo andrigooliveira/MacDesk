@@ -1,4 +1,5 @@
 //! A janela: o que esta na tela, o que cada clique e tecla faz, e as mensagens do Windows.
+use crate::idioma::{tr, trf};
 use crate::files::campo::{Campo, Fez};
 use crate::task::acoes::{self, *};
 use crate::task::coleta::{self, *};
@@ -147,7 +148,7 @@ impl Estado {
                 if ps.is_empty() { return; }
                 let nome = self.principal(&q).map_or(String::new(), |p| p.descricao.clone());
                 if ps.iter().any(|p| critico(*p)) {
-                    self.dialogo = Some(Dialogo { titulo: format!("Encerrar {nome}?"), texto: "O Windows depende deste processo. Encerrar vai derrubar o sistema na hora, e o que não foi salvo se perde.".into(), sim: "Encerrar mesmo assim", perigo: true, cmd: Cmd::Matar(ps), caixas: None, vram: vec![] });
+                    self.dialogo = Some(Dialogo { titulo: trf("Encerrar {0}?", &[&nome]), texto: tr("O Windows depende deste processo. Encerrar vai derrubar o sistema na hora, e o que não foi salvo se perde.").into(), sim: tr("Encerrar mesmo assim"), perigo: true, cmd: Cmd::Matar(ps), caixas: None, vram: vec![] });
                 } else { self.mandar(Cmd::Matar(ps)); }
             }
             Cmd::Matar(ps) => {
@@ -163,13 +164,13 @@ impl Estado {
                 let ps = self.arvore(&q);
                 let nome = self.principal(&q).map_or(String::new(), |p| p.descricao.clone());
                 let perigo = ps.iter().any(|p| critico(*p));
-                self.dialogo = Some(Dialogo { titulo: format!("Encerrar {nome} e o que ele abriu?"), texto: if perigo { "Há processos dos quais o Windows depende: o sistema vai cair na hora.".into() } else { format!("São {} processos. O que não foi salvo neles se perde.", ps.len()) }, sim: "Encerrar todos", perigo: true, cmd: Cmd::Matar(ps), caixas: None, vram: vec![] });
+                self.dialogo = Some(Dialogo { titulo: trf("Encerrar {0} e o que ele abriu?", &[&nome]), texto: if perigo { tr("Há processos dos quais o Windows depende: o sistema vai cair na hora.").into() } else { trf("São {0} processos. O que não foi salvo neles se perde.", &[&ps.len().to_string()]) }, sim: tr("Encerrar todos"), perigo: true, cmd: Cmd::Matar(ps), caixas: None, vram: vec![] });
             }
             Cmd::Eficiencia(q, ligar) => { let r = eficiencia(&self.processos(&q), ligar); self.resultado(r); }
             Cmd::Prioridade(q, v) => { let r = self.processos(&q).iter().try_for_each(|p| mudar_prioridade(*p, v)); self.resultado(r); }
             Cmd::Afinidade(q) => if let Some(p) = self.principal(&q).map(|p| (p.pid, p.criado, p.descricao.clone())) {
                 match afinidade((p.0, p.1)) {
-                    Ok(m) => self.dialogo = Some(Dialogo { titulo: "Afinidade do processador".into(), texto: format!("Em quais núcleos {} pode rodar?", p.2), sim: "Aplicar", perigo: false, cmd: Cmd::AplicarAfinidade((p.0, p.1)), caixas: Some(m), vram: vec![] }),
+                    Ok(m) => self.dialogo = Some(Dialogo { titulo: tr("Afinidade do processador").into(), texto: trf("Em quais núcleos {0} pode rodar?", &[&p.2]), sim: tr("Aplicar"), perigo: false, cmd: Cmd::AplicarAfinidade((p.0, p.1)), caixas: Some(m), vram: vec![] }),
                     Err(e) => self.avisar(e),
                 }
             },
@@ -184,19 +185,19 @@ impl Estado {
             Cmd::Abrir(g) => { if !self.abertos.remove(&g) { self.abertos.insert(g); } self.montar(); }
             Cmd::Inicio(c, ligar) => { let r = inicio::mudar(&c, ligar); if let Err(e) = r { self.avisar(e); } let _ = self.pedidos.send(Pedido::Inicio); }
             Cmd::Servico(n, o) => {
-                self.avisar(match o { Ordem::Iniciar => "Iniciando o serviço…", Ordem::Parar => "Parando o serviço…", Ordem::Reiniciar => "Reiniciando o serviço…" });
-                self.la_fora(move || match servicos::mandar(&n, o) { Ok(()) => "Pronto.".to_string(), Err(e) => e });
+                self.avisar(match o { Ordem::Iniciar => tr("Iniciando o serviço…"), Ordem::Parar => tr("Parando o serviço…"), Ordem::Reiniciar => tr("Reiniciando o serviço…") });
+                self.la_fora(move || match servicos::mandar(&n, o) { Ok(()) => tr("Pronto.").to_string(), Err(e) => e });
             }
             Cmd::AppServicos => { executar("services.msc", "", false); }
             Cmd::Desconectar(id) => { let r = desconectar(id); self.resultado(r); }
             Cmd::Sair(id) => { let r = acoes::sair(id); self.resultado(r); }
-            Cmd::Confirmar(t, c) => self.dialogo = Some(Dialogo { titulo: t.into(), texto: "Os programas dessa pessoa serão fechados, e o que não foi salvo se perde.".into(), sim: "Encerrar sessão", perigo: true, cmd: *c, caixas: None, vram: vec![] }),
+            Cmd::Confirmar(t, c) => self.dialogo = Some(Dialogo { titulo: t.into(), texto: tr("Os programas dessa pessoa serão fechados, e o que não foi salvo se perde.").into(), sim: tr("Encerrar sessão"), perigo: true, cmd: *c, caixas: None, vram: vec![] }),
             Cmd::NovaTarefa => self.depois.push(Depois::Executar),
             Cmd::Admin => self.depois.push(Depois::Admin),
             Cmd::LiberarRam => {
                 // Escondido, a lista guardada e antiga: pede uma nova, barata.
                 let admin = self.admin;
-                if !ESCONDIDA.load(Relaxed) { self.avisar("Liberando RAM…"); }
+                if !ESCONDIDA.load(Relaxed) { self.avisar(tr("Liberando RAM…")); }
                 self.la_fora(move || {
                     let mut l = Leitor::novo(admin);
                     l.medir(&Default::default());
@@ -220,7 +221,7 @@ impl Estado {
             }
             Cmd::LiberarVram => {
                 let alvos: Vec<_> = self.dialogo.iter().flat_map(|d| &d.vram).filter(|o| o.marcado).flat_map(|o| o.alvos.clone()).collect();
-                if !alvos.is_empty() { self.avisar("Liberando VRAM…"); self.la_fora(move || liberar_vram(&alvos)); }
+                if !alvos.is_empty() { self.avisar(tr("Liberando VRAM…")); self.la_fora(move || liberar_vram(&alvos)); }
             }
             Cmd::PorNucleo(s) => self.por_nucleo = s,
             Cmd::Sub(_) => {}
@@ -263,48 +264,48 @@ impl Estado {
             Quem::Proc(..) | Quem::Grupo(_) => {
                 let Some(p) = self.principal(&q) else { return v };
                 let varios = self.processos(&q).len() > 1;
-                if let (Quem::Grupo(g), true) = (&q, varios) { v.push(item(if self.abertos.contains(g) { "Recolher" } else { "Expandir" }, Cmd::Abrir(*g))); }
-                if let Some(j) = p.janela { v.push(item("Trazer para a frente", Cmd::Frente(j))); }
+                if let (Quem::Grupo(g), true) = (&q, varios) { v.push(item(if self.abertos.contains(g) { tr("Recolher") } else { tr("Expandir") }, Cmd::Abrir(*g))); }
+                if let Some(j) = p.janela { v.push(item(tr("Trazer para a frente"), Cmd::Frente(j))); }
                 sep(&mut v);
                 let protegido = p.pid <= 4;
                 if !protegido {
-                    v.push(item(if p.nome.eq_ignore_ascii_case("explorer.exe") { "Reiniciar" } else { "Encerrar tarefa" }, Cmd::Encerrar(q.clone())));
-                    if matches!(q, Quem::Proc(..)) { v.push(item("Encerrar árvore de processos", Cmd::Arvore(q.clone()))); }
-                    v.push(ItemMenu { marcado: p.eficiente, ..item("Modo de eficiência", Cmd::Eficiencia(q.clone(), !p.eficiente)) });
+                    v.push(item(if p.nome.eq_ignore_ascii_case("explorer.exe") { tr("Reiniciar") } else { tr("Encerrar tarefa") }, Cmd::Encerrar(q.clone())));
+                    if matches!(q, Quem::Proc(..)) { v.push(item(tr("Encerrar árvore de processos"), Cmd::Arvore(q.clone()))); }
+                    v.push(ItemMenu { marcado: p.eficiente, ..item(tr("Modo de eficiência"), Cmd::Eficiencia(q.clone(), !p.eficiente)) });
                     if matches!(q, Quem::Proc(..)) || !varios {
                         let atual = prioridade((p.pid, p.criado));
-                        let mut sub: Vec<_> = PRIORIDADES.iter().map(|(n, x)| ItemMenu { marcado: *x == atual, ..item(*n, Cmd::Prioridade(q.clone(), *x)) }).collect();
-                        sub.insert(0, ItemMenu { texto: "Prioridade".into(), cmd: None, marcado: false, separa: true });
-                        v.push(item("Prioridade", Cmd::Sub(sub)));
-                        v.push(item("Afinidade…", Cmd::Afinidade(q.clone())));
+                        let mut sub: Vec<_> = PRIORIDADES.iter().map(|(n, x)| ItemMenu { marcado: *x == atual, ..item(tr(*n), Cmd::Prioridade(q.clone(), *x)) }).collect();
+                        sub.insert(0, ItemMenu { texto: tr("Prioridade").into(), cmd: None, marcado: false, separa: true });
+                        v.push(item(tr("Prioridade"), Cmd::Sub(sub)));
+                        v.push(item(tr("Afinidade…"), Cmd::Afinidade(q.clone())));
                     }
                     sep(&mut v);
                 }
-                if self.pagina != DETALHES { v.push(item("Ir para detalhes", Cmd::Detalhes(p.pid))); }
-                if p.nome.eq_ignore_ascii_case("svchost.exe") { v.push(item("Ir para serviços", Cmd::IrServicos(p.pid))); }
-                if !p.caminho.is_empty() { v.push(item("Abrir local do arquivo", Cmd::Local(p.caminho.to_string()))); v.push(item("Copiar caminho", Cmd::Copiar(p.caminho.to_string()))); }
-                v.push(item("Pesquisar na internet", Cmd::Pesquisar(format!("{} {}", p.nome, p.descricao))));
-                if !p.caminho.is_empty() { v.push(item("Propriedades", Cmd::Propriedades(p.caminho.to_string()))); }
+                if self.pagina != DETALHES { v.push(item(tr("Ir para detalhes"), Cmd::Detalhes(p.pid))); }
+                if p.nome.eq_ignore_ascii_case("svchost.exe") { v.push(item(tr("Ir para serviços"), Cmd::IrServicos(p.pid))); }
+                if !p.caminho.is_empty() { v.push(item(tr("Abrir local do arquivo"), Cmd::Local(p.caminho.to_string()))); v.push(item(tr("Copiar caminho"), Cmd::Copiar(p.caminho.to_string()))); }
+                v.push(item(tr("Pesquisar na internet"), Cmd::Pesquisar(format!("{} {}", p.nome, p.descricao))));
+                if !p.caminho.is_empty() { v.push(item(tr("Propriedades"), Cmd::Propriedades(p.caminho.to_string()))); }
             }
             Quem::Inicio(c) => if let Some(i) = self.foto.as_ref().and_then(|f| f.inicio.as_ref()).and_then(|v| v.iter().find(|i| i.chave == *c)) {
-                v.push(item(if i.ligado { "Desativar" } else { "Ativar" }, Cmd::Inicio(c.clone(), !i.ligado)));
+                v.push(item(if i.ligado { tr("Desativar") } else { tr("Ativar") }, Cmd::Inicio(c.clone(), !i.ligado)));
                 sep(&mut v);
-                if !i.caminho.is_empty() { v.push(item("Abrir local do arquivo", Cmd::Local(i.caminho.clone()))); }
-                v.push(item("Pesquisar na internet", Cmd::Pesquisar(format!("{} {}", i.nome, i.empresa))));
-                if !i.caminho.is_empty() { v.push(item("Propriedades", Cmd::Propriedades(i.caminho.clone()))); }
+                if !i.caminho.is_empty() { v.push(item(tr("Abrir local do arquivo"), Cmd::Local(i.caminho.clone()))); }
+                v.push(item(tr("Pesquisar na internet"), Cmd::Pesquisar(format!("{} {}", i.nome, i.empresa))));
+                if !i.caminho.is_empty() { v.push(item(tr("Propriedades"), Cmd::Propriedades(i.caminho.clone()))); }
             },
             Quem::Sessao(s) => {
-                v.push(item(if self.abertos.contains(&sessao(*s)) { "Recolher" } else { "Expandir" }, Cmd::Abrir(sessao(*s))));
-                v.push(item("Desconectar", Cmd::Desconectar(*s)));
-                v.push(item("Encerrar sessão…", Cmd::Confirmar("Encerrar esta sessão?", Box::new(Cmd::Sair(*s)))));
+                v.push(item(if self.abertos.contains(&sessao(*s)) { tr("Recolher") } else { tr("Expandir") }, Cmd::Abrir(sessao(*s))));
+                v.push(item(tr("Desconectar"), Cmd::Desconectar(*s)));
+                v.push(item(tr("Encerrar sessão…"), Cmd::Confirmar(tr("Encerrar esta sessão?"), Box::new(Cmd::Sair(*s)))));
             }
             Quem::Servico(n) => if let Some(s) = self.foto.as_ref().and_then(|f| f.servicos.as_ref()).and_then(|v| v.iter().find(|s| s.nome == *n)) {
-                if s.estado == 1 { v.push(item("Iniciar", Cmd::Servico(n.clone(), Ordem::Iniciar))); }
-                if s.estado == 4 { v.push(item("Parar", Cmd::Servico(n.clone(), Ordem::Parar))); v.push(item("Reiniciar", Cmd::Servico(n.clone(), Ordem::Reiniciar))); }
+                if s.estado == 1 { v.push(item(crate::task::paginas::iniciar(), Cmd::Servico(n.clone(), Ordem::Iniciar))); }
+                if s.estado == 4 { v.push(item(tr("Parar"), Cmd::Servico(n.clone(), Ordem::Parar))); v.push(item(tr("Reiniciar"), Cmd::Servico(n.clone(), Ordem::Reiniciar))); }
                 sep(&mut v);
-                if s.pid != 0 { v.push(item("Ir para detalhes", Cmd::Detalhes(s.pid))); }
-                v.push(item("Abrir Serviços do Windows", Cmd::AppServicos));
-                v.push(item("Pesquisar na internet", Cmd::Pesquisar(format!("{} {}", s.nome, s.titulo))));
+                if s.pid != 0 { v.push(item(tr("Ir para detalhes"), Cmd::Detalhes(s.pid))); }
+                v.push(item(tr("Abrir Serviços do Windows"), Cmd::AppServicos));
+                v.push(item(tr("Pesquisar na internet"), Cmd::Pesquisar(format!("{} {}", s.nome, s.titulo))));
             },
             Quem::Titulo(_) => {}
         }
@@ -531,7 +532,7 @@ unsafe fn menu_da_bandeja(h: HWND) {
     unsafe {
         use crate::janela::Fazer;
         use crate::menu::{escolher, item, risco};
-        let v = vec![item("", "Abrir o MacTask", false, Fazer::Escolha(1)), risco(), item("", "Liberar RAM", false, Fazer::Escolha(3)), item("", "Liberar VRAM…", false, Fazer::Escolha(4)), risco(), item("", "Sair", false, Fazer::Escolha(6))];
+        let v = vec![item("", tr("Abrir o MacTask"), false, Fazer::Escolha(1)), risco(), item("", tr("Liberar RAM"), false, Fazer::Escolha(3)), item("", tr("Liberar VRAM…"), false, Fazer::Escolha(4)), risco(), item("", tr("Sair"), false, Fazer::Escolha(6))];
         match escolher(v) { Fazer::Escolha(1) => mostrar(h), Fazer::Escolha(n @ (3 | 4)) => { if let Some(j) = da(h) { j.mandar(if n == 3 { Cmd::LiberarRam } else { Cmd::VerVram }); } } Fazer::Escolha(6) => { let _ = PostMessageW(Some(h), SAIR, WPARAM(0), LPARAM(0)); } _ => {} }
     }
 }
@@ -604,15 +605,15 @@ unsafe fn tratar(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
             }
             VRAM => {
                 let v = *Box::from_raw(l.0 as *mut Vec<Ocupante>);
-                if v.is_empty() { j.avisar("Nada a liberar: só o Windows está usando a placa, ou os programas acabaram de reiniciar o vídeo."); }
-                else { j.menu = None; j.dialogo = Some(Dialogo { titulo: "Liberar VRAM".into(), texto: "Marque de quem tirar. Navegadores reabrem só o vídeo e as abas ficam: a tela deles pisca. Os outros são fechados, então salve antes.".into(), sim: "Liberar", perigo: false, cmd: Cmd::LiberarVram, caixas: None, vram: v }); }
+                if v.is_empty() { j.avisar(tr("Nada a liberar: só o Windows está usando a placa, ou os programas acabaram de reiniciar o vídeo.")); }
+                else { j.menu = None; j.dialogo = Some(Dialogo { titulo: tr("Liberar VRAM").into(), texto: tr("Marque de quem tirar. Navegadores reabrem só o vídeo e as abas ficam: a tela deles pisca. Os outros são fechados, então salve antes.").into(), sim: tr("Liberar"), perigo: false, cmd: Cmd::LiberarVram, caixas: None, vram: v }); }
                 redesenhar();
             }
             RESUMO => { let d = format!("MacTask\nCPU {}%  ·  RAM {}%", w.0, l.0); if d != j.dica { j.dica = d.clone(); j.depois.push(Depois::Dica(d)); } }
             WM_CLOSE if j.aj.fundo => {
                 j.menu = None;
                 j.dialogo = None;
-                if !j.aj.avisado { j.aj.avisado = true; j.guardar(); j.depois.push(Depois::Balao("Continuo aqui, perto do relógio. Para fechar de vez: botão direito, Sair.".into())); }
+                if !j.aj.avisado { j.aj.avisado = true; j.guardar(); j.depois.push(Depois::Balao(tr("Continuo aqui, perto do relógio. Para fechar de vez: botão direito, Sair.").into())); }
                 j.depois.insert(0, Depois::Esconder);
             }
             SAIR => j.depois.push(Depois::Sair),
@@ -732,9 +733,9 @@ pub fn foto(pasta: &str, claro: bool, paginas: &[&str]) -> windows::core::Result
             j.desenhar_alvos();
             if extra != "vazio" { let q = j.linhas.iter().find(|l| !matches!(l.quem, Quem::Titulo(_))).map(|l| l.quem.clone()); if let Some(Quem::Grupo(g)) = q { j.abertos.insert(g); } if let Some(Quem::Sessao(s)) = q { j.abertos.insert(sessao(s)); } j.listas[j.pagina].escolhido = q; j.montar(); }
             if extra == "menu" { let itens = j.menu_da_linha(); j.menu = Some(Menu { x: 420.0, y: 170.0, itens, escolhido: Some(2) }); }
-            if extra == "dialogo" { j.dialogo = Some(Dialogo { titulo: "Afinidade do processador".into(), texto: "Em quais núcleos o programa pode rodar?".into(), sim: "Aplicar", perigo: false, cmd: Cmd::NovaTarefa, caixas: Some((0xFF0F, 0xFFFF)), vram: vec![] }); }
-            if extra == "vram" { let v = vec![Ocupante { nome: "Jogo de exemplo".into(), bytes: 3 << 30, alvos: vec![], renasce: false, marcado: false }, Ocupante { nome: "Google Chrome".into(), bytes: 620 << 20, alvos: vec![], renasce: true, marcado: true }, Ocupante { nome: "Claude".into(), bytes: 210 << 20, alvos: vec![], renasce: true, marcado: true }]; j.dialogo = Some(Dialogo { titulo: "Liberar VRAM".into(), texto: "Marque de quem tirar. Navegadores reabrem só o vídeo e as abas ficam: a tela deles pisca. Os outros são fechados, então salve antes.".into(), sim: "Liberar", perigo: false, cmd: Cmd::LiberarVram, caixas: None, vram: v }); }
-            if extra == "aviso" { j.avisar(SEM_ACESSO); }
+            if extra == "dialogo" { j.dialogo = Some(Dialogo { titulo: tr("Afinidade do processador").into(), texto: "Em quais núcleos o programa pode rodar?".into(), sim: tr("Aplicar"), perigo: false, cmd: Cmd::NovaTarefa, caixas: Some((0xFF0F, 0xFFFF)), vram: vec![] }); }
+            if extra == "vram" { let v = vec![Ocupante { nome: "Jogo de exemplo".into(), bytes: 3 << 30, alvos: vec![], renasce: false, marcado: false }, Ocupante { nome: "Google Chrome".into(), bytes: 620 << 20, alvos: vec![], renasce: true, marcado: true }, Ocupante { nome: "Claude".into(), bytes: 210 << 20, alvos: vec![], renasce: true, marcado: true }]; j.dialogo = Some(Dialogo { titulo: tr("Liberar VRAM").into(), texto: tr("Marque de quem tirar. Navegadores reabrem só o vídeo e as abas ficam: a tela deles pisca. Os outros são fechados, então salve antes.").into(), sim: tr("Liberar"), perigo: false, cmd: Cmd::LiberarVram, caixas: None, vram: v }); }
+            if extra == "aviso" { j.avisar(tr(SEM_ACESSO)); }
             let (w, h) = ((j.larg * j.escala) as i32, (j.alt * j.escala) as i32);
             foto_bmp(&format!("{pasta}/{}{}.bmp", nome.replace(['+', '='], "-"), if claro { "-claro" } else { "" }), w, h, |dc, w, h| {
                 pintar(&mut j, dc, w, h);

@@ -1,4 +1,5 @@
 //! Processador, memoria, discos, rede e placa de video, com o ultimo minuto de cada um.
+use crate::idioma::{tr, trf};
 use crate::task::comum::*;
 use crate::task::processos::{NtQuerySystemInformation, Totais};
 use std::collections::HashMap;
@@ -23,7 +24,7 @@ fn anotar(s: &mut Serie, v: f32) { s.push(v); if s.len() > PONTOS { s.remove(0);
 
 /// Um grafico: a segunda serie (envio, gravacao) aparece mais clara.
 #[derive(Clone, Default)]
-pub struct Grafico { pub titulo: String, pub topo: String, pub max: f32, pub series: Vec<Serie> }
+pub struct Grafico { /** Em portugues: a pagina traduz ao desenhar, como os nomes dos dados. */ pub titulo: &'static str, pub topo: String, pub max: f32, pub series: Vec<Serie> }
 #[derive(Clone, Default)]
 pub struct Recurso { pub id: String, pub nome: String, pub modelo: String, pub resumo: String, pub cor: u32, pub graficos: Vec<Grafico>, pub nucleos: Vec<Serie>, pub dados: Vec<(&'static str, String)>, pub fixos: Vec<(&'static str, String)> }
 
@@ -84,7 +85,7 @@ fn abrir_disco(n: u32, letras: &HashMap<u32, Vec<String>>) -> Option<Disco> {
     d.fixos.push(("Tipo", tipo.into()));
     if perguntar(h, 0x700A0, &[], &mut b).is_some() { let t: u64 = ler(&b, 24); if t > 0 { d.fixos.push(("Capacidade", tamanho(t))); } }
     let sistema = std::env::var("SystemDrive").unwrap_or_default();
-    d.fixos.push(("Disco do sistema", if !sistema.is_empty() && d.letras.contains(&sistema) { "Sim" } else { "Não" }.into()));
+    d.fixos.push(("Disco do sistema", if !sistema.is_empty() && d.letras.contains(&sistema) { tr("Sim") } else { tr("Não") }.into()));
     Some(d)
 }
 
@@ -140,7 +141,7 @@ fn fatos_cpu() -> Vec<(&'static str, String)> {
             v.push(("Soquetes", conta(RelationProcessorPackage).to_string()));
             v.push(("Núcleos", conta(RelationProcessorCore).to_string()));
             v.push(("Processadores lógicos", b.iter().filter(|x| x.Relationship == RelationProcessorCore).map(|x| x.ProcessorMask.count_ones()).sum::<u32>().to_string()));
-            v.push(("Virtualização", if IsProcessorFeaturePresent(PROCESSOR_FEATURE_ID(21)).as_bool() || IsProcessorFeaturePresent(PROCESSOR_FEATURE_ID(20)).as_bool() { "Habilitada" } else { "Desabilitada" }.into()));
+            v.push(("Virtualização", if IsProcessorFeaturePresent(PROCESSOR_FEATURE_ID(21)).as_bool() || IsProcessorFeaturePresent(PROCESSOR_FEATURE_ID(20)).as_bool() { tr("Habilitada") } else { tr("Desabilitada") }.into()));
             for (i, r) in ["Cache L1", "Cache L2", "Cache L3"].into_iter().enumerate() {
                 let t: u64 = b.iter().filter(|x| x.Relationship == RelationCache && x.Anonymous.Cache.Level == i as u8 + 1).map(|x| x.Anonymous.Cache.Size as u64).sum();
                 if t > 0 { v.push((r, tamanho(t))); }
@@ -176,12 +177,12 @@ fn fatos_mem() -> (String, Vec<(&'static str, String)>) {
             }
         }
         if vel > 0 { v.push(("Velocidade", format!("{} MT/s", num(vel as f64, 0)))); }
-        if total > 0 { v.push(("Slots usados", format!("{usados} de {total}"))); }
+        if total > 0 { v.push(("Slots usados", trf("{0} de {1}", &[&usados.to_string(), &total.to_string()]))); }
         if !forma.is_empty() { v.push(("Formato", forma.into())); }
         let (mut kb, mut m) = (0, MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() });
         if GetPhysicallyInstalledSystemMemory(&mut kb).is_ok() && GlobalMemoryStatusEx(&mut m).is_ok() {
             v.push(("Reservada p/ hardware", format!("{} MB", num((kb * 1024).saturating_sub(m.ullTotalPhys) as f64 / 1048576.0, 0))));
-            return (format!("{} {}", tamanho(kb * 1024).replace(",0", ""), tipo).trim().to_string(), v);
+            return (format!("{} {}", tamanho(kb * 1024).replace(&num(0.0, 1)[1..], ""), tipo).trim().to_string(), v);
         }
     }
     (tipo.into(), v)
@@ -270,8 +271,8 @@ impl Medidor {
         let ler_pdh = |c| unsafe { let mut v = PDH_FMT_COUNTERVALUE::default(); (PdhGetFormattedCounterValue(c, PDH_FMT(PDH_FMT_DOUBLE.0 | 0x8000), None, &mut v) == 0 && v.CStatus == 0).then(|| v.Anonymous.doubleValue) };
         let ghz = ler_pdh(self.ritmo).zip(ler_pdh(self.base)).map(|(r, b)| r * b / 1e5).filter(|v| *v > 0.0);
         let vel = ghz.map_or("—".into(), |g| format!("{} GHz", num(g, 2)));
-        Recurso { id: "cpu".into(), nome: "Processador".into(), modelo: self.cpu_nome.clone(), resumo: format!("{}%  {}", num(self.gerais.cpu as f64, 0), ghz.map_or(String::new(), |_| vel.clone())), cor: 0xFF0A84FF,
-            graficos: vec![Grafico { titulo: "Utilização".into(), topo: "100%".into(), max: 100.0, series: vec![self.cpu.clone()] }], nucleos: self.por_nucleo.clone(),
+        Recurso { id: "cpu".into(), nome: tr("Processador").into(), modelo: self.cpu_nome.clone(), resumo: format!("{}%  {}", num(self.gerais.cpu as f64, 0), ghz.map_or(String::new(), |_| vel.clone())), cor: 0xFF0A84FF,
+            graficos: vec![Grafico { titulo: "Utilização", topo: "100%".into(), max: 100.0, series: vec![self.cpu.clone()] }], nucleos: self.por_nucleo.clone(),
             dados: vec![("Utilização", format!("{}%", num(self.gerais.cpu as f64, 0))), ("Velocidade", vel), ("Processos", tot.processos.to_string()), ("Threads", num(tot.threads as f64, 0)), ("Identificadores", num(tot.handles as f64, 0)), ("Tempo ligado", duracao(unsafe { GetTickCount64() } / 1000))], fixos: self.cpu_fixos.clone() }
     }
 
@@ -284,8 +285,8 @@ impl Medidor {
         self.gerais.mem = if total > 0 { uso as f32 * 100.0 / total as f32 } else { 0.0 };
         anotar(&mut self.mem, uso as f32 / 1073741824.0);
         let gb = |v: u64| num(v as f64 / 1073741824.0, 1);
-        Recurso { id: "mem".into(), nome: "Memória".into(), modelo: self.mem_modelo.clone(), resumo: format!("{}/{} GB  ({}%)", gb(uso), gb(total), num(self.gerais.mem as f64, 0)), cor: 0xFFBF5AF2,
-            graficos: vec![Grafico { titulo: "Uso de memória".into(), topo: format!("{} GB", gb(total)), max: (total as f32 / 1073741824.0).max(0.1), series: vec![self.mem.clone()] }], nucleos: vec![],
+        Recurso { id: "mem".into(), nome: tr("Memória").into(), modelo: self.mem_modelo.clone(), resumo: format!("{}/{} GB  ({}%)", gb(uso), gb(total), num(self.gerais.mem as f64, 0)), cor: 0xFFBF5AF2,
+            graficos: vec![Grafico { titulo: "Uso de memória", topo: format!("{} GB", gb(total)), max: (total as f32 / 1073741824.0).max(0.1), series: vec![self.mem.clone()] }], nucleos: vec![],
             dados: vec![("Em uso", format!("{} GB", gb(uso))), ("Comprimida", tamanho(tot.comprimida)), ("Disponível", format!("{} GB", gb(livre))), ("Confirmada", format!("{}/{} GB", gb(b(p.CommitTotal)), gb(b(p.CommitLimit)))), ("Em cache", format!("{} GB", gb(b(p.SystemCache)))), ("Pool paginável", tamanho(b(p.KernelPaged))), ("Pool não paginável", tamanho(b(p.KernelNonpaged)))], fixos: self.mem_fixos.clone() }
     }
 
@@ -318,8 +319,8 @@ impl Medidor {
             d.antes = Some(a);
             self.gerais.disco = self.gerais.disco.max(ocupado);
             let topo = escala(d.le.iter().chain(&d.grava));
-            v.push(Recurso { id: format!("disco{}", d.n), nome: if d.letras.is_empty() { format!("Disco {}", d.n) } else { format!("Disco {} ({})", d.n, d.letras) }, modelo: d.modelo.clone(), resumo: format!("{}%", num(ocupado as f64, 0)), cor: 0xFF30D158,
-                graficos: vec![Grafico { titulo: "Tempo ativo".into(), topo: "100%".into(), max: 100.0, series: vec![d.uso.clone()] }, Grafico { titulo: "Leitura e gravação".into(), topo: format!("{} MB/s", num(topo as f64, if topo < 1.0 { 1 } else { 0 })), max: topo, series: vec![d.le.clone(), d.grava.clone()] }], nucleos: vec![],
+            v.push(Recurso { id: format!("disco{}", d.n), nome: if d.letras.is_empty() { trf("Disco {0}", &[&d.n.to_string()]) } else { trf("Disco {0} ({1})", &[&d.n.to_string(), &d.letras]) }, modelo: d.modelo.clone(), resumo: format!("{}%", num(ocupado as f64, 0)), cor: 0xFF30D158,
+                graficos: vec![Grafico { titulo: "Tempo ativo", topo: "100%".into(), max: 100.0, series: vec![d.uso.clone()] }, Grafico { titulo: "Leitura e gravação", topo: format!("{} MB/s", num(topo as f64, if topo < 1.0 { 1 } else { 0 })), max: topo, series: vec![d.le.clone(), d.grava.clone()] }], nucleos: vec![],
                 dados: vec![("Tempo ativo", format!("{}%", num(ocupado as f64, 0))), ("Resposta média", format!("{} ms", num(resposta, 1))), ("Leitura", por_segundo(le)), ("Gravação", por_segundo(grava))], fixos: d.fixos.clone() });
             true
         });
@@ -346,11 +347,11 @@ impl Medidor {
                 if vel > 0.0 { self.gerais.rede = self.gerais.rede.max(((rec.max(env) * 800.0 / vel) as f32).min(100.0)); }
                 let topo = escala(r.recebe.iter().chain(&r.envia));
                 let ip = self.ips.get(&i.InterfaceIndex).cloned().unwrap_or_default();
-                let mut fixos = vec![("Conexão", if i.PhysicalMediumType == NdisPhysicalMediumNative802_11 { "Wi-Fi" } else if i.Type == 6 { "Ethernet" } else { "Outra" }.to_string()), ("Velocidade do link", rede(vel / 8.0))];
+                let mut fixos = vec![("Conexão", if i.PhysicalMediumType == NdisPhysicalMediumNative802_11 { "Wi-Fi" } else if i.Type == 6 { "Ethernet" } else { tr("Outra") }.to_string()), ("Velocidade do link", rede(vel / 8.0))];
                 if !ip.0.is_empty() { fixos.push(("IPv4", ip.0)); }
                 if !ip.1.is_empty() { fixos.push(("IPv6", ip.1)); }
                 v.push(Recurso { id: format!("rede{id}"), nome: de_largo(&i.Alias), modelo: de_largo(&i.Description), resumo: format!("↓ {}  ↑ {}", curta(rec), curta(env)), cor: 0xFFFF9F0A,
-                    graficos: vec![Grafico { titulo: "Taxa de transferência".into(), topo: format!("{} Mbps", num(topo as f64, if topo < 1.0 { 1 } else { 0 })), max: topo, series: vec![r.recebe.clone(), r.envia.clone()] }], nucleos: vec![], dados: vec![("Recebendo", rede(rec)), ("Enviando", rede(env))], fixos });
+                    graficos: vec![Grafico { titulo: "Taxa de transferência", topo: format!("{} Mbps", num(topo as f64, if topo < 1.0 { 1 } else { 0 })), max: topo, series: vec![r.recebe.clone(), r.envia.clone()] }], nucleos: vec![], dados: vec![("Recebendo", rede(rec)), ("Enviando", rede(env))], fixos });
             }
             FreeMibTable(t as *const _);
             self.redes.retain(|k, _| vivas.contains(k));
@@ -383,14 +384,14 @@ impl Medidor {
                 let mut e: D3DKMT_ADAPTER_PERFDATA = std::mem::zeroed();
                 let graus = if da_placa(p.h, KMTQAITYPE_ADAPTERPERFDATA, &mut e) { e.Temperature } else { 0 };
                 let gb = |b: u64| num(b as f64 / 1073741824.0, 1);
-                let mut graficos: Vec<Grafico> = ["3D", "Cópia", "Decodificação de vídeo", "Codificação de vídeo"].iter().zip(&p.series).map(|(t, s)| Grafico { titulo: t.to_string(), topo: "100%".into(), max: 100.0, series: vec![s.clone()] }).collect();
-                graficos.push(Grafico { titulo: qual.into(), topo: format!("{} GB", gb(total)), max: total as f32 / 1073741824.0, series: vec![p.mem.clone()] });
+                let mut graficos: Vec<Grafico> = ["3D", "Cópia", "Decodificação de vídeo", "Codificação de vídeo"].iter().zip(&p.series).map(|(t, s)| Grafico { titulo: *t, topo: "100%".into(), max: 100.0, series: vec![s.clone()] }).collect();
+                graficos.push(Grafico { titulo: qual, topo: format!("{} GB", gb(total)), max: total as f32 / 1073741824.0, series: vec![p.mem.clone()] });
                 let mut dados = vec![("Utilização", format!("{}%", num(maior as f64, 0)))];
                 if graus > 0 { dados.push(("Temperatura", format!("{} °C", num(graus as f64 / 10.0, 0)))); }
                 if p.dedicada > 512 << 20 { dados.push(("Memória dedicada", format!("{}/{} GB", gb(dedicada), gb(p.dedicada)))); }
                 dados.push(("Compartilhada", format!("{}/{} GB", gb(partilhada), gb(p.partilhada))));
                 let fixos = if p.versao.is_empty() { vec![] } else { vec![("Versão do driver", p.versao.clone())] };
-                v.push(Recurso { id: format!("gpu{n}"), nome: if n == 0 { "Placa de vídeo".into() } else { format!("Placa de vídeo {}", n + 1) }, modelo: p.nome.clone(), resumo: format!("{}%{}", num(maior as f64, 0), if graus > 0 { format!("  {} °C", num(graus as f64 / 10.0, 0)) } else { String::new() }), cor: 0xFFFF375F, graficos, nucleos: vec![], dados, fixos });
+                v.push(Recurso { id: format!("gpu{n}"), nome: if n == 0 { tr("Placa de vídeo").into() } else { trf("Placa de vídeo {0}", &[&(n + 1).to_string()]) }, modelo: p.nome.clone(), resumo: format!("{}%{}", num(maior as f64, 0), if graus > 0 { format!("  {} °C", num(graus as f64 / 10.0, 0)) } else { String::new() }), cor: 0xFFFF375F, graficos, nucleos: vec![], dados, fixos });
             }
         }
     }

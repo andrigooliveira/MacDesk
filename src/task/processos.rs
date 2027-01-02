@@ -1,4 +1,5 @@
 //! Todos os processos de uma vez, com uma unica pergunta ao Windows por atualizacao.
+use crate::idioma::{tr, trf};
 use crate::task::comum::*;
 use crate::task::icones::{self, Arquivo, Icone};
 use std::collections::{HashMap, HashSet};
@@ -113,7 +114,7 @@ impl Leitor {
             let novo = !self.guardados.contains_key(&k);
             if novo {
                 let (l, q): (u16, *const u16) = (ler(p, 56), ler(p, 64));
-                let nome = if pid == 0 { "Processo Ocioso do Sistema".into() } else if q.is_null() { "?".into() } else { String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(q, l as usize / 2) }) };
+                let nome = if pid == 0 { tr("Processo Ocioso do Sistema").into() } else if q.is_null() { "?".into() } else { String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(q, l as usize / 2) }) };
                 let g = self.conhecer(pid, nome);
                 servicos_velhos |= g.nome.eq_ignore_ascii_case("svchost.exe");
                 self.guardados.insert(k, g);
@@ -151,9 +152,9 @@ impl Leitor {
             let Some(g) = self.guardados.get(&(p.pid, p.criado)) else { continue };
             let a = g.aumid.as_ref().and_then(|a| self.lojas.get(a)).filter(|a| !a.descricao.is_empty()).or_else(|| self.arquivos.get(&p.caminho));
             if let Some(a) = a { p.descricao = a.descricao.clone(); p.icone = a.icone.clone(); }
-            if let Some(s) = self.servicos.get(&p.pid) && p.nome.eq_ignore_ascii_case("svchost.exe") { p.descricao = if s.len() == 1 { format!("Host de Serviço: {}", s[0]) } else { format!("Host de Serviço: {} (+{})", s[0], s.len() - 1) }; }
-            if p.pid == 4 { p.descricao = "Sistema".into(); }
-            if &*p.nome == "Memory Compression" { p.descricao = "Memória comprimida".into(); }
+            if let Some(s) = self.servicos.get(&p.pid) && p.nome.eq_ignore_ascii_case("svchost.exe") { p.descricao = if s.len() == 1 { trf("Host de Serviço: {0}", &[&s[0]]) } else { trf("Host de Serviço: {0} (+{1})", &[&s[0], &(s.len() - 1).to_string()]) }; }
+            if p.pid == 4 { p.descricao = tr("Sistema").into(); }
+            if &*p.nome == "Memory Compression" { p.descricao = tr("Memória comprimida").into(); }
             if p.descricao.is_empty() { p.descricao = p.nome.strip_suffix(".exe").unwrap_or(&p.nome).to_string(); }
         }
     }

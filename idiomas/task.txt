@@ -1,3 +1,315 @@
 # Português | English | Español | Français | 简体中文 | 日本語 | Русский
 # A coluna do português é a que está no código. {0} e {1} são trocados por um nome ou número.
 
+
+# Numero de exemplo: de onde saem o separador de milhar e o decimal (comum.rs)
+1.234,5 | 1,234.5 | 1.234,5 | 1 234,5 | 1,234.5 | 1,234.5 | 1 234,5
+
+# MacTask: paginas
+Processos | Processes | Procesos | Processus | 进程 | プロセス | Процессы
+Desempenho | Performance | Rendimiento | Performances | 性能 | パフォーマンス | Производительность
+Inicialização | Startup | Inicio | Démarrage | 启动 | スタートアップ | Автозагрузка
+Usuários | Users | Usuarios | Utilisateurs | 用户 | ユーザー | Пользователи
+Detalhes | Details | Detalles | Détails | 详细信息 | 詳細 | Подробности
+Serviços | Services | Servicios | Services | 服务 | サービス | Службы
+Ajustes | Settings | Ajustes | Réglages | 设置 | 設定 | Настройки
+
+# MacTask: colunas
+Nome | Name | Nombre | Nom | 名称 | 名前 | Имя
+Status | Status | Estado | État | 状态 | 状態 | Состояние
+CPU | CPU | CPU | CPU | CPU | CPU | ЦП
+Memória | Memory | Memoria | Mémoire | 内存 | メモリ | Память
+Disco | Disk | Disco | Disque | 磁盘 | ディスク | Диск
+E/S | I/O | E/S | E/S | I/O | I/O | Ввод/выв.
+Rede | Network | Red | Réseau | 网络 | ネットワーク | Сеть
+GPU | GPU | GPU | GPU | GPU | GPU | ГП
+VRAM | VRAM | VRAM | VRAM | 显存 | VRAM | VRAM
+Editor | Publisher | Editor | Éditeur | 发布者 | 発行元 | Издатель
+Origem | Source | Origen | Origine | 来源 | 登録元 | Источник
+Abre com o Windows | Opens with Windows | Se abre con Windows | Ouvert avec Windows | 随 Windows 启动 | 自動起動 | Запуск с Windows
+Usuário | User | Usuario | Utilisateur | 用户 | ユーザー | Пользователь
+PID | PID | PID | PID | PID | PID | ИД
+Threads | Threads | Subproc. | Threads | 线程 | スレッド | Потоки
+Identif. | Handles | Identif. | Handles | 句柄 | ハンドル | Дескр.
+Tempo CPU | CPU time | Tiempo CPU | Temps CPU | CPU 时间 | CPU 時間 | Время ЦП
+Arq. | Arch. | Arq. | Arch. | 架构 | 種類 | Арх.
+Descrição | Description | Descripción | Description | 描述 | 説明 | Описание
+Grupo | Group | Grupo | Groupe | 组 | グループ | Группа
+
+# MacTask: listas
+Aplicativos | Apps | Aplicaciones | Applications | 应用 | アプリ | Приложения
+Em segundo plano | Background | En segundo plano | En arrière-plan | 后台 | バックグラウンド | Фоновые
+Não responde | Not responding | No responde | Ne répond pas | 无响应 | 応答なし | Не отвечает
+Suspenso | Suspended | Suspendido | Suspendu | 已挂起 | 中断 | Приостановлен
+Eficiência | Efficiency | Eficiencia | Efficacité | 效率模式 | 効率モード | Эффективность
+Em execução | Running | En ejecución | En cours | 正在运行 | 実行中 | Работает
+Desconectado | Disconnected | Desconectado | Déconnecté | 已断开连接 | 切断 | Отключён
+Registro | Registry | Registro | Registre | 注册表 | レジストリ | Реестр
+Registro, todos | Registry, all | Registro, todos | Registre, tous | 注册表，所有用户 | レジストリ、全員 | Реестр, все
+Pasta | Folder | Carpeta | Dossier | 文件夹 | フォルダー | Папка
+Pasta, todos | Folder, all | Carpeta, todos | Dossier, tous | 文件夹，所有用户 | フォルダー、全員 | Папка, все
+App da loja | Store app | App de la tienda | App du Store | 商店应用 | ストアアプリ | Из магазина
+Parado | Stopped | Detenido | Arrêté | 已停止 | 停止 | Остановлена
+Iniciando | Starting | Iniciando | Démarrage | 正在启动 | 開始中 | Запускается
+Parando | Stopping | Deteniendo | Arrêt en cours | 正在停止 | 停止中 | Останавл.
+Retomando | Resuming | Reanudando | Reprise | 正在继续 | 再開中 | Возобновл.
+Pausando | Pausing | Pausando | Mise en pause | 正在暂停 | 一時停止中 | Приостан.
+Pausado | Paused | En pausa | En pause | 已暂停 | 一時停止 | Пауза
+Buscar | Search | Buscar | Rechercher | 搜索 | 検索 | Поиск
+Lendo… | Loading… | Cargando… | Lecture… | 正在读取… | 読み込み中… | Чтение…
+Nada encontrado | Nothing found | No se encontró nada | Aucun résultat | 未找到任何内容 | 見つかりません | Ничего не найдено
+
+# MacTask: nomes de processos
+Processo Ocioso do Sistema | System Idle Process | Proceso inactivo del sistema | Processus inactif du système | 系统空闲进程 | システム アイドル プロセス | Бездействие системы
+Sistema | System | Sistema | Système | 系统 | システム | Система
+Memória comprimida | Compressed memory | Memoria comprimida | Mémoire compressée | 压缩内存 | 圧縮メモリ | Сжатая память
+Host de Serviço: {0} | Service Host: {0} | Host de servicio: {0} | Hôte de service : {0} | 服务主机：{0} | サービス ホスト: {0} | Узел службы: {0}
+Host de Serviço: {0} (+{1}) | Service Host: {0} (+{1}) | Host de servicio: {0} (+{1}) | Hôte de service : {0} (+{1}) | 服务主机：{0} (+{1}) | サービス ホスト: {0} (+{1}) | Узел службы: {0} (+{1})
+
+# MacTask: botoes e menu da linha
+Abrir como admin | Open as admin | Abrir como admin | Ouvrir en admin | 以管理员身份打开 | 管理者として開く | От имени админа
+Liberar VRAM | Free up VRAM | Liberar VRAM | Libérer la VRAM | 释放显存 | VRAM を解放 | Освободить VRAM
+Liberar VRAM… | Free up VRAM… | Liberar VRAM… | Libérer la VRAM… | 释放显存… | VRAM を解放… | Освободить VRAM…
+Liberar RAM | Free up RAM | Liberar RAM | Libérer la RAM | 释放内存 | RAM を解放 | Освободить ОЗУ
+Encerrar tarefa | End task | Finalizar tarea | Fin de tâche | 结束任务 | タスクの終了 | Снять задачу
+Nova tarefa | New task | Nueva tarea | Nouvelle tâche | 新建任务 | 新しいタスク | Новая задача
+Ativar | Enable | Habilitar | Activer | 启用 | 有効にする | Включить
+Desativar | Disable | Deshabilitar | Désactiver | 禁用 | 無効にする | Отключить
+Iniciar{0} | Start{0} | Iniciar{0} | Démarrer{0} | 启动{0} | 開始{0} | Запустить{0}
+Parar | Stop | Detener | Arrêter | 停止 | 停止 | Остановить
+Reiniciar | Restart | Reiniciar | Redémarrer | 重新启动 | 再起動 | Перезапустить
+Expandir | Expand | Expandir | Développer | 展开 | 展開 | Развернуть
+Recolher | Collapse | Contraer | Réduire | 折叠 | 折りたたむ | Свернуть
+Trazer para a frente | Bring to front | Traer al frente | Mettre au premier plan | 置于最前 | 前面に移動 | На передний план
+Encerrar árvore de processos | End process tree | Finalizar árbol de procesos | Arrêter l'arborescence du processus | 结束进程树 | プロセス ツリーの終了 | Завершить дерево процессов
+Modo de eficiência | Efficiency mode | Modo de eficiencia | Mode efficacité | 效率模式 | 効率モード | Режим эффективности
+Prioridade | Priority | Prioridad | Priorité | 优先级 | 優先度 | Приоритет
+Tempo real | Realtime | Tiempo real | Temps réel | 实时 | リアルタイム | Реального времени
+Alta | High | Alta | Haute | 高 | 高 | Высокий
+Acima do normal | Above normal | Por encima de lo normal | Supérieure à la normale | 高于正常 | 通常以上 | Выше среднего
+Normal | Normal | Normal | Normale | 正常 | 通常 | Обычный
+Abaixo do normal | Below normal | Por debajo de lo normal | Inférieure à la normale | 低于正常 | 通常以下 | Ниже среднего
+Baixa | Low | Baja | Basse | 低 | 低 | Низкий
+Afinidade… | Affinity… | Afinidad… | Affinité… | 相关性… | 関係の設定… | Сходство…
+Ir para detalhes | Go to details | Ir a detalles | Accéder aux détails | 转到详细信息 | 詳細に移動 | Перейти к подробностям
+Ir para serviços | Go to services | Ir a servicios | Accéder aux services | 转到服务 | サービスに移動 | Перейти к службам
+Abrir local do arquivo | Open file location | Abrir ubicación del archivo | Ouvrir l'emplacement du fichier | 打开文件所在位置 | ファイルの場所を開く | Открыть расположение файла
+Copiar caminho | Copy path | Copiar ruta | Copier le chemin | 复制路径 | パスをコピー | Копировать путь
+Pesquisar na internet | Search online | Buscar en Internet | Rechercher sur Internet | 在线搜索 | オンラインで検索 | Поиск в Интернете
+Propriedades | Properties | Propiedades | Propriétés | 属性 | プロパティ | Свойства
+Desconectar | Disconnect | Desconectar | Déconnecter | 断开连接 | 切断 | Отключить
+Encerrar sessão | Sign out | Cerrar sesión | Fermer la session | 注销 | サインアウト | Завершить сеанс
+Encerrar sessão… | Sign out… | Cerrar sesión… | Fermer la session… | 注销… | サインアウト… | Завершить сеанс…
+Abrir Serviços do Windows | Open Windows Services | Abrir Servicios de Windows | Ouvrir les services Windows | 打开 Windows 服务 | Windows のサービスを開く | Открыть службы Windows
+
+# MacTask: perguntas
+Cancelar | Cancel | Cancelar | Annuler | 取消 | キャンセル | Отмена
+Encerrar {0}? | End {0}? | ¿Finalizar {0}? | Arrêter {0} ? | 要结束 {0} 吗？ | {0} を終了しますか？ | Завершить {0}?
+O Windows depende deste processo. Encerrar vai derrubar o sistema na hora, e o que não foi salvo se perde. | Windows depends on this process. Ending it will crash the system right away, and unsaved work will be lost. | Windows depende de este proceso. Finalizarlo hará caer el sistema al instante y se perderá lo que no se haya guardado. | Windows dépend de ce processus. L'arrêter fera planter le système aussitôt, et ce qui n'est pas enregistré sera perdu. | Windows 依赖此进程。结束它会使系统立即崩溃，未保存的内容将丢失。 | Windows はこのプロセスに依存しています。終了するとシステムがすぐに停止し、保存していない内容は失われます。 | От этого процесса зависит Windows. Его завершение сразу обрушит систему, и несохранённые данные пропадут.
+Encerrar mesmo assim | End anyway | Finalizar de todos modos | Arrêter quand même | 仍然结束 | それでも終了 | Всё равно завершить
+Encerrar {0} e o que ele abriu? | End {0} and everything it opened? | ¿Finalizar {0} y lo que abrió? | Arrêter {0} et ce qu'il a ouvert ? | 要结束 {0} 及其打开的进程吗？ | {0} とそこから開いたものを終了しますか？ | Завершить {0} и всё, что он открыл?
+Há processos dos quais o Windows depende: o sistema vai cair na hora. | Windows depends on some of these processes: the system will crash right away. | Windows depende de algunos de estos procesos: el sistema caerá al instante. | Windows dépend de certains de ces processus : le système plantera aussitôt. | 其中有 Windows 依赖的进程：系统会立即崩溃。 | Windows が依存しているプロセスが含まれています。システムがすぐに停止します。 | Среди них есть процессы, нужные Windows: система сразу рухнет.
+São {0} processos. O que não foi salvo neles se perde. | Processes: {0}. Unsaved work in them will be lost. | Procesos: {0}. Lo que no se haya guardado en ellos se perderá. | Processus : {0}. Ce qui n'y est pas enregistré sera perdu. | 共 {0} 个进程。其中未保存的内容将丢失。 | プロセス数: {0}。保存していない内容は失われます。 | Процессов: {0}. Несохранённые в них данные пропадут.
+Encerrar todos | End all | Finalizar todos | Tout arrêter | 全部结束 | すべて終了 | Завершить все
+Afinidade do processador | Processor affinity | Afinidad del procesador | Affinité du processeur | 处理器相关性 | プロセッサの関係 | Сходство процессоров
+Em quais núcleos {0} pode rodar? | Which cores can {0} run on? | ¿En qué núcleos puede ejecutarse {0}? | Sur quels cœurs {0} peut-il s'exécuter ? | {0} 可以在哪些核心上运行？ | {0} をどのコアで実行しますか？ | На каких ядрах может работать {0}?
+Aplicar | Apply | Aplicar | Appliquer | 应用 | 適用 | Применить
+Encerrar esta sessão? | Sign out this session? | ¿Cerrar esta sesión? | Fermer cette session ? | 要注销此会话吗？ | このセッションをサインアウトしますか？ | Завершить этот сеанс?
+Os programas dessa pessoa serão fechados, e o que não foi salvo se perde. | This person's programs will be closed, and unsaved work will be lost. | Se cerrarán los programas de esta persona y se perderá lo que no se haya guardado. | Les programmes de cette personne seront fermés, et ce qui n'est pas enregistré sera perdu. | 此人的程序将被关闭，未保存的内容将丢失。 | この人のプログラムは閉じられ、保存していない内容は失われます。 | Программы этого пользователя закроются, и несохранённые данные пропадут.
+Marque de quem tirar. Navegadores reabrem só o vídeo e as abas ficam: a tela deles pisca. Os outros são fechados, então salve antes. | Choose what to take it from. Browsers only reload their video and keep their tabs: they just flicker. The others are closed, so save first. | Marca a quién quitársela. Los navegadores solo reabren el video y conservan las pestañas: su ventana parpadea. Los demás se cierran, así que guarda antes. | Cochez à qui la reprendre. Les navigateurs ne rouvrent que la vidéo et gardent leurs onglets : leur fenêtre clignote. Les autres sont fermés, enregistrez d'abord. | 勾选要从哪些程序释放。浏览器只会重启视频部分并保留标签页，画面会闪一下。其他程序会被关闭，请先保存。 | 解放する対象を選んでください。ブラウザーは映像だけを再開し、タブは残ります（画面が一瞬ちらつきます）。ほかのプログラムは閉じられるので、先に保存してください。 | Отметьте, у кого её забрать. Браузеры перезапустят только видео, вкладки останутся: окно лишь мигнёт. Остальные закроются, поэтому сначала сохраните данные.
+Liberar | Free up | Liberar | Libérer | 释放 | 解放 | Освободить
+reabre o vídeo | reloads video | reabre el video | relance la vidéo | 重启视频 | 映像を再開 | перезапуск видео
+fecha o programa | closes the app | cierra la app | ferme l'app | 关闭程序 | アプリを閉じる | закрытие
+
+# MacTask: avisos
+O Windows não deixou: abra o MacTask como administrador. | Windows didn't allow it: open MacTask as administrator. | Windows no lo permitió: abre MacTask como administrador. | Windows a refusé : ouvrez MacTask en tant qu'administrateur. | Windows 不允许此操作：请以管理员身份打开 MacTask。 | Windows に拒否されました。MacTask を管理者として開いてください。 | Система Windows не разрешила: откройте MacTask от имени администратора.
+Este processo já terminou. | This process has already ended. | Este proceso ya terminó. | Ce processus est déjà terminé. | 此进程已结束。 | このプロセスはすでに終了しています。 | Этот процесс уже завершён.
+Liberando RAM… | Freeing up RAM… | Liberando RAM… | Libération de la RAM… | 正在释放内存… | RAM を解放しています… | Освобождение ОЗУ…
+Liberando VRAM… | Freeing up VRAM… | Liberando VRAM… | Libération de la VRAM… | 正在释放显存… | VRAM を解放しています… | Освобождение VRAM…
+A RAM já estava enxuta: não havia o que liberar. | RAM was already lean: there was nothing to free up. | La RAM ya estaba al mínimo: no había nada que liberar. | La RAM était déjà au minimum : il n'y avait rien à libérer. | 内存已经很精简：没有可释放的内容。 | RAM に余分な使用はなく、解放できるものはありませんでした。 | ОЗУ уже почти не занята лишним: освобождать нечего.
+{0} de RAM liberados: de {1} para {2} em uso. | {0} of RAM freed: from {1} to {2} in use. | {0} de RAM liberados: de {1} a {2} en uso. | {0} de RAM libérés : de {1} à {2} utilisés. | 已释放 {0} 内存：使用量从 {1} 降至 {2}。 | RAM を {0} 解放しました（使用中: {1} → {2}）。 | Освобождено {0} ОЗУ: занято было {1}, стало {2}.
+Os programas já voltaram a usar a mesma VRAM. | The programs are already using the same VRAM again. | Los programas ya volvieron a usar la misma VRAM. | Les programmes utilisent déjà de nouveau la même VRAM. | 程序又占用了同样多的显存。 | プログラムがすでに同じ量の VRAM を使用しています。 | Программы уже снова заняли ту же VRAM.
+{0} de VRAM liberados: de {1} para {2} em uso. | {0} of VRAM freed: from {1} to {2} in use. | {0} de VRAM liberados: de {1} a {2} en uso. | {0} de VRAM libérés : de {1} à {2} utilisés. | 已释放 {0} 显存：使用量从 {1} 降至 {2}。 | VRAM を {0} 解放しました（使用中: {1} → {2}）。 | Освобождено {0} VRAM: занято было {1}, стало {2}.
+Nada a liberar: só o Windows está usando a placa, ou os programas acabaram de reiniciar o vídeo. | Nothing to free up: only Windows is using the card, or the programs have just restarted their video. | Nada que liberar: solo Windows usa la tarjeta, o los programas acaban de reiniciar el video. | Rien à libérer : seul Windows utilise la carte, ou les programmes viennent de relancer la vidéo. | 没有可释放的内容：只有 Windows 在使用显卡，或者程序刚刚重启了视频。 | 解放できるものはありません。Windows だけが使用中か、プログラムが映像を再開した直後です。 | Освобождать нечего: видеокарту занимает только Windows или программы только что перезапустили видео.
+O Windows aplicou uma prioridade menor: esta precisa de administrador. | Windows applied a lower priority: this one needs administrator rights. | Windows aplicó una prioridad menor: esta necesita permisos de administrador. | Windows a appliqué une priorité plus basse : celle-ci exige les droits d'administrateur. | Windows 应用了较低的优先级：此优先级需要管理员权限。 | Windows が低い優先度を適用しました。この優先度には管理者権限が必要です。 | Система Windows задала приоритет ниже: для этого нужны права администратора.
+Iniciando o serviço… | Starting the service… | Iniciando el servicio… | Démarrage du service… | 正在启动服务… | サービスを開始しています… | Запуск службы…
+Parando o serviço… | Stopping the service… | Deteniendo el servicio… | Arrêt du service… | 正在停止服务… | サービスを停止しています… | Остановка службы…
+Reiniciando o serviço… | Restarting the service… | Reiniciando el servicio… | Redémarrage du service… | 正在重新启动服务… | サービスを再起動しています… | Перезапуск службы…
+Pronto. | Done. | Listo. | Terminé. | 完成。 | 完了しました。 | Готово.
+O serviço demorou demais para responder. | The service took too long to respond. | El servicio tardó demasiado en responder. | Le service a mis trop de temps à répondre. | 服务响应时间过长。 | サービスの応答に時間がかかりすぎました。 | Служба слишком долго не отвечает.
+Executar nova tarefa | Run new task | Ejecutar nueva tarea | Exécuter une nouvelle tâche | 运行新任务 | 新しいタスクの実行 | Запустить новую задачу
+Digite o nome de um programa, pasta, documento ou site, e o Windows vai abri-lo. | Type the name of a program, folder, document, or website, and Windows will open it. | Escribe el nombre de un programa, carpeta, documento o sitio web y Windows lo abrirá. | Entrez le nom d'un programme, dossier, document ou site, et Windows l'ouvrira. | 键入程序、文件夹、文档或网站的名称，Windows 将为你打开它。 | プログラム、フォルダー、ドキュメント、またはサイトの名前を入力すると、Windows が開きます。 | Введите имя программы, папки, документа или сайта, и Windows откроет их.
+Continuo aqui, perto do relógio. Para fechar de vez: botão direito, Sair. | Still here, next to the clock. To close for good: right-click, Quit. | Sigo aquí, junto al reloj. Para cerrar del todo: clic derecho, Salir. | Je reste ici, près de l'horloge. Pour fermer pour de bon : clic droit, Quitter. | 我还在这里，就在时钟旁边。要彻底关闭：右键单击，选择“退出”。 | 時計の横で動作を続けています。完全に閉じるには、右クリックして「終了」を選んでください。 | Я остаюсь здесь, рядом с часами. Чтобы закрыть совсем: правая кнопка, «Выход».
+Abrir o MacTask | Open MacTask | Abrir MacTask | Ouvrir MacTask | 打开 MacTask | MacTask を開く | Открыть MacTask
+Sair | Quit | Salir | Quitter | 退出 | 終了 | Выход
+
+# MacTask: desempenho
+Processador | Processor | Procesador | Processeur | 处理器 | プロセッサ | Процессор
+Disco {0} | Disk {0} | Disco {0} | Disque {0} | 磁盘 {0} | ディスク {0} | Диск {0}
+Disco {0} ({1}) | Disk {0} ({1}) | Disco {0} ({1}) | Disque {0} ({1}) | 磁盘 {0} ({1}) | ディスク {0} ({1}) | Диск {0} ({1})
+Placa de vídeo | Graphics card | Tarjeta gráfica | Carte graphique | 显卡 | グラフィックス | Видеокарта
+Placa de vídeo {0} | Graphics card {0} | Tarjeta gráfica {0} | Carte graphique {0} | 显卡 {0} | グラフィックス {0} | Видеокарта {0}
+Total | Total | Total | Total | 总计 | 全体 | Всего
+Núcleos | Cores | Núcleos | Cœurs | 核心 | コア | Ядра
+Utilização | Usage | Uso | Utilisation | 利用率 | 使用率 | Загрузка
+Velocidade | Speed | Velocidad | Vitesse | 速度 | 速度 | Скорость
+Identificadores | Handles | Identificadores | Handles | 句柄 | ハンドル | Дескрипторы
+Tempo ligado | Uptime | Tiempo activo | Durée d'activité | 正常运行时间 | 稼働時間 | Время работы
+Velocidade base | Base speed | Velocidad base | Vitesse de base | 基准速度 | 基本速度 | Базовая скорость
+Soquetes | Sockets | Sockets | Sockets | 插槽 | ソケット | Сокеты
+Processadores lógicos | Logical processors | Procesad. lógicos | Processeurs logiques | 逻辑处理器 | 論理プロセッサ | Логич. процессоры
+Virtualização | Virtualization | Virtualización | Virtualisation | 虚拟化 | 仮想化 | Виртуализация
+Habilitada | Enabled | Habilitada | Activée | 已启用 | 有効 | Включена
+Desabilitada | Disabled | Deshabilitada | Désactivée | 已禁用 | 無効 | Отключена
+Cache L1 | L1 cache | Caché L1 | Cache L1 | L1 缓存 | L1 キャッシュ | Кэш L1
+Cache L2 | L2 cache | Caché L2 | Cache L2 | L2 缓存 | L2 キャッシュ | Кэш L2
+Cache L3 | L3 cache | Caché L3 | Cache L3 | L3 缓存 | L3 キャッシュ | Кэш L3
+Uso de memória | Memory usage | Uso de memoria | Utilisation de la mémoire | 内存使用量 | メモリ使用量 | Использование памяти
+Em uso | In use | En uso | Utilisée | 使用中 | 使用中 | Используется
+Comprimida | Compressed | Comprimida | Compressée | 已压缩 | 圧縮 | Сжатая
+Disponível | Available | Disponible | Disponible | 可用 | 利用可能 | Доступно
+Confirmada | Committed | Confirmada | Validée | 已提交 | コミット済み | Выделено
+Em cache | Cached | En caché | En cache | 已缓存 | キャッシュ済み | Кэшировано
+Pool paginável | Paged pool | Bloque paginado | Pool paginé | 分页缓冲池 | ページ プール | Выгруж. пул
+Pool não paginável | Non-paged pool | Bloque no paginado | Pool non paginé | 非分页缓冲池 | 非ページ プール | Невыгруж. пул
+Slots usados | Slots used | Ranuras usadas | Emplacements utilisés | 已用插槽 | スロット使用数 | Занято слотов
+{0} de {1} | {0} of {1} | {0} de {1} | {0} sur {1} | {0}/{1} | {0}/{1} | {0} из {1}
+Formato | Form factor | Formato | Format | 外形规格 | フォーム ファクター | Форм-фактор
+Reservada p/ hardware | Hardware reserved | Reserv. hardware | Réservée au matériel | 为硬件保留 | ハードウェア予約済み | Для оборудования
+Tempo ativo | Active time | Tiempo de actividad | Temps d'activité | 活动时间 | アクティブな時間 | Активное время
+Leitura e gravação | Read and write | Lectura y escritura | Lecture et écriture | 读取和写入 | 読み取りと書き込み | Чтение и запись
+Leitura | Read | Lectura | Lecture | 读取 | 読み取り | Чтение
+Gravação | Write | Escritura | Écriture | 写入 | 書き込み | Запись
+Resposta média | Avg. response | Respuesta media | Réponse moyenne | 平均响应 | 平均応答時間 | Средний отклик
+Tipo | Type | Tipo | Type | 类型 | 種類 | Тип
+Capacidade | Capacity | Capacidad | Capacité | 容量 | 容量 | Ёмкость
+Disco do sistema | System disk | Disco del sistema | Disque système | 系统磁盘 | システム ディスク | Системный диск
+Sim | Yes | Sí | Oui | 是 | はい | Да
+Não | No | No | Non | 否 | いいえ | Нет
+Taxa de transferência | Throughput | Velocidad de transferencia | Débit | 吞吐量 | スループット | Пропускная способность
+Recebendo | Receiving | Recibiendo | Réception | 接收 | 受信 | Получение
+Enviando | Sending | Enviando | Envoi | 发送 | 送信 | Отправка
+Conexão | Connection | Conexión | Connexion | 连接 | 接続 | Подключение
+Outra | Other | Otra | Autre | 其他 | その他 | Другое
+Velocidade do link | Link speed | Velocidad del enlace | Vitesse de liaison | 链路速度 | リンク速度 | Скорость канала
+Cópia | Copy | Copia | Copie | 复制 | コピー | Копирование
+Decodificação de vídeo | Video decode | Decodificación de video | Décodage vidéo | 视频解码 | ビデオ デコード | Декодирование видео
+Codificação de vídeo | Video encode | Codificación de video | Encodage vidéo | 视频编码 | ビデオ エンコード | Кодирование видео
+Memória dedicada | Dedicated memory | Memoria dedicada | Mémoire dédiée | 专用内存 | 専用メモリ | Выделенная память
+Memória compartilhada | Shared memory | Memoria compartida | Mémoire partagée | 共享内存 | 共有メモリ | Общая память
+Compartilhada | Shared | Compartida | Partagée | 共享 | 共有 | Общая
+Temperatura | Temperature | Temperatura | Température | 温度 | 温度 | Температура
+Versão do driver | Driver version | Versión del driver | Version du pilote | 驱动程序版本 | ドライバーのバージョン | Версия драйвера
+{0} minutos | {0} minutes | {0} minutos | {0} minutes | {0} 分钟 | {0} 分 | {0} мин
+{0} segundos | {0} seconds | {0} segundos | {0} secondes | {0} 秒 | {0} 秒 | {0} с
+agora | now | ahora | maintenant | 现在 | 現在 | сейчас
+
+# MacTask: ajustes
+Geral | General | General | Général | 通用 | 一般 | Общие
+Sobre | About | Acerca de | À propos | 关于 | 情報 | О программе
+Iniciar com o Windows | Start with Windows | Iniciar con Windows | Démarrer avec Windows | 随 Windows 启动 | Windowsの起動時に開く | Запускать вместе с Windows
+Continuar perto do relógio ao fechar | Stay next to the clock when closed | Seguir junto al reloj al cerrar | Rester près de l'horloge à la fermeture | 关闭后保留在时钟旁 | 閉じても時計の横に残す | Оставаться у часов после закрытия
+Esconder ao minimizar | Hide when minimized | Ocultar al minimizar | Masquer lors de la réduction | 最小化时隐藏 | 最小化したら隠す | Скрывать при сворачивании
+Sempre visível | Always on top | Siempre visible | Toujours visible | 始终置顶 | 常に手前に表示 | Поверх всех окон
+Conteúdo | Content | Contenido | Contenu | 内容 | 内容 | Содержимое
+Abrir mostrando | Open showing | Abrir mostrando | Ouvrir sur | 打开时显示 | 開いたときの表示 | Открывать раздел
+Velocidade dos números | Update speed | Velocidad de actualización | Vitesse d'actualisation | 更新速度 | 更新の頻度 | Темп обновления
+Pausada | Paused | En pausa | En pause | 已暂停 | 一時停止 | Пауза
+Separar processos por tipo | Group processes by type | Agrupar procesos por tipo | Grouper les processus par type | 按类型分组进程 | プロセスを種類ごとに分ける | Группировать процессы по типу
+Administrador | Administrator | Administrador | Administrateur | 管理员 | 管理者 | Администратор
+Ligado | On | Activado | Activé | 开 | オン | Вкл.
+Versão | Version | Versión | Version | 版本 | バージョン | Версия
+
+# MacTV: widget
+Telas | Displays | Pantallas | Écrans | 显示器 | ディスプレイ | Экраны
+{0} telas | {0} displays | {0} pantallas | {0} écrans | {0} 个显示器 | ディスプレイ {0} 台 | Экранов: {0}
+{0} e {1} | {0} and {1} | {0} y {1} | {0} et {1} | {0}和{1} | {0}と{1} | {0} и {1}
+Falta {0} | Missing {0} | Falta {0} | Il manque {0} | 缺少 {0} | {0} がありません | Нет {0}
+Voltando… | Reverting… | Volviendo… | Rétablissement… | 正在还原… | 元に戻しています… | Возврат…
+Trocando para {0}… | Switching to {0}… | Cambiando a {0}… | Passage à {0}… | 正在切换到 {0}… | {0} に切り替えています… | Переключение на {0}…
+Ctrl+Alt+T vai para {0} | Ctrl+Alt+T goes to {0} | Ctrl+Alt+T va a {0} | Ctrl+Alt+T passe à {0} | Ctrl+Alt+T 切换到 {0} | Ctrl+Alt+T で {0} へ | Ctrl+Alt+T: перейти к {0}
+Arranjo sem cenário | Layout without a scene | Disposición sin escena | Disposition sans scène | 当前布局没有场景 | シーンのない配置 | Расположение без сцены
+As telas ficaram certas? | Do the displays look right? | ¿Quedaron bien las pantallas? | Les écrans sont-ils corrects ? | 显示器正常吗？ | 表示は正しいですか？ | С экранами всё в порядке?
+Sem resposta, volto como estava em {0} s | With no answer, I'll revert in {0} s | Sin respuesta, todo volverá en {0} s | Sans réponse, retour dans {0} s | 若无响应，{0} 秒后还原 | 応答がなければ {0} 秒後に戻します | Без ответа всё вернётся через {0} с
+Ficar assim | Keep it | Dejar así | Garder | 保留 | このままにする | Оставить так
+Voltar{0} | Revert{0} | Deshacer{0} | Rétablir{0} | 还原{0} | 元に戻す{0} | Вернуть{0}
+
+# MacTV: menu e avisos
+Editar cenários… | Edit scenes… | Editar escenas… | Modifier les scènes… | 编辑场景… | シーンを編集… | Изменить сцены…
+Personalizar widget… | Customize widget… | Personalizar widget… | Personnaliser le widget… | 自定义小组件… | ウィジェットをカスタマイズ… | Настроить виджет…
+O Windows não deixou mudar isso. | Windows didn't allow this change. | Windows no permitió cambiar esto. | Windows n'a pas permis ce changement. | Windows 不允许更改此项。 | Windows がこの変更を許可しませんでした。 | Система Windows не разрешила это изменить.
+Ctrl+Alt+F{0} já é de outro programa. | Ctrl+Alt+F{0} is already used by another program. | Ctrl+Alt+F{0} ya lo usa otro programa. | Ctrl+Alt+F{0} est déjà utilisé par un autre programme. | Ctrl+Alt+F{0} 已被其他程序占用。 | Ctrl+Alt+F{0} はほかのプログラムが使用しています。 | Ctrl+Alt+F{0} уже занято другой программой.
+{0} não responde. Está ligada? | {0} isn't responding. Is it on? | {0} no responde. ¿Está encendida? | {0} ne répond pas. Est-ce allumé ? | {0} 无响应。是否已打开电源？ | {0} が応答しません。電源は入っていますか？ | Нет ответа: {0}. Питание включено?
+As telas não param de mudar | The displays keep changing | Las pantallas no dejan de cambiar | Les écrans n'arrêtent pas de changer | 显示器一直在变化 | ディスプレイの状態が変わり続けています | Экраны постоянно меняются
+A placa de vídeo não tem saída livre para todas as telas. | The graphics card has no free output for all the displays. | La tarjeta gráfica no tiene salidas libres para todas las pantallas. | La carte graphique n'a pas assez de sorties libres pour tous les écrans. | 显卡没有足够的空闲输出来连接所有显示器。 | すべてのディスプレイに使える空き出力がグラフィックス カードにありません。 | У видеокарты не хватает свободных выходов для всех экранов.
+Este cenário não tem telas. Escolha ao menos uma. | This scene has no displays. Choose at least one. | Esta escena no tiene pantallas. Elige al menos una. | Cette scène n'a pas d'écran. Choisissez-en au moins un. | 此场景没有显示器。请至少选择一个。 | このシーンにはディスプレイがありません。1 台以上選んでください。 | В этой сцене нет экранов. Выберите хотя бы один.
+O Windows não deixou as telas como pedido. | Windows didn't set the displays as requested. | Windows no dejó las pantallas como se pidió. | Windows n'a pas réglé les écrans comme demandé. | Windows 未按要求设置显示器。 | Windows が指定どおりにディスプレイを設定しませんでした。 | Система Windows не настроила экраны, как требовалось.
+As telas de antes não estão mais ligadas. | The previous displays are no longer connected. | Las pantallas de antes ya no están conectadas. | Les écrans précédents ne sont plus connectés. | 之前的显示器已不再连接。 | 以前のディスプレイはもう接続されていません。 | Прежние экраны больше не подключены.
+
+# MacTV: ajustes de um cenario
+Novo cenário | New scene | Nueva escena | Nouvelle scène | 新建场景 | 新規シーン | Новая сцена
+Alternar entre os dois últimos cenários | Switch between the last two scenes | Alternar entre las dos últimas escenas | Basculer entre les deux dernières scènes | 在最近两个场景之间切换 | 直前の 2 つのシーンを切り替える | Переключать две последние сцены
+Usar agora | Use now | Usar ahora | Utiliser | 立即使用 | 今すぐ使う | Применить
+não responde | not responding | no responde | ne répond pas | 无响应 | 応答なし | не отвечает
+apagada | off | apagada | éteint | 已关闭 | オフ | выключен
+Ícone | Icon | Icono | Icône | 图标 | アイコン | Значок
+Cor | Color | Color | Couleur | 颜色 | 色 | Цвет
+Tela principal | Main display | Pantalla principal | Écran principal | 主显示器 | メイン ディスプレイ | Основной экран
+Nenhuma | None | Ninguna | Aucune | 无 | なし | Нет
+Som | Sound | Sonido | Son | 声音 | サウンド | Звук
+Não mexer | Leave as is | No cambiar | Ne pas changer | 不更改 | 変更しない | Не менять
+Sair por {0} | Play through {0} | Salida por {0} | Sortie sur {0} | 通过 {0} 播放 | {0} から出力 | Выводить на {0}
+Saída desligada agora | Output is off right now | Salida desconectada ahora | Sortie actuellement éteinte | 输出设备当前已关闭 | 出力は現在オフです | Выход сейчас отключён
+Atalho | Shortcut | Atajo | Raccourci | 快捷键 | ショートカット | Сочетание клавиш
+Nenhum | None | Ninguno | Aucun | 无 | なし | Нет
+Ctrl+Alt+F{0} (hoje é de {1}) | Ctrl+Alt+F{0} (now used by {1}) | Ctrl+Alt+F{0} (ahora es de {1}) | Ctrl+Alt+F{0} (utilisé par {1}) | Ctrl+Alt+F{0}（目前属于 {1}） | Ctrl+Alt+F{0}（現在は {1}） | Ctrl+Alt+F{0} (сейчас: {1})
+Mostrar no widget | Show in widget | Mostrar en el widget | Afficher dans le widget | 在小组件中显示 | ウィジェットに表示 | Показывать в виджете
+Posição no widget | Position in widget | Posición en el widget | Position dans le widget | 在小组件中的位置 | ウィジェット内の位置 | Место в виджете
+Antes | Earlier | Antes | Avant | 前移 | 前へ | Раньше
+Depois | Later | Después | Après | 后移 | 後へ | Позже
+Excluir cenário | Delete scene | Eliminar escena | Supprimer la scène | 删除场景 | シーンを削除 | Удалить сцену
+Clique de novo para excluir | Click again to delete | Haz clic de nuevo para eliminar | Cliquez à nouveau pour supprimer | 再次点击以删除 | もう一度クリックして削除 | Нажмите ещё раз для удаления
+Responda primeiro se as telas ficaram certas. | First answer whether the displays look right. | Responde primero si las pantallas quedaron bien. | Indiquez d'abord si les écrans sont corrects. | 请先回答显示器是否正常。 | 先に、表示が正しいかどうかを答えてください。 | Сначала ответьте, всё ли в порядке с экранами.
+Ao menos uma tela precisa ficar acesa. | At least one display must stay on. | Al menos una pantalla debe quedar encendida. | Au moins un écran doit rester allumé. | 至少要有一个显示器保持打开。 | 少なくとも 1 台のディスプレイをオンにしておく必要があります。 | Хотя бы один экран должен оставаться включённым.
+
+# MacTV: pagina do widget
+Widget | Widget | Widget | Widget | 小组件 | ウィジェット | Виджет
+Restaurar padrão | Restore defaults | Restablecer | Rétablir | 恢复默认 | デフォルトに戻す | Сбросить
+Painel | Panel | Panel | Panneau | 面板 | パネル | Панель
+Grade | Grid | Cuadrícula | Grille | 网格 | グリッド | Сетка
+Lista | List | Lista | Liste | 列表 | リスト | Список
+Linha | Row | Línea | Ligne | 单行 | 横一列 | Строка
+Dock | Dock | Dock | Dock | 程序坞 | Dock | Dock
+Segmentos | Segments | Segmentos | Segments | 分段 | セグメント | Сегменты
+Botão | Button | Botón | Bouton | 按钮 | ボタン | Кнопка
+Layout | Layout | Diseño | Disposition | 布局 | レイアウト | Макет
+Visual | Look | Aspecto | Apparence | 外观 | 外観 | Вид
+Tamanho | Size | Tamaño | Taille | 大小 | サイズ | Размер
+Espaçamento | Spacing | Espaciado | Espacement | 间距 | 間隔 | Отступы
+Mostrar | Show | Mostrar | Afficher | 显示 | 表示 | Показывать
+Título | Title | Título | Titre | 标题 | タイトル | Заголовок
+Nomes | Names | Nombres | Noms | 名称 | 名前 | Названия
+Botões | Buttons | Botones | Boutons | 按钮 | ボタン | Кнопки
+Onde fica | Placement | Dónde está | Emplacement | 显示层级 | 表示する場所 | Где находится
+Na área de trabalho | On the desktop | En el escritorio | Sur le bureau | 在桌面上 | デスクトップ上 | На рабочем столе
+Sempre à frente | Always on top | Siempre delante | Toujours devant | 始终置顶 | 常に手前 | Поверх окон
+Posição | Position | Posición | Position | 位置 | 位置 | Положение
+Onde você soltou | Where you left it | Donde lo soltaste | Position libre | 你放置的位置 | 置いた場所 | Где оставили
+Travar no lugar | Lock in place | Bloquear en su sitio | Verrouiller sur place | 锁定位置 | 位置を固定 | Закрепить на месте
+Colunas | Columns | Columnas | Colonnes | 列数 | 列 | Столбцы
+Direção | Direction | Dirección | Direction | 方向 | 向き | Направление
+Deitado | Horizontal | Horizontal | Horizontal | 横向 | 横 | Горизонтально
+Em pé | Vertical | Vertical | Vertical | 纵向 | 縦 | Вертикально
+Tema | Theme | Tema | Thème | 主题 | テーマ | Тема
+Do Windows | From Windows | De Windows | De Windows | 跟随 Windows | Windowsに従う | Как в Windows
+Claro | Light | Claro | Clair | 浅色 | ライト | Светлая
+Escuro | Dark | Oscuro | Sombre | 深色 | ダーク | Тёмная
+Cor do escolhido | Selection color | Color del elegido | Couleur de la sélection | 选中项颜色 | 選択中の色 | Цвет выбранного
+Fundo | Background | Fondo | Fond | 背景 | 背景 | Фон
+Cor do fundo | Background color | Color de fondo | Couleur du fond | 背景颜色 | 背景の色 | Цвет фона
+Cantos | Corners | Esquinas | Coins | 圆角 | 角の丸み | Углы
+Borda | Border | Borde | Bordure | 边框 | 枠線 | Граница
+Cor da borda | Border color | Color del borde | Couleur de la bordure | 边框颜色 | 枠線の色 | Цвет границы
+Fundo dos botões | Button background | Fondo de los botones | Fond des boutons | 按钮背景 | ボタンの背景 | Фон кнопок
+Sem | None | Sin | Aucun | 无 | なし | Нет
+Retos | Square | Rectos | Droits | 直角 | 直角 | Прямые

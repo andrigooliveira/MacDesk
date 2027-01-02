@@ -1,4 +1,5 @@
 //! A janela do widget: as trocas, o menu e a pergunta que desfaz sozinha uma troca que deu errado.
+use crate::idioma::{tr, trf};
 use crate::tv::ajustes::{self, Ajustes, Cenario, MAXIMO, tema_claro};
 use crate::tv::editor::{self, Editor};
 use crate::tv::menu::{self, Icone, item, risco};
@@ -356,7 +357,7 @@ fn barra_nova() -> u32 { static M: std::sync::OnceLock<u32> = std::sync::OnceLoc
 /// Os cenarios primeiro, com o atalho de cada um.
 fn itens_do_menu(e: &Estado) -> Vec<menu::Item> {
     let mut v: Vec<menu::Item> = e.aj.cenarios.iter().map(|c| menu::Item { ponta: if c.tecla > 0 { format!("Ctrl+Alt+F{}", c.tecla) } else { String::new() }, ..item(Icone::Cenario(c.icone, c.cor), c.nome.clone(), e.agora == Some(c.id)) }).collect();
-    v.extend([risco(), item(Icone::Desenho(editor::LAPIS), "Editar cenários…", false), item(Icone::Desenho(editor::COR), "Personalizar widget…", false), item(Icone::Desenho(editor::ENERGIA), "Iniciar com o Windows", ajustes::abre_junto()), risco(), item(Icone::Desenho(editor::SAIR), "Sair", false)]);
+    v.extend([risco(), item(Icone::Desenho(editor::LAPIS), tr("Editar cenários…"), false), item(Icone::Desenho(editor::COR), tr("Personalizar widget…"), false), item(Icone::Desenho(editor::ENERGIA), tr("Iniciar com o Windows"), ajustes::abre_junto()), risco(), item(Icone::Desenho(editor::SAIR), tr("Sair"), false)]);
     v
 }
 unsafe fn menu(h: HWND) {
@@ -370,7 +371,7 @@ unsafe fn menu(h: HWND) {
             Some(i) if i < n => e.ir(ids[i]),
             Some(i) if i == n + 1 => editor::abrir(None),
             Some(i) if i == n + 2 => editor::abrir(Some(editor::WIDGET)),
-            Some(i) if i == n + 3 => { if !ajustes::abrir_junto(!junto) { e.avisar("O Windows não deixou mudar isso.".into()); } e.redesenhar(); }
+            Some(i) if i == n + 3 => { if !ajustes::abrir_junto(!junto) { e.avisar(tr("O Windows não deixou mudar isso.").into()); } e.redesenhar(); }
             // No meio de uma troca nao sai: ninguem ficaria para desfazer.
             Some(i) if i == n + 5 && e.ocupado.is_none() && e.pergunta.is_none() => { let _ = DestroyWindow(h); }
             _ => {}
@@ -441,7 +442,7 @@ unsafe extern "system" fn mensagens(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                     e.reler();
                     let agora = e.agora;
                     acertar_ids(&mut e.aj, agora);
-                    if !e.atalhos(olhar) { let n = e.aj.cenario_mut(olhar).map_or(0, |c| std::mem::take(&mut c.tecla)); e.aj.guardar(); editor::avisar(format!("Ctrl+Alt+F{n} já é de outro programa.")); }
+                    if !e.atalhos(olhar) { let n = e.aj.cenario_mut(olhar).map_or(0, |c| std::mem::take(&mut c.tecla)); e.aj.guardar(); editor::avisar(trf("Ctrl+Alt+F{0} já é de outro programa.", &[&n.to_string()])); }
                 }
                 e.aj.guardar();
                 colocar(e);
@@ -476,7 +477,7 @@ pub fn fotos(pasta: &str) -> windows::core::Result<()> {
         foto(&e, &format!("x-{nome}"), widget::Visual { fundo: 0, tema: 1, destaque: 1, cantos: 100, borda: 4, borda_cor: 1, fundo_cor: 1, vertical: v.tem_direcao(), mostra: [true; 5], ..v })?;
     }
     for claro in [false, true] { menu::foto(&format!("{pasta}/menu-{}.bmp", if claro { "claro" } else { "escuro" }), &e.tela, &itens_do_menu(&e), claro)?; }
-    e.recado = Some("TV-PHILCO não responde. Está ligada?".into());
+    e.recado = Some(trf("{0} não responde. Está ligada?", &["TV-PHILCO"]));
     foto(&e, "recado", base)?;
     e.pergunta = Some(11);
     foto(&e, "pergunta", base)

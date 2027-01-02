@@ -1,4 +1,5 @@
 //! Os modelos de widget: onde fica cada peca e como ela e desenhada. Serve a janela do widget e as previas da personalizacao.
+use crate::idioma::{tr, trf};
 use crate::tv::ajustes::{Cenario, MAXIMO};
 use crate::tv::janela::{Acao, BRANCO, CORES, Estado, ICONES, LOGO, PRAZO, miniatura};
 use crate::tela::*;
@@ -70,8 +71,8 @@ pub struct Planta { pub w: f32, pub h: f32, pub alvos: Vec<(Area, Acao)>, titulo
 
 fn detalhe(e: &Estado, c: &Cenario) -> (String, bool) {
     let faltam: Vec<String> = c.telas.iter().filter(|p| !e.telas.iter().any(|t| t.caminho == **p)).map(|p| e.aj.nome_da(p)).collect();
-    if !faltam.is_empty() { return (format!("Falta {}", faltam.join(" e ")), true); }
-    (match c.telas.len() { 1 => e.aj.nome_da(&c.telas[0]), n => format!("{n} telas") }, false)
+    if !faltam.is_empty() { return (trf("Falta {0}", &[&telas::em_lista(faltam.into_iter())]), true); }
+    (match c.telas.len() { 1 => e.aj.nome_da(&c.telas[0]), n => trf("{0} telas", &[&n.to_string()]) }, false)
 }
 
 /// `previa` ignora perguntas e recados.
@@ -154,15 +155,17 @@ pub fn desenhar(d: &Tela, e: &Estado, v: &Visual, p: &Planta, previa: bool) {
     let grossura = if pergunta { 1.0 } else { v.borda as f32 / 2.0 };
     if grossura > 0.0 { d.contorno(todo, (raio - grossura / 2.0).max(0.0), if pergunta { t.trilho } else { Visual::tom(v.borda_cor, Tinta { a: t.trilho.a * 0.7, ..t.trilho }, uso) }, grossura); }
     if let (true, Some(s)) = (pergunta, e.pergunta) {
-        d.texto("As telas ficaram certas?", area(16.0, 14.0, p.w - 32.0, 26.0), 17.0, true, Lado::Meio, t.texto);
-        d.texto(&format!("Sem resposta, volto como estava em {s} s"), area(16.0, 42.0, p.w - 32.0, 20.0), 13.0, false, Lado::Meio, t.fraco);
+        d.texto(tr("As telas ficaram certas?"), area(16.0, 14.0, p.w - 32.0, 26.0), 17.0, true, Lado::Meio, t.texto);
+        d.texto(&trf("Sem resposta, volto como estava em {0} s", &[&s.to_string()]), area(16.0, 42.0, p.w - 32.0, 20.0), 13.0, false, Lado::Meio, t.fraco);
         d.cheio(area(20.0, 76.0, p.w - 40.0, 5.0), 2.5, t.trilho);
         d.cheio(area(20.0, 76.0, (p.w - 40.0) * s as f32 / PRAZO as f32, 5.0), 2.5, t.destaque);
+        // A marca vazia separa esta chave do "Voltar" de navegar.
+        let voltar = trf("Voltar{0}", &[""]);
         for (a, q) in &p.alvos {
             let ficar = *q == Acao::Ficar;
             d.cheio(*a, 18.0, if ficar { t.destaque } else { t.aberto });
             if e.sobre == Some(*q) { d.cheio(*a, 18.0, t.sobre); }
-            d.texto(if ficar { "Ficar assim" } else { "Voltar" }, *a, 13.0, ficar, Lado::Meio, if ficar { BRANCO } else { t.texto });
+            d.texto(if ficar { tr("Ficar assim") } else { voltar.as_str() }, *a, 13.0, ficar, Lado::Meio, if ficar { BRANCO } else { t.texto });
         }
         return;
     }
@@ -173,9 +176,9 @@ pub fn desenhar(d: &Tela, e: &Estado, v: &Visual, p: &Planta, previa: bool) {
         base(area(a.x - 4.0, a.y - 3.0, a.w.min(230.0), 38.0), v.raio(a).max(10.0));
         d.azulejo(area(a.x, a.y + 2.0, 28.0, 28.0), LOGO, "\u{E7F4}");
         let x = area(a.x + 37.0, a.y, a.w - 40.0, 17.0);
-        d.texto("Telas", x, 14.0, true, Lado::Esq, t.texto);
+        d.texto(tr("Telas"), x, 14.0, true, Lado::Esq, t.texto);
         let nome = |id: u32| e.aj.cenario(id).map_or("", |c| c.nome.as_str());
-        let s = match (e.ocupado, e.agora) { (Some(0), _) => "Voltando…".into(), (Some(i), _) => format!("Trocando para {}…", nome(i)), (_, Some(i)) if e.atalho && p.w > 300.0 && e.aj.cenario(e.aj.anterior).is_some() && e.aj.anterior != i => format!("Ctrl+Alt+T vai para {}", nome(e.aj.anterior)), (_, Some(i)) => nome(i).into(), _ => "Arranjo sem cenário".into() };
+        let s = match (e.ocupado, e.agora) { (Some(0), _) => tr("Voltando…").into(), (Some(i), _) => trf("Trocando para {0}…", &[nome(i)]), (_, Some(i)) if e.atalho && p.w > 300.0 && e.aj.cenario(e.aj.anterior).is_some() && e.aj.anterior != i => trf("Ctrl+Alt+T vai para {0}", &[nome(e.aj.anterior)]), (_, Some(i)) => nome(i).into(), _ => tr("Arranjo sem cenário").into() };
         d.texto(&s, area(x.x, a.y + 16.0, x.w, 16.0), 11.5, false, Lado::Esq, t.fraco);
     }
     if let Some(a) = p.trilho { let r = v.raio(area(0.0, 0.0, 30.0, 30.0)); base(a, r); d.cheio(a, r, peso(t.sobre)); }

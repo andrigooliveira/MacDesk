@@ -1,4 +1,5 @@
 //! Os Ajustes do MacTask, na janela de `central.rs`. Cada mudanca vai para o arquivo, e a janela dele, se aberta, le de novo.
+use crate::idioma::tr;
 use super::comum::Ajustes;
 use super::janela::{self, PAGINAS};
 use crate::ajustes::TESTE;
@@ -23,7 +24,7 @@ const ESCOLHEU: usize = 2;
 fn ler() -> Ajustes { Ajustes::abrir(TESTE.load(SeqCst)) }
 pub fn nova() -> impl central::Pagina { Opcoes { aba: 0, aj: ler(), junto: crate::casa::com_windows("task"), bot: Botoes::default() } }
 impl central::Pagina for Opcoes {
-    fn secoes(&self) -> Vec<Secao> { vec![central::secao("Geral", AJUSTE), central::secao("Sobre", SOBRE)] }
+    fn secoes(&self) -> Vec<Secao> { vec![central::secao(tr("Geral"), AJUSTE), central::secao(tr("Sobre"), SOBRE)] }
     fn aba(&self) -> usize { self.aba }
     fn ir(&mut self, _: Jan, n: usize) { self.aba = n; }
 }
@@ -38,7 +39,7 @@ impl Opcoes {
             Ac::Topo => self.mudar(|a| a.topo = !a.topo),
             Ac::Agrupar => self.mudar(|a| a.agrupar = !a.agrupar),
             Ac::Ritmo(n) => self.mudar(|a| a.ritmo = RITMOS[n].1),
-            Ac::Pagina => { let p = self.aj.pagina; adiar(move || if let Some(i) = modal(|| unsafe { menu::escolher((0..6).map(|n| item(Icone::Desenho(""), PAGINAS[n].to_string(), n == p)).collect()) }) { ESCOLHA.store(i, SeqCst); j.avisar(ESCOLHEU); }); }
+            Ac::Pagina => { let p = self.aj.pagina; adiar(move || if let Some(i) = modal(|| unsafe { menu::escolher((0..6).map(|n| item(Icone::Desenho(""), tr(PAGINAS[n]).to_string(), n == p)).collect()) }) { ESCOLHA.store(i, SeqCst); j.avisar(ESCOLHEU); }); }
             Ac::Admin => janela::como_admin(),
         }
     }
@@ -52,28 +53,28 @@ impl Peca for Opcoes {
         let liga = |v: &mut Vec<_>, a: Area, n: usize, nome: &str, on: bool, ac: Ac| { let (dir, meio) = central::linha(d, &t, a, n, nome); let q = area(dir - 38.0, meio - 11.0, 38.0, 22.0); chave(d, &t, q, on); v.push((q.folga(4.0), ac, "")); };
         let botao = |v: &mut Vec<_>, dir: f32, meio: f32, n: &str, ac: Ac| { let l = d.medida(n, 12.5, false).ceil() + 26.0; let q = area(dir - l, meio - 14.0, l, 28.0); d.cheio(q, 8.0, if s == Some(ac) { t.aberto } else { t.sobre }); d.texto(n, q, 12.5, false, Lado::Meio, t.texto); v.push((q, ac, "")); };
         if self.aba == 0 {
-            central::nome_da_pagina(d, &t, "Geral");
+            central::nome_da_pagina(d, &t, tr("Geral"));
             let a = grupo(TOPO, 4);
-            liga(&mut v, a, 0, "Iniciar com o Windows", self.junto, Ac::Junto);
-            liga(&mut v, a, 1, "Continuar perto do relógio ao fechar", self.aj.fundo, Ac::Fundo);
-            liga(&mut v, a, 2, "Esconder ao minimizar", self.aj.esconder, Ac::Esconder);
-            liga(&mut v, a, 3, "Sempre visível", self.aj.topo, Ac::Topo);
+            liga(&mut v, a, 0, tr("Iniciar com o Windows"), self.junto, Ac::Junto);
+            liga(&mut v, a, 1, tr("Continuar perto do relógio ao fechar"), self.aj.fundo, Ac::Fundo);
+            liga(&mut v, a, 2, tr("Esconder ao minimizar"), self.aj.esconder, Ac::Esconder);
+            liga(&mut v, a, 3, tr("Sempre visível"), self.aj.topo, Ac::Topo);
             let mut y = a.y + a.h + 14.0;
-            central::titulo(d, &t, "Conteúdo", x, &mut y);
+            central::titulo(d, &t, tr("Conteúdo"), x, &mut y);
             let a = grupo(y, 3);
-            let (dir, meio) = central::linha(d, &t, a, 0, "Abrir mostrando");
-            botao(&mut v, dir, meio, &format!("{}  ⌄", PAGINAS[self.aj.pagina]), Ac::Pagina);
-            let (dir, meio) = central::linha(d, &t, a, 1, "Velocidade dos números");
+            let (dir, meio) = central::linha(d, &t, a, 0, tr("Abrir mostrando"));
+            botao(&mut v, dir, meio, &format!("{}  ⌄", tr(PAGINAS[self.aj.pagina])), Ac::Pagina);
+            let (dir, meio) = central::linha(d, &t, a, 1, tr("Velocidade dos números"));
             let em = if let Some(Ac::Ritmo(n)) = s { Some(n) } else { None };
-            for (n, q) in segmentos(d, &t, dir, meio, &RITMOS.map(|r| r.0), RITMOS.iter().position(|r| r.1 == self.aj.ritmo), em).into_iter().enumerate() { v.push((q, Ac::Ritmo(n), "")); }
-            liga(&mut v, a, 2, "Separar processos por tipo", self.aj.agrupar, Ac::Agrupar);
+            for (n, q) in segmentos(d, &t, dir, meio, &RITMOS.map(|r| tr(r.0)), RITMOS.iter().position(|r| r.1 == self.aj.ritmo), em).into_iter().enumerate() { v.push((q, Ac::Ritmo(n), "")); }
+            liga(&mut v, a, 2, tr("Separar processos por tipo"), self.aj.agrupar, Ac::Agrupar);
         } else {
-            central::nome_da_pagina(d, &t, "Sobre");
+            central::nome_da_pagina(d, &t, tr("Sobre"));
             let a = grupo(TOPO, 2);
             let fraco = |dir: f32, meio: f32, n: &str| d.texto(n, area(dir - 200.0, meio - 14.0, 200.0, 28.0), 13.0, false, Lado::Dir, t.fraco);
-            let (dir, meio) = central::linha(d, &t, a, 0, "Administrador");
-            if janela::admin() { fraco(dir, meio, "Ligado"); } else { botao(&mut v, dir, meio, "Abrir como admin", Ac::Admin); }
-            let (dir, meio) = central::linha(d, &t, a, 1, "Versão");
+            let (dir, meio) = central::linha(d, &t, a, 0, tr("Administrador"));
+            if janela::admin() { fraco(dir, meio, tr("Ligado")); } else { botao(&mut v, dir, meio, tr("Abrir como admin"), Ac::Admin); }
+            let (dir, meio) = central::linha(d, &t, a, 1, tr("Versão"));
             fraco(dir, meio, env!("CARGO_PKG_VERSION"));
         }
         self.bot.v = v;

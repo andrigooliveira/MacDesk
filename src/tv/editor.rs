@@ -1,5 +1,6 @@
 //! Os Ajustes do MacTV, na janela de `central.rs`: os cenarios, o widget e o resto. Mudou, valeu.
 //! A pagina trabalha numa copia, e cada mudanca vai para a linha do MacTV, que a guarda e a poe na tela.
+use crate::idioma::{tr, trf};
 use crate::central::{self, App, LADO, Secao, TOPO};
 use crate::files::campo::{Campo, Fez};
 use crate::snap::peca::{E, Jan, Peca, Zona, adiar, modal, teclas};
@@ -90,19 +91,19 @@ fn grupo(l: &Tela, t: &Tema, y: f32, linhas: &[&str]) -> Vec<f32> {
     linhas.iter().enumerate().map(|(i, nome)| central::linha(l, t, a, i, nome).1).collect()
 }
 fn nome_do_som(s: &str) -> String {
-    if s.is_empty() { return "Não mexer".into(); }
-    if let Some(t) = s.strip_prefix("tela:") { return format!("Sair por {t}"); }
-    som::saidas().into_iter().find(|x| x.0 == s).map_or_else(|| "Saída desligada agora".into(), |x| x.1)
+    if s.is_empty() { return tr("Não mexer").into(); }
+    if let Some(t) = s.strip_prefix("tela:") { return trf("Sair por {0}", &[t]); }
+    som::saidas().into_iter().find(|x| x.0 == s).map_or_else(|| tr("Saída desligada agora").into(), |x| x.1)
 }
 
 fn desenhar(e: &mut Estado, l: &Tela) {
     e.ed.alvos.clear();
     let (t, p, x, n) = (central::tema(), e.ed.pagina, X, e.aj.cenarios.len());
     let c = e.aj.cenario(p).cloned();
-    central::nome_da_pagina(l, &t, c.as_ref().map_or(if p == WIDGET { "Widget" } else { "Ajustes" }, |c| &c.nome));
+    central::nome_da_pagina(l, &t, c.as_ref().map_or(if p == WIDGET { tr("Widget") } else { tr("Ajustes") }, |c| &c.nome));
     if p == WIDGET { return pagina_widget(e, l, &t); }
     let Some(c) = c else {
-        let m = grupo(l, &t, TOPO, &["Iniciar com o Windows", "Alternar entre os dois últimos cenários", "Versão"]);
+        let m = grupo(l, &t, TOPO, &[tr("Iniciar com o Windows"), tr("Alternar entre os dois últimos cenários"), tr("Versão")]);
         let junto = e.ed.junto;
         interruptor(e, l, &t, m[0], junto, Ed::Junto);
         for (n, s) in [(1, "Ctrl+Alt+T"), (2, env!("CARGO_PKG_VERSION"))] { l.texto(s, area(PONTA - 200.0, m[n] - 19.0, 200.0, LINHA), 13.0, false, Lado::Dir, t.fraco); }
@@ -113,8 +114,8 @@ fn desenhar(e: &mut Estado, l: &Tela) {
     // Usar agora
     let uso = e.agora == Some(c.id) && c.aprovado;
     let r = area(DIR - 30.0 - 110.0, 20.0, 110.0, 30.0);
-    if uso { l.cheio(r, 15.0, t.cartao); l.texto("Em uso", r, 12.5, false, Lado::Meio, t.fraco); }
-    else { let em = alvo(e, r, Ed::Usar); l.cheio(r, 15.0, Tinta { a: if em { 0.85 } else { 1.0 }, ..t.destaque }); l.texto("Usar agora", r, 12.5, true, Lado::Meio, BRANCO); }
+    if uso { l.cheio(r, 15.0, t.cartao); l.texto(tr("Em uso"), r, 12.5, false, Lado::Meio, t.fraco); }
+    else { let em = alvo(e, r, Ed::Usar); l.cheio(r, 15.0, Tinta { a: if em { 0.85 } else { 1.0 }, ..t.destaque }); l.texto(tr("Usar agora"), r, 12.5, true, Lado::Meio, BRANCO); }
 
     // As telas: as conectadas e as que o cenario conhece, mesmo desligadas da tomada.
     let quadro = area(x, TOPO, DIR - x, 230.0);
@@ -140,14 +141,14 @@ fn desenhar(e: &mut Estado, l: &Tela) {
         let topo = m.y + m.h / 2.0 - (partes.len() as f32 * 16.0 + 16.0) / 2.0;
         for (i, p) in partes.iter().enumerate() { l.texto(p, area(m.x + 3.0, topo + i as f32 * 16.0, m.w - 6.0, 16.0), tam, true, Lado::Meio, cor); }
         let tem = e.telas.iter().any(|t| t.caminho == *p);
-        let sub = if !tem { "não responde".into() } else if !on { "apagada".into() } else { format!("{}×{}", a.2, a.3) };
+        let sub = if !tem { tr("não responde").into() } else if !on { tr("apagada").into() } else { format!("{}×{}", a.2, a.3) };
         l.texto(&sub, area(m.x + 2.0, topo + partes.len() as f32 * 16.0, m.w - 4.0, 16.0), menor, false, Lado::Meio, fraca);
     }
     let (dica, cor) = match &e.ed.aviso { Some(a) => (a.clone(), t.alerta), None => (String::new(), t.fraco) };
     l.texto(&dica, area(quadro.x + 15.0, quadro.y + quadro.h - 30.0, quadro.w - 30.0, 20.0), 12.0, false, Lado::Meio, cor);
 
     let dir = PONTA;
-    let m = grupo(&l, &t, TOPO + 240.0, &["Nome", "Ícone", "Cor"]);
+    let m = grupo(&l, &t, TOPO + 240.0, &[tr("Nome"), tr("Ícone"), tr("Cor")]);
     l.cheio(CAMPO, 7.0, tinta(campo_cor(e.claro)));
     alvo(e, CAMPO, Ed::Nome);
     let escreve = e.ed.escreve;
@@ -165,17 +166,17 @@ fn desenhar(e: &mut Estado, l: &Tela) {
         if c.cor == i || em { l.contorno(area(r.x - 1.0, r.y - 1.0, 26.0, 26.0), 13.0, if c.cor == i { t.destaque } else { t.trilho }, 2.0); }
         l.ladrilho(area(r.x + 4.0, r.y + 4.0, 16.0, 16.0), 8.0, CORES[i]);
     }
-    let m = grupo(&l, &t, TOPO + 368.0, &["Tela principal", "Som", "Atalho", "Mostrar no widget", "Posição no widget"]);
+    let m = grupo(&l, &t, TOPO + 368.0, &[tr("Tela principal"), tr("Som"), tr("Atalho"), tr("Mostrar no widget"), tr("Posição no widget")]);
     interruptor(e, &l, &t, m[3], !c.oculto, Ed::Oculto);
-    let nome = principal.map_or("Nenhuma".into(), |p| e.aj.nome_da(&p));
+    let nome = principal.map_or(tr("Nenhuma").into(), |p| e.aj.nome_da(&p));
     capsula(e, &l, &t, dir, m[0], &format!("{nome}  ⌄"), Ed::Principal);
     let s = nome_do_som(&c.som);
     capsula(e, &l, &t, dir, m[1], &format!("{s}  ⌄"), Ed::Som);
-    capsula(e, &l, &t, dir, m[2], &if c.tecla == 0 { "Nenhum  ⌄".to_string() } else { format!("Ctrl+Alt+F{}  ⌄", c.tecla) }, Ed::Tecla);
-    let fim = capsula(e, &l, &t, dir, m[4], "Depois", Ed::Descer);
-    capsula(e, &l, &t, fim, m[4], "Antes", Ed::Subir);
+    capsula(e, &l, &t, dir, m[2], &if c.tecla == 0 { format!("{}  ⌄", tr("Nenhum")) } else { format!("Ctrl+Alt+F{}  ⌄", c.tecla) }, Ed::Tecla);
+    let fim = capsula(e, &l, &t, dir, m[4], tr("Depois"), Ed::Descer);
+    capsula(e, &l, &t, fim, m[4], tr("Antes"), Ed::Subir);
     if n > 1 {
-        let nome = if e.ed.apagar { "Clique de novo para excluir" } else { "Excluir cenário" };
+        let nome = if e.ed.apagar { tr("Clique de novo para excluir") } else { tr("Excluir cenário") };
         let r = area(x, TOPO + 574.0, l.medida(nome, 12.5, false).ceil() + 32.0, 30.0);
         let em = alvo(e, r, Ed::Excluir);
         l.cheio(r, 15.0, if e.ed.apagar { VERMELHO } else if em { t.aberto } else { t.sobre });
@@ -189,7 +190,7 @@ fn pagina_widget(e: &mut Estado, l: &Tela, t: &Tema) {
     let r = area(DIR - 30.0 - 126.0, 20.0, 126.0, 30.0);
     let em = alvo(e, r, Ed::Padrao);
     l.cheio(r, 15.0, if em { t.aberto } else { t.sobre });
-    l.texto("Restaurar padrão", r, 12.5, false, Lado::Meio, t.texto);
+    l.texto(tr("Restaurar padrão"), r, 12.5, false, Lado::Meio, t.texto);
     let x = X;
     const W: f32 = (DIR - X - 30.0) / 4.0;
     for (i, nome) in MODELOS.iter().enumerate() {
@@ -204,33 +205,33 @@ fn pagina_widget(e: &mut Estado, l: &Tela, t: &Tema) {
         let p = widget::planta(l, e, &m, true);
         let k = ((W - 18.0) / p.w).min(64.0 / p.h).min(0.8);
         l.em(r.x + (W - p.w * k) / 2.0, r.y + 9.0 + (64.0 - p.h * k) / 2.0, k, || widget::desenhar(l, e, &m, &p, true));
-        l.texto(nome, area(r.x, r.y + 79.0, W, 20.0), 12.5, on, Lado::Meio, if on { t.destaque } else { t.texto });
+        l.texto(tr(*nome), area(r.x, r.y + 79.0, W, 20.0), 12.5, on, Lado::Meio, if on { t.destaque } else { t.texto });
     }
     // Duas abas, no alto: o que muda de lugar e o que muda de cara.
     let visual = e.ed.visual;
-    segmento_em(e, l, t, r.x - 14.0, 35.0, vec![("Layout", Ed::Aba(false), !visual), ("Visual", Ed::Aba(true), visual)], false);
+    segmento_em(e, l, t, r.x - 14.0, 35.0, vec![(tr("Layout"), Ed::Aba(false), !visual), (tr("Visual"), Ed::Aba(true), visual)], false);
     let y = TOPO + 230.0;
     if visual {
-        let mut linhas = vec!["Tema", "Cor do escolhido", "Fundo", "Cor do fundo", "Cantos", "Borda", "Cor da borda"];
-        if v.tem_botoes() { linhas.push("Fundo dos botões"); }
+        let mut linhas = vec![tr("Tema"), tr("Cor do escolhido"), tr("Fundo"), tr("Cor do fundo"), tr("Cantos"), tr("Borda"), tr("Cor da borda")];
+        if v.tem_botoes() { linhas.push(tr("Fundo dos botões")); }
         let m = grupo(l, t, y, &linhas);
-        segmento(e, l, t, m[0], ["Do Windows", "Claro", "Escuro"].into_iter().zip(0..).map(|(n, i)| (n, Ed::TemaW(i), v.tema == i)).collect(), false);
+        segmento(e, l, t, m[0], [tr("Do Windows"), tr("Claro"), tr("Escuro")].into_iter().zip(0..).map(|(n, i)| (n, Ed::TemaW(i), v.tema == i)).collect(), false);
         paleta(e, l, t, m[1], v.destaque, true, Ed::Destaque);
-        trilho(e, l, t, m[2], FUNDO, v.fundo, if v.fundo == 0 { "Sem".into() } else { format!("{}%", v.fundo) });
+        trilho(e, l, t, m[2], FUNDO, v.fundo, if v.fundo == 0 { tr("Sem").into() } else { format!("{}%", v.fundo) });
         paleta(e, l, t, m[3], v.fundo_cor, false, Ed::FundoCor);
-        trilho(e, l, t, m[4], CANTOS, v.cantos, if v.cantos == 0 { "Retos".into() } else { format!("{}%", v.cantos) });
-        trilho(e, l, t, m[5], ESPESSURA, v.borda, if v.borda == 0 { "Sem".into() } else { format!("{} px", v.borda as f32 / 2.0).replace('.', ",") });
+        trilho(e, l, t, m[4], CANTOS, v.cantos, if v.cantos == 0 { tr("Retos").into() } else { format!("{}%", v.cantos) });
+        trilho(e, l, t, m[5], ESPESSURA, v.borda, if v.borda == 0 { tr("Sem").into() } else { format!("{} px", crate::task::comum::num(v.borda as f64 / 2.0, v.borda as usize % 2)) });
         paleta(e, l, t, m[6], v.borda_cor, false, Ed::BordaCor);
-        if v.tem_botoes() { trilho(e, l, t, m[7], FUNDO_BOTOES, v.botoes, if v.botoes == 0 { "Sem".into() } else { format!("{}%", v.botoes) }); }
+        if v.tem_botoes() { trilho(e, l, t, m[7], FUNDO_BOTOES, v.botoes, if v.botoes == 0 { tr("Sem").into() } else { format!("{}%", v.botoes) }); }
         return;
     }
-    let mut linhas = vec!["Tamanho", "Espaçamento", "Mostrar", "Onde fica", "Posição", "Travar no lugar"];
-    if v.tem_colunas() || v.tem_direcao() { linhas.push(if v.tem_colunas() { "Colunas" } else { "Direção" }); }
+    let mut linhas = vec![tr("Tamanho"), tr("Espaçamento"), tr("Mostrar"), tr("Onde fica"), tr("Posição"), tr("Travar no lugar")];
+    if v.tem_colunas() || v.tem_direcao() { linhas.push(if v.tem_colunas() { tr("Colunas") } else { tr("Direção") }); }
     let m = grupo(l, t, y, &linhas);
     trilho(e, l, t, m[0], TAMANHO, v.tamanho, format!("{}%", v.tamanho));
     trilho(e, l, t, m[1], FOLGA, v.folga, format!("{}%", v.folga));
-    segmento(e, l, t, m[2], (0..PARTES.len()).filter(|i| v.usa(*i)).map(|i| (PARTES[i], Ed::Parte(i), v.mostra[i])).collect(), true);
-    segmento(e, l, t, m[3], vec![("Na área de trabalho", Ed::Sempre(false), !v.sempre), ("Sempre à frente", Ed::Sempre(true), v.sempre)], false);
+    segmento(e, l, t, m[2], (0..PARTES.len()).filter(|i| v.usa(*i)).map(|i| (tr(PARTES[i]), Ed::Parte(i), v.mostra[i])).collect(), true);
+    segmento(e, l, t, m[3], vec![(tr("Na área de trabalho"), Ed::Sempre(false), !v.sempre), (tr("Sempre à frente"), Ed::Sempre(true), v.sempre)], false);
     for i in 1..=9u32 {
         let r = area(PONTA - (10 - i) as f32 * 32.0 + 2.0, m[4] - 12.0, 30.0, 24.0);
         let (em, on) = (alvo(e, r, Ed::Ancora(i)), v.ancora == i);
@@ -241,10 +242,10 @@ fn pagina_widget(e: &mut Estado, l: &Tela, t: &Tema) {
         let (c, f) = (((i - 1) % 3) as f32, ((i - 1) / 3) as f32);
         l.cheio(area(tela.x + 3.0 + c * 5.0, tela.y + 3.0 + f * 3.0, 6.0, 3.0), 1.0, if on { BRANCO } else { t.texto });
     }
-    if v.ancora == 0 { l.texto("Onde você soltou", area(PONTA - 9.0 * 32.0 - 128.0, m[4] - 10.0, 118.0, 20.0), 12.0, false, Lado::Dir, t.fraco); }
+    if v.ancora == 0 { l.texto(tr("Onde você soltou"), area(PONTA - 9.0 * 32.0 - 128.0, m[4] - 10.0, 118.0, 20.0), 12.0, false, Lado::Dir, t.fraco); }
     interruptor(e, l, t, m[5], v.travado, Ed::Travar);
     if v.tem_colunas() { segmento(e, l, t, m[6], ["1", "2", "3", "4"].into_iter().zip(1..).map(|(n, i)| (n, Ed::Colunas(i), v.colunas == i)).collect(), false); }
-    else if v.tem_direcao() { segmento(e, l, t, m[6], vec![("Deitado", Ed::Vertical(false), !v.vertical), ("Em pé", Ed::Vertical(true), v.vertical)], false); }
+    else if v.tem_direcao() { segmento(e, l, t, m[6], vec![(tr("Deitado"), Ed::Vertical(false), !v.vertical), (tr("Em pé"), Ed::Vertical(true), v.vertical)], false); }
 }
 /// O que se arrasta: menor, maior e de quanto em quanto.
 const FAIXAS: [(u32, u32, u32); 6] = [(60, 180, 5), (0, 100, 5), (0, 100, 5), (0, 8, 1), (0, 100, 5), (50, 200, 10)];
@@ -297,8 +298,8 @@ fn escolher(j: Jan, o: Ed, itens: Vec<menu::Item>) { adiar(move || if let Some(i
 /// As saidas de som que um cenario pode pedir.
 fn sons(e: &Estado, c: &ajustes::Cenario) -> Vec<(String, String)> {
     let nomes: Vec<String> = c.telas.iter().map(|t| e.aj.nome_da(t)).collect();
-    let mut v = vec![(String::new(), "Não mexer".to_string())];
-    v.extend(nomes.iter().map(|n| (format!("tela:{n}"), format!("Sair por {n}"))));
+    let mut v = vec![(String::new(), tr("Não mexer").to_string())];
+    v.extend(nomes.iter().map(|n| (format!("tela:{n}"), trf("Sair por {0}", &[n]))));
     // As das telas ja estao acima: assim valem mesmo com a tela apagada agora.
     v.extend(som::saidas().into_iter().filter(|s| !nomes.iter().any(|n| s.1.contains(n.as_str()))));
     v
@@ -313,7 +314,7 @@ fn fazer(j: Jan, e: &mut Estado, o: Ed, veio: Option<usize>) {
         match o {
             Ed::Nome | Ed::Deslizar(_) => return,
             Ed::Usar => return crate::casa::pedir_tv(Pedido::Ir(p)),
-            Ed::Junto => { let ligar = !e.ed.junto; if !ajustes::abrir_junto(ligar) { e.ed.aviso = Some("O Windows não deixou mudar isso.".into()); } e.ed.junto = ajustes::abre_junto(); return; }
+            Ed::Junto => { let ligar = !e.ed.junto; if !ajustes::abrir_junto(ligar) { e.ed.aviso = Some(tr("O Windows não deixou mudar isso.").into()); } e.ed.junto = ajustes::abre_junto(); return; }
             Ed::Aba(x) => { e.ed.visual = x; return; }
             Ed::Modelo(_) | Ed::Vertical(_) | Ed::Colunas(_) | Ed::Parte(_) | Ed::TemaW(_) | Ed::Destaque(_) | Ed::FundoCor(_) | Ed::BordaCor(_) | Ed::Sempre(_) | Ed::Ancora(_) | Ed::Travar | Ed::Padrao => {
                 let v = &mut e.aj.visual;
@@ -337,7 +338,7 @@ fn fazer(j: Jan, e: &mut Estado, o: Ed, veio: Option<usize>) {
                 }
             }
             // Durante uma troca o cenario nao muda por baixo dela.
-            _ if em_troca() => { e.ed.aviso = Some("Responda primeiro se as telas ficaram certas.".into()); return; }
+            _ if em_troca() => { e.ed.aviso = Some(tr("Responda primeiro se as telas ficaram certas.").into()); return; }
             Ed::Excluir if !e.ed.apagar => { e.ed.apagar = true; return; }
             Ed::Excluir => {
                 e.aj.cenarios.retain(|c| c.id != p);
@@ -353,7 +354,7 @@ fn fazer(j: Jan, e: &mut Estado, o: Ed, veio: Option<usize>) {
             Ed::Icone(i) => if let Some(c) = e.aj.cenario_mut(p) { c.icone = i; },
             Ed::Cor(i) => if let Some(c) = e.aj.cenario_mut(p) { c.cor = i; },
             Ed::Tela(t) => if let Some(c) = e.aj.cenario_mut(p) {
-                if c.telas == [t.clone()] { e.ed.aviso = Some("Ao menos uma tela precisa ficar acesa.".into()); return; }
+                if c.telas == [t.clone()] { e.ed.aviso = Some(tr("Ao menos uma tela precisa ficar acesa.").into()); return; }
                 if c.telas.contains(&t) { c.telas.retain(|x| *x != t); if c.principal == t { c.principal.clear(); } } else { c.telas.push(t); }
                 c.aprovado = false;
                 e.reler();
@@ -377,7 +378,7 @@ fn fazer(j: Jan, e: &mut Estado, o: Ed, veio: Option<usize>) {
             }
             Ed::Tecla => {
                 let atual = e.aj.cenario(p).map_or(0, |c| c.tecla);
-                let itens: Vec<_> = (0..=8).map(|n| item(Icone::Desenho(TECLAS), if n == 0 { "Nenhum".to_string() } else { match e.aj.cenarios.iter().find(|c| c.tecla == n && c.id != p) { Some(c) => format!("Ctrl+Alt+F{n} (hoje é de {})", c.nome), None => format!("Ctrl+Alt+F{n}") } }, n == atual)).collect();
+                let itens: Vec<_> = (0..=8).map(|n| item(Icone::Desenho(TECLAS), if n == 0 { tr("Nenhum").to_string() } else { match e.aj.cenarios.iter().find(|c| c.tecla == n && c.id != p) { Some(c) => trf("Ctrl+Alt+F{0} (hoje é de {1})", &[&n.to_string(), &c.nome]), None => format!("Ctrl+Alt+F{n}") } }, n == atual)).collect();
                 let Some(i) = veio else { return escolher(j, o, itens) };
                 for c in &mut e.aj.cenarios { if c.id == p { c.tecla = i as u32; } else if i > 0 && c.tecla == i as u32 { c.tecla = 0; } }
                 olhar = p;
@@ -414,7 +415,7 @@ impl central::Pagina for Cenarios {
     fn secoes(&self) -> Vec<Secao> {
         let c = &self.e.aj.cenarios;
         let azulejo = |nome: &str, s, cores| Secao { nome: nome.into(), icone: central::Icone::Azulejo(s, cores) };
-        c.iter().map(|c| azulejo(&c.nome, ICONES[c.icone], CORES[c.cor])).chain((c.len() < MAXIMO).then(|| Secao { nome: "Novo cenário".into(), icone: central::Icone::Simbolo("\u{E710}") })).chain([azulejo("Widget", "\u{E771}", LOGO), azulejo("Ajustes", "\u{E713}", CORES[6])]).collect()
+        c.iter().map(|c| azulejo(&c.nome, ICONES[c.icone], CORES[c.cor])).chain((c.len() < MAXIMO).then(|| Secao { nome: tr("Novo cenário").into(), icone: central::Icone::Simbolo("\u{E710}") })).chain([azulejo(tr("Widget"), "\u{E771}", LOGO), azulejo(tr("Ajustes"), "\u{E713}", CORES[6])]).collect()
     }
     fn aba(&self) -> usize { let p = self.e.ed.pagina; self.ordem().iter().position(|x| *x == Some(p)).unwrap_or(0) }
     fn ir(&mut self, _: Jan, n: usize) {
